@@ -166,13 +166,14 @@ function contHTML(todo,id){const t=contTask(todo,id);return t?`<div class="panel
 function studentHTML(){
  const id=user.id;
  const work=open?S.tasks.find(t=>t.id===open):null;if(open&&!work){open=null;if(tab==="work")tab="todo"}
+ const lockOn=!!(work&&work.lockS&&sub(work.id,id).status!=="submitted");if(lockOn&&tab==="res"){tab="work"}
  const mine=S.tasks.filter(t=>t.assigned.includes(id)&&!t.archived).sort((a,b)=>dueOf(a,id).localeCompare(dueOf(b,id)));
  const doneSt=x=>["submitted","late"].includes(status(x,id)[0])&&!sub(x.id,id).retry;
  const ordS=a=>SORT.st==="due"?a:a.slice().sort(byTitle("st",x=>x.title));
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
  const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}</div></div>${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}${fbNew(t.id,id)?`<span class="badge s-submitted" style="margin-left:6px">New feedback</span>`:""}</div>`).join(""):`<div class="empty">Nothing here.</div>`;
- return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button><button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
- (tab==="work"&&work?wordSearchHTML()+taskHTML(work,id):tab==="todo"?weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
+ return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
+ (tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
 }
 
 /* ===== Teacher screens ===== */
@@ -252,7 +253,7 @@ function qlistGen(r,from,to,n){
  return list.map(g=>({t:"fill",q:V.cols[from]+": "+g.a+" (write the "+V.cols[to].toLowerCase()+")",a:g.ans.join("|")}));
 }
 function qbRead(){const $$=s=>document.querySelectorAll(s);if(!document.querySelector("#qt"))return;
- qb.title=document.querySelector("#qt").value;qb.kind=document.querySelector("#qk")?document.querySelector("#qk").value:qb.kind;qb.url=document.querySelector("#qurl")?document.querySelector("#qurl").value:qb.url;qb.desc=document.querySelector("#qd").value;qb.due=document.querySelector("#qdue").value;qb.retries=document.querySelector("#qr")?Math.max(0,Math.min(10,parseInt(document.querySelector("#qr").value)||0)):qb.retries;if(document.querySelector("#qshq")){qb.shq=document.querySelector("#qshq").checked;qb.sho=document.querySelector("#qsho").checked}
+ qb.title=document.querySelector("#qt").value;qb.kind=document.querySelector("#qk")?document.querySelector("#qk").value:qb.kind;qb.url=document.querySelector("#qurl")?document.querySelector("#qurl").value:qb.url;qb.desc=document.querySelector("#qd").value;qb.due=document.querySelector("#qdue").value;qb.retries=document.querySelector("#qr")?Math.max(0,Math.min(10,parseInt(document.querySelector("#qr").value)||0)):qb.retries;if(document.querySelector("#qshq")){qb.shq=document.querySelector("#qshq").checked;if(document.querySelector("#qlk"))qb.lk=document.querySelector("#qlk").checked;qb.sho=document.querySelector("#qsho").checked}
  qb.as=[...$$(".qas")].filter(c=>c.checked).map(c=>c.value);
  $$(".qq").forEach(e=>qb.qs[+e.dataset.i].q=e.value);
  $$(".qtx").forEach(e=>qb.qs[+e.dataset.i].txt=e.value);
@@ -266,7 +267,7 @@ function qbHTML(){
  return `<div class="panel"><h2>${qb.editId?"Edit exercise":"Create an exercise"}</h2>${qb.editId&&qb.warn?`<div class="note">${qb.warn}</div>`:""}
  <label for="qk">Exercise type</label><select id="qk" ${qb.editId?"disabled":""}><option value="quiz" ${qb.kind!=="link"?"selected":""}>Questions (auto-checked or open writing)</option><option value="link" ${qb.kind==="link"?"selected":""}>Game or activity link</option></select>
  <label for="qt">Title</label><input id="qt" value="${esc(qb.title)}"><label for="qd">Instructions</label><textarea id="qd" class="fmt" style="min-height:70px">${esc(qb.desc)}</textarea>
- <label for="qdue">Due date</label><input id="qdue" type="date" value="${qb.due}">${qb.kind==="link"?"":`<label for="qr">Retries allowed after the first attempt (0 = none)</label><input id="qr" type="number" min="0" max="10" value="${qb.retries}"><label class="pick" style="margin-top:12px"><input type="checkbox" id="qshq" ${qb.shq?"checked":""}>Show the questions in a different order to each student</label><label class="pick"><input type="checkbox" id="qsho" ${qb.sho?"checked":""}>Shuffle the answer options of multiple choice questions</label><div class="sub">Each student always sees the same order. Content blocks (text, pictures, audio, video) stay in place, and questions are shuffled only between them.</div>`}<div class="sub" style="margin-top:12px">Exercises you create or import appear in <b>Exercises → Manage</b> automatically. Tick the box under a student’s name to give them the exercise. The due date above is the starting date. You can set a different date for each student there.</div>
+ <label for="qdue">Due date</label><input id="qdue" type="date" value="${qb.due}">${qb.kind==="link"?"":`<label for="qr">Retries allowed after the first attempt (0 = none)</label><input id="qr" type="number" min="0" max="10" value="${qb.retries}"><label class="pick" style="margin-top:12px"><input type="checkbox" id="qshq" ${qb.shq?"checked":""}>Show the questions in a different order to each student</label><label class="pick"><input type="checkbox" id="qsho" ${qb.sho?"checked":""}>Shuffle the answer options of multiple choice questions</label><div class="sub">Each student always sees the same order. Content blocks (text, pictures, audio, video) stay in place, and questions are shuffled only between them.</div><label class="pick" style="margin-top:12px"><input type="checkbox" id="qlk" ${qb.lk?"checked":""}>Lock word search and Resources while students do this exercise (for spelling tests)</label>`}<div class="sub" style="margin-top:12px">Exercises you create or import appear in <b>Exercises → Manage</b> automatically. Tick the box under a student’s name to give them the exercise. The due date above is the starting date. You can set a different date for each student there.</div>
  ${qb.kind==="link"?`<label for="qurl">Link to the game or activity</label><input id="qurl" placeholder="https://" value="${esc(qb.url||"")}"><div class="sub">For example a Wordwall, Quizlet, Kahoot, Blooket or Google Forms link. Students open it from their to-do list and click “I’ve finished” when they are done. Put what they should do in the instructions above.</div>`:`<h3 style="margin-top:20px">Questions</h3>${qb.qs.map(qItem).join("")}
  <p class="row"><button id="qaddmc">Add multiple choice</button><button id="qaddfill">Add fill in the blank</button><button id="qaddrw">Add rewrite</button><button id="qaddopen">Add open writing</button><button id="qaddblk">Add text, picture, audio or video</button></p>${qlistGenHTML()}`}<p class="row"><button class="p" id="qsave">${qb.editId?"Save changes":"Create exercise"}</button>${qb.editId?`<button id="qsavecopy">Save as a new exercise</button><button id="qcancel">Cancel</button>`:""}</p></div>
  ${qb.editId||qb.kind==="link"?"":`<div class="panel" style="margin-top:16px"><h2>Or upload a file</h2><p class="sub">Uses the title, instructions and due date above. Nobody is assigned, so you can give it out from the Library.</p>
@@ -316,9 +317,9 @@ function bind2(){
    for(const[i,q]of qb.qs.entries()){if(q.aud&&q.aud.trim()&&!audioInfo(q.aud))return alert("Item "+(i+1)+": the audio is not a valid file name or link.");if(q.vid&&q.vid.trim()&&!videoInfo(q.vid))return alert("Item "+(i+1)+": the video must be a YouTube or Google Drive link, or a .mp4 file.")}
    qb.qs.forEach((q,i)=>{if(q.txt&&q.txt.trim())quiz[i].txt=q.txt.trim();if(q.img)quiz[i].img=q.img;if(q.aud&&q.aud.trim())quiz[i].aud=q.aud.trim();if(q.vid&&q.vid.trim())quiz[i].vid=q.vid.trim()});
    if(!quiz.some(x=>x.t!=="block"))return alert("Add at least one question.");
-   if(qb.editId&&!asCopy){const t=S.tasks.find(x=>x.id===qb.editId);Object.assign(t,{title:qb.title.trim(),desc:qb.desc,due:qb.due,maxRetries:qb.retries,quiz});save();resetQb();tab="ex";exSub="manage";render();toast("Exercise updated");return}
-   if(qb.editId){S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:[],lib:true,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho});save();resetQb();tab="ex";exSub="manage";render();toast("Saved as a new exercise");return}
-   S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:qb.as,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho});save();{resetQb();tab="ex";exSub="manage"}render();toast("Saved. Open Manage and tick the students who should get it.")};
+   if(qb.editId&&!asCopy){const t=S.tasks.find(x=>x.id===qb.editId);Object.assign(t,{title:qb.title.trim(),desc:qb.desc,due:qb.due,maxRetries:qb.retries,quiz,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk});save();resetQb();tab="ex";exSub="manage";render();toast("Exercise updated");return}
+   if(qb.editId){S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:[],lib:true,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk});save();resetQb();tab="ex";exSub="manage";render();toast("Saved as a new exercise");return}
+   S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:qb.as,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk});save();{resetQb();tab="ex";exSub="manage"}render();toast("Saved. Open Manage and tick the students who should get it.")};
   $("#qsave").onclick=()=>doSave(false);if($("#qsavecopy"))$("#qsavecopy").onclick=()=>doSave(true);if($("#qcancel"))$("#qcancel").onclick=()=>{resetQb();tab="ex";exSub="manage";render()};
   if($("#qup"))$("#qup").onclick=()=>{const m=meta();if(m)return alert(m);const f=$("#uf").files[0];if(!f)return alert("Choose a .csv or .html file first.");
    const fr=new FileReader();fr.onload=()=>{const txt=String(fr.result).replace(/^\uFEFF/,"");const task={id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,assigned:qb.as};
@@ -651,7 +652,7 @@ async function loadAll(uid,keep,silent){
   const[ps,ex,es,sbm,rs,ra,ks,pins,act]=await Promise.all(["profiles","exercises","exercise_students","submissions","resources","resource_access","exercise_keys","student_pins","student_activity"].map(t=>q(sb.from(t).select("*"))));
   const T=me.role==="teacher",s2=emptyS();
   s2.students=ps.filter(p=>p.role==="student").map(p=>({id:p.id,name:p.name,pin:(pins.find(x=>x.student_id===p.id)||{}).pin||""}));
-  s2.tasks=ex.map(e=>{const k=ks.find(x=>x.exercise_id===e.id);return{id:e.id,title:e.title,desc:e.descr||"",due:e.due,kind:e.kind,lib:e.in_library!==false,shuffleQ:e.shuffle_q===true,shuffleO:e.shuffle_o===true,hasShuf:e.shuffle_q!==undefined,archived:e.archived===true,maxRetries:e.retries,
+  s2.tasks=ex.map(e=>{const k=ks.find(x=>x.exercise_id===e.id);return{id:e.id,title:e.title,desc:e.descr||"",due:e.due,kind:e.kind,lib:e.in_library!==false,shuffleQ:e.shuffle_q===true,shuffleO:e.shuffle_o===true,hasShuf:e.shuffle_q!==undefined,lockS:e.lock_search===true,hasLock:e.lock_search!==undefined,archived:e.archived===true,maxRetries:e.retries,
    quiz:e.questions?e.questions.map((qq,i)=>k?{...qq,a:k.answers[i]}:qq):undefined,html:e.kind==="link"?undefined:(e.html||undefined),url:e.kind==="link"?(e.html||""):undefined,assigned:es.filter(x=>x.exercise_id===e.id).map(x=>x.student_id),dues:Object.fromEntries(es.filter(x=>x.exercise_id===e.id&&x.due).map(x=>[x.student_id,x.due]))}});
   s2.hasDue=es.some(x=>"due"in x);
   sbm.forEach(r=>{s2.subs[r.exercise_id+"_"+r.student_id]=mapSub(r)});
@@ -673,7 +674,7 @@ async function pushAll(){
  pushing=true;
  try{await pushAllRun()}finally{pushing=false;if(pushAgain){pushAgain=false;save()}}
 }
-const sigEx=t=>JSON.stringify([t.title,t.desc||"",t.due,t.kind,t.lib!==false,!!t.archived,t.maxRetries??3,t.quiz?t.quiz.map(({a,...r})=>r):null,t.kind==="link"?(t.url||null):(t.html||null),!!t.shuffleQ,!!t.shuffleO]);
+const sigEx=t=>JSON.stringify([t.title,t.desc||"",t.due,t.kind,t.lib!==false,!!t.archived,t.maxRetries??3,t.quiz?t.quiz.map(({a,...r})=>r):null,t.kind==="link"?(t.url||null):(t.html||null),!!t.shuffleQ,!!t.shuffleO,!!t.lockS]);
 const sigKey=t=>JSON.stringify(t.quiz?t.quiz.map(x=>x.a??null):null);
 const sigAsg=t=>JSON.stringify(t.assigned.slice().sort().map(s=>[s,(t.dues||{})[s]||null]));
 const sigR=r=>JSON.stringify([r.title,r.type,r.url||null,r.words||null,r.description||"",r.to,r.notes||{}]);
@@ -689,9 +690,9 @@ async function pushAllRun(){
    if(delAssign.length){const by={};delAssign.forEach(x=>(by[x.e]=by[x.e]||[]).push(x.s));for(const[e,ids]of Object.entries(by))await q(sb.from("exercise_students").delete().eq("exercise_id",e).in("student_id",ids));delAssign=[]}
     /* Exercises: only what you changed is written, so an old open page cannot undo newer work. */
     S.exSig=S.exSig||{};S.kSig=S.kSig||{};S.aSig=S.aSig||{};
-    const withShuf=S.tasks.some(t=>t.shuffleQ||t.shuffleO||t.hasShuf);
+    const withShuf=S.tasks.some(t=>t.shuffleQ||t.shuffleO||t.hasShuf);const withLock=S.tasks.some(t=>t.lockS||t.hasLock);
     const cx=S.tasks.filter(t=>S.exSig[t.id]!==sigEx(t));
-    if(cx.length)await q(sb.from("exercises").upsert(cx.map(t=>{const r={id:t.id,title:t.title,descr:t.desc||"",due:t.due,kind:t.kind,in_library:t.lib!==false,archived:!!t.archived,retries:t.maxRetries??3,questions:t.quiz?t.quiz.map(({a,...r})=>r):null,html:t.kind==="link"?(t.url||null):(t.html||null)};if(withShuf){r.shuffle_q=!!t.shuffleQ;r.shuffle_o=!!t.shuffleO}return r})));
+    if(cx.length)await q(sb.from("exercises").upsert(cx.map(t=>{const r={id:t.id,title:t.title,descr:t.desc||"",due:t.due,kind:t.kind,in_library:t.lib!==false,archived:!!t.archived,retries:t.maxRetries??3,questions:t.quiz?t.quiz.map(({a,...r})=>r):null,html:t.kind==="link"?(t.url||null):(t.html||null)};if(withShuf){r.shuffle_q=!!t.shuffleQ;r.shuffle_o=!!t.shuffleO}if(withLock)r.lock_search=!!t.lockS;return r})));
     const ck=S.tasks.filter(t=>t.quiz&&S.kSig[t.id]!==sigKey(t));
     if(ck.length)await q(sb.from("exercise_keys").upsert(ck.map(t=>({exercise_id:t.id,answers:t.quiz.map(x=>x.a??null)})),{onConflict:"exercise_id"}));
     const withDue=S.hasDue||S.tasks.some(t=>Object.keys(t.dues||{}).length);
@@ -814,7 +815,7 @@ function bind6(){
  $$("[data-ledit]").forEach(b=>b.onclick=()=>{const t=S.tasks.find(x=>x.id===b.dataset.ledit);
   if(t.kind==="link"){qb={title:t.title,desc:t.desc||"",due:t.due,retries:3,as:[],editId:t.id,kind:"link",url:t.url||"",warn:"",qs:[{t:"mc",q:"",o:["","","",""],a:0}]};tab="ex";exSub="create";render();return}
   const n=Object.keys(S.subs).filter(k=>k.startsWith(t.id+"_")&&S.subs[k].status==="submitted").length;
-  qb={title:t.title,desc:t.desc||"",due:t.due,retries:t.maxRetries??3,as:[],editId:t.id,shq:!!t.shuffleQ,sho:!!t.shuffleO,
+  qb={title:t.title,desc:t.desc||"",due:t.due,retries:t.maxRetries??3,as:[],editId:t.id,shq:!!t.shuffleQ,sho:!!t.shuffleO,lk:!!t.lockS,
    warn:n?`${n} student${n>1?"s have":" has"} already submitted this exercise. Their earlier results stay as they are, but changing questions can make them confusing. For big changes, use “Save as a new exercise”.`:"",
    qs:t.quiz.map(q=>Object.assign(q.t==="mc"?{t:"mc",q:q.q,o:[...q.o,"","","",""].slice(0,Math.max(4,q.o.length)),a:q.a}:q.t==="open"?{t:"open",q:q.q}:{t:q.t,q:q.q,a:q.a},{txt:q.txt||"",img:q.img||"",aud:q.aud||"",vid:q.vid||""}))};
   tab="ex";exSub="create";render()});
