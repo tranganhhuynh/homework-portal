@@ -950,7 +950,7 @@ function bind7(){const $$=s=>document.querySelectorAll(s);
  $$("[data-qaudall]").forEach(b=>b.onclick=()=>{qbRead();const v=qb.qs[+b.dataset.qaudall].aud||"";qb.qs.forEach(x=>x.aud=v);render()});
  const ab=document.getElementById("qaddblk");if(ab)ab.onclick=()=>{qbRead();qb.qs.push({t:"block",q:"",txt:"",img:"",aud:"",vid:""});render()};
  $$("[data-qmv]").forEach(b=>b.onclick=()=>{qbRead();const[i,d]=b.dataset.qmv.split("|").map(Number),j=i+d;if(j<0||j>=qb.qs.length)return;[qb.qs[i],qb.qs[j]]=[qb.qs[j],qb.qs[i]];render()})}
-let dueEdit=null,showArch=false,delIds=[];
+let showArch=false,delIds=[];
 let ovMode="stu",ovF={student:"",status:"all",q:"",days:0},ovOpen={},ovSel=new Set();
 const ovCat=(t,sid)=>({c:status(t,sid)[0],retry:!!sub(t.id,sid).retry});
 const ovMatch=(f,it)=>f==="all"||(f==="attn"&&(it.c==="overdue"||it.c==="late"))||(f==="todo"&&it.c==="todo")||(f==="draft"&&it.c==="draft")||(f==="ontime"&&it.c==="submitted"&&!it.retry)||(f==="late"&&it.c==="late")||(f==="overdue"&&it.c==="overdue")||(f==="redo"&&it.retry);
@@ -960,10 +960,8 @@ function ovItems(){
   .flatMap(t=>t.assigned.filter(id=>S.students.some(s=>s.id===id)&&(!ovF.student||ovF.student===id)&&dueOf(t,id)>=from).map(id=>Object.assign({t,sid:id},ovCat(t,id))));
 }
 const ovFinished=()=>S.tasks.filter(t=>t.assigned.length&&!t.archived&&t.assigned.every(id=>{const c=ovCat(t,id);return(c.c==="submitted"||c.c==="late")&&!c.retry}));
-function ovDue(t){const ds=[...new Set(t.assigned.map(id=>dueOf(t,id)))],txt=ds.length>1?"Varies":fmt(ds[0]||t.due);
- return dueEdit===t.id?`<input type="date" id="due_in" value="${ds.length===1?ds[0]:t.due}" aria-label="New due date" style="width:auto"><div class="row" style="margin-top:6px"><button class="p" data-duesave="${t.id}">Save</button><button data-duecancel="1">Cancel</button></div><div class="sub">This sets the same date for every student who has it, and also changes which handed-in work counts as late. For one student only, use Exercises → Manage.</div>`:`<button data-dueedit="${t.id}" aria-label="Change due date of ${esc(t.title)} for everyone" style="padding:1px 8px;font-size:.8rem">Change due date</button>`}
 function ovExRow(t,cols,pass,sel){
- return `<tr><td>${sel?`<label style="display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:400"><input type="checkbox" class="ov_sel" value="${t.id}" ${ovSel.has(t.id)?"checked":""} aria-label="Select ${esc(t.title)}" style="width:auto;margin-top:3px"><span>${esc(t.title)}</span></label>`:esc(t.title)}<div style="margin-top:6px">${ovDue(t)}</div></td>${cols.map(s=>t.assigned.includes(s.id)?(pass(t,s.id)?`<td><button data-view="${t.id}|${s.id}"><span class="s-${status(t,s.id)[0]}">${status(t,s.id)[1]}${sub(t.id,s.id).retry?" · redo or retry open":""}</span></button><div class="sub" style="margin-top:4px">Due ${fmt(dueOf(t,s.id))}</div></td>`:`<td class="sub" title="Hidden by the filters">·</td>`):`<td class="sub">Not assigned</td>`).join("")}<td>${t.archived?`<button data-restore="${t.id}">Restore</button> <button data-delex="${t.id}">Delete</button>`:`<button data-archive="${t.id}">Archive</button>`}</td></tr>`;
+ return `<tr><td>${sel?`<label style="display:flex;gap:8px;align-items:flex-start;margin:0;font-weight:400"><input type="checkbox" class="ov_sel" value="${t.id}" ${ovSel.has(t.id)?"checked":""} aria-label="Select ${esc(t.title)}" style="width:auto;margin-top:3px"><span>${esc(t.title)}</span></label>`:esc(t.title)}</td>${cols.map(s=>t.assigned.includes(s.id)?(pass(t,s.id)?`<td><button data-view="${t.id}|${s.id}"><span class="s-${status(t,s.id)[0]}">${status(t,s.id)[1]}${sub(t.id,s.id).retry?" · redo or retry open":""}</span></button><div class="sub" style="margin-top:4px">Due ${fmt(dueOf(t,s.id))}</div></td>`:`<td class="sub" title="Hidden by the filters">·</td>`):`<td class="sub">Not assigned</td>`).join("")}<td>${t.archived?`<button data-restore="${t.id}">Restore</button> <button data-delex="${t.id}">Delete</button>`:`<button data-archive="${t.id}">Archive</button>`}</td></tr>`;
 }
 function overviewHTML(){
  const items=ovItems(),shown=items.filter(i=>ovMatch(ovF.status,i)),fin=ovFinished();
@@ -991,7 +989,7 @@ function overviewHTML(){
    const n=f=>mine.filter(i=>ovMatch(f,i)).length,cnt=[[n("overdue"),"overdue","s-overdue"],[n("late"),"late","s-late"],[n("redo"),"redo or retry open","s-draft"],[n("todo")+n("draft"),"to do","s-todo"],[n("ontime"),"on time","s-submitted"]].filter(x=>x[0]).map(x=>`<span class="${x[2]}">${x[0]} ${x[1]}</span>`).join(" · ")||`<span class="sub">no exercises</span>`;
    const open=ovOpen[s.id]!==undefined?ovOpen[s.id]:(n("overdue")+n("late")+n("redo")+n("todo")+n("draft")>0);
    return `<details class="ovs" data-ovs="${s.id}" ${open?"open":""} style="margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px"><summary style="cursor:pointer"><b>${esc(s.name)}</b> <span class="sub" style="margin-left:8px">${cnt}</span></summary>${list.length?`<div class="asgwrap" style="max-height:50vh;margin-top:8px"><table class="asgt" style="min-width:0"><thead><tr><th>Exercise</th><th>Status</th></tr></thead><tbody>${list.map(i=>`<tr><td>${esc(i.t.title)}</td><td><button data-view="${i.t.id}|${i.sid}"><span class="s-${i.c}">${status(i.t,i.sid)[1]}${i.retry?" · redo or retry open":""}</span></button><div class="sub" style="margin-top:4px">Due ${fmt(dueOf(i.t,i.sid))}</div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No exercises match.</div>`}</details>`}).join("");
-  body+=`<p class="sub">To change a due date or archive an exercise, use <b>By exercise</b>.</p>`;
+  body+=`<p class="sub">To archive an exercise, use <b>By exercise</b>. To change due dates, go to <b>Exercises → Manage</b>.</p>`;
  }
  const arc=S.tasks.filter(t=>t.assigned.length&&t.archived).sort((a,b)=>b.due.localeCompare(a.due));
  const head=`<thead><tr><th>Assignment</th>${S.students.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th></th></tr></thead>`;
@@ -1019,9 +1017,6 @@ function bind16(){
 }
 function bind8(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
- $$("[data-dueedit]").forEach(b=>b.onclick=()=>{dueEdit=b.dataset.dueedit;render()});
- $$("[data-duecancel]").forEach(b=>b.onclick=()=>{dueEdit=null;render()});
- $$("[data-duesave]").forEach(b=>b.onclick=()=>{const v=$("#due_in").value;if(!v)return alert("Choose a date.");{const x=S.tasks.find(y=>y.id===b.dataset.duesave);x.due=v;x.dues={}}dueEdit=null;save();render()});
  $$("[data-archive]").forEach(b=>b.onclick=()=>{S.tasks.find(x=>x.id===b.dataset.archive).archived=true;save();render()});
  $$("[data-restore]").forEach(b=>b.onclick=()=>{S.tasks.find(x=>x.id===b.dataset.restore).archived=false;save();render()});
  $$("[data-delex]").forEach(b=>b.onclick=()=>{const t=S.tasks.find(x=>x.id===b.dataset.delex);
@@ -1180,7 +1175,7 @@ async function autoRefresh(){
  arBusy=true;
  try{
   if(user.role==="teacher"){
-   if(!["ov","prog","stu","ex","rsc"].includes(tab)||(tab==="ex"&&exSub==="create")||(tab==="rsc"&&rscSub==="create")||view||resDraft||dueEdit||dedit||libView||nedit)return;
+   if(!["ov","prog","stu","ex","rsc"].includes(tab)||(tab==="ex"&&exSub==="create")||(tab==="rsc"&&rscSub==="create")||view||resDraft||dedit||libView||nedit)return;
    const rows=await q(sb.from("submissions").select("*")),m={};
    rows.forEach(r=>{m[r.exercise_id+"_"+r.student_id]=mapSub(r)});
    if(JSON.stringify(m)!==JSON.stringify(S.subs)){S.subs=m;render()}
