@@ -34,6 +34,8 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 .login{max-width:520px;margin:8vh auto 0}.login h1{font-size:clamp(1.1rem,5.4vw,2rem);white-space:nowrap}
 .login p{color:var(--mute)}
 .hint{margin-top:18px;font-size:.9rem;color:var(--mute);border-top:1px dashed var(--line);padding-top:12px}
+.hi{background:linear-gradient(135deg,#e6f4ff,#fff4d6);border:1px solid #cfe6f7;border-radius:14px;padding:14px 18px;margin-bottom:14px}.hit{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;font-size:1.05rem}.hit span{color:#3a4a60;font-size:.95rem}.hib{height:10px;background:#fff;border:1px solid #cfe6f7;border-radius:99px;margin-top:10px;overflow:hidden}.hib i{display:block;height:100%;background:linear-gradient(90deg,#3aa66a,#7ccf9b);border-radius:99px}
+.task.t-late,.task.t-overdue{border-left:5px solid #d9534f;padding-left:10px}.task.t-submitted{border-left:5px solid #3aa66a;padding-left:10px}.task.t-draft{border-left:5px solid #f0ad4e;padding-left:10px}
 .task{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .task:last-child{border:0}
 .task:hover h3{color:var(--link)}
@@ -182,9 +184,9 @@ function studentHTML(){
  const doneSt=x=>["submitted","late"].includes(status(x,id)[0])&&!sub(x.id,id).retry;
  const ordS=a=>SORT.st==="due"?a:a.slice().sort(byTitle("st",x=>x.title));
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
- const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}</div></div>${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}${fbNew(t.id,id)?`<span class="badge s-submitted" style="margin-left:6px">New feedback</span>`:""}</div>`).join(""):`<div class="empty">Nothing here.</div>`;
+ const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}</div></div>${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}${fbNew(t.id,id)?`<span class="badge s-submitted" style="margin-left:6px">New feedback</span>`:""}</div>`).join(""):`<div class="empty">Nothing here.</div>`;
  return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
- (tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
+ (tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?hiHTML(todo.length,done.length)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
 }
 
 /* ===== Teacher screens ===== */
@@ -1413,6 +1415,8 @@ let wkOff=0;
 const lpad=n=>String(n).padStart(2,"0"),lIso=d=>d.getFullYear()+"-"+lpad(d.getMonth()+1)+"-"+lpad(d.getDate());
 function daysTo(due){const a=new Date(),t0=new Date(a.getFullYear(),a.getMonth(),a.getDate()),[y,m,d]=due.split("-").map(Number);return Math.round((new Date(y,m-1,d)-t0)/864e5)}
 function dueSoon(t,sid){const c=status(t,sid)[0];if(c==="submitted"||c==="late"||c==="overdue")return"";const d=daysTo(dueOf(t,sid));return d===0?` · <b class="soon">Due today</b>`:d===1?` · <b class="soon">Due tomorrow</b>`:d>1&&d<=3?` · <b class="soon2">Due in ${d} days</b>`:""}
+function hiHTML(nt,nd){const tot=nt+nd,pc=tot?Math.round(nd/tot*100):0;
+ return `<div class="hi"><div class="hit"><b>Hi, ${esc(user.name)}! 👋</b><span>${tot?(nt?`${nt} to do · ${nd} done`:"All done. Great work! 🎉"):"Nothing assigned yet."}</span></div>${tot?`<div class="hib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" aria-label="Exercises done"><i style="width:${pc}%"></i></div>`:""}</div>`}
 function weekHTML(mine,sid){
  const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow+wkOff*7);
  const days=[...Array(7)].map((_,k)=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+k)),today=lIso(now),names=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
