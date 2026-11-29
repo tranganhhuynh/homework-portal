@@ -109,7 +109,7 @@ details.ovs summary{list-style-position:inside}
 .asgt thead th{position:sticky;top:0;background:#eaf4fd;z-index:2}
 .asgt th:first-child,.asgt td:first-child{position:sticky;left:0;z-index:1;min-width:170px;max-width:260px;border-right:1px solid var(--line)}
 .asgt thead th:first-child{z-index:3}
-.asgt tbody tr:nth-child(even) td{background:#f6fbff}
+.asgfix{table-layout:fixed;min-width:0;max-width:none}.asgfix col{min-width:0}.asgfix th,.asgfix td{overflow-wrap:anywhere}.asgfix th:first-child,.asgfix td:first-child{min-width:0;max-width:none;box-shadow:2px 0 4px -2px rgba(0,0,0,.18)}.asgt tbody tr:nth-child(even) td{background:#f6fbff}
 .asgt tbody tr:hover td{background:#fff6d6}
 </style>
 </head>
@@ -766,6 +766,9 @@ function mxBar(k,extra,what){
   <button data-mxclear="${k}">Reset</button></div>`;
 }
 const mxFoot=(k,shown,total)=>`<div class="row" style="margin-top:8px"><span class="sub">Showing ${shown} of ${total}</span>${total>shown?`<button data-mxmore="${k}">Show 20 more</button>`:""}</div>`;
+function asgFix(n,col,last,first){first=first||280;const w=first+n*col+(last||0);
+ return{cls:"asgt asgfix",st:`style="width:${w}px"`,cg:`<colgroup><col style="width:${first}px">${Array.from({length:n},()=>`<col style="width:${col}px">`).join("")}${last?`<col style="width:${last}px">`:""}</colgroup>`};
+}
 function exMatrixHTML(){
  if(!S.students.length)return `<div class="panel empty">Add students first.</div>`;
  const f=mf.ex,from=f.days?iso(Date.now()-f.days*86400000):"0000",qn=nrmS((f.q||"").trim());
@@ -781,7 +784,7 @@ function exMatrixHTML(){
    const on=t.assigned.includes(s.id),w=on&&hasWork(S.subs[t.id+"_"+s.id]),d=on?dueOf(t,s.id):"",own=on&&(t.dues||{})[s.id];
    return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-ta="${t.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} ${esc(t.title)}${w?" (has work)":""}">${on?"✓":""}</button>${on?`<button class="nb ${own?"has":""}" data-dd="${t.id}|${s.id}" aria-label="Due date for ${esc(s.name)} on ${esc(t.title)}: ${d}">Due ${ddmm(d)}</button>`:""}${w?`<span class="sub" title="Has started or handed in work">•</span>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-taall="${t.id}">All students</button><button data-ddall="${t.id}">Due for all</button></div></td>`}</tr>`}).join("");
  return `<div class="panel"><h2>Who has which exercise</h2><p class="sub">Select a box to give an exercise to a student, or take it away from that student. The other students keep it. Next to each tick, <b>Due</b> shows that student’s due date. Select it to change it for that student only (a yellow date means it differs from the exercise’s own date). A dot <b>•</b> means the student has already started or handed in work. Choose one student to see only their column.</p>${bar}`+
-  (shown.length?`<div class="asgwrap"><table class="asgt"><thead><tr><th>Exercise</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No exercises match these filters.</div>`)+mxFoot("ex",shown.length,total)+`</div>`;
+  (shown.length?(()=>{const f=asgFix(cols.length,190,stu?0:160);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Exercise</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No exercises match these filters.</div>`)+mxFoot("ex",shown.length,total)+`</div>`;
 }
 function rscMatrixHTML(){
  const f=mf.rsc,qn=nrmS((f.q||"").trim());
@@ -797,7 +800,7 @@ function rscMatrixHTML(){
   const acts=`<div class="rowact"><button data-redit="${r.id}" aria-label="View or edit ${esc(r.title)}">View / edit</button><button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
   return `<tr><td>${esc(r.title)}<div class="sub">${TL[r.type]}${r.type==="vocab"?" · "+vocabTable(r).rows.length+" words":""}${none(r)?" · Not shared with anyone":""}</div>${acts}</td>${cols.map(s=>{const on=canSee(r,s);return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-tg="${r.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} access to ${esc(r.title)}">${on?"✓":""}</button>${on?`<button class="nb ${(r.notes||{})[s.id]?"has":""}" data-nb="${r.id}|${s.id}" aria-label="Notes for ${esc(s.name)} on ${esc(r.title)}${(r.notes||{})[s.id]?" (has a note)":""}">Notes</button>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-all="${r.id}">Everyone</button></div></td>`}</tr>`}).join("");
  return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2>${S.students.length?"":`<div class="note">You have no students yet. Resources shared with “Everyone” will be visible to students you add later.</div>`}<p class="sub">Select a box to give or take away a student’s access. Next to each tick, <b>Notes</b> lets you add a note only that student sees (for example a username and password). “Everyone” shares the resource with all students, including new ones. Choose one student to see only their column.</p>${bar}`+
-  (shown.length?`<div class="asgwrap"><table class="asgt"><thead><tr><th>Resource</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty">No resources match these filters.</div>`)+mxFoot("rsc",shown.length,total)+`</div>`;
+  (shown.length?(()=>{const f=asgFix(cols.length,170,stu?0:160);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Resource</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No resources match these filters.</div>`)+mxFoot("rsc",shown.length,total)+`</div>`;
 }
 function qviewPanel(){
  const t=libView&&S.tasks.find(x=>x.id===libView);if(!t)return"";
@@ -980,7 +983,7 @@ function overviewHTML(){
  if(!shown.length)body=`<div class="empty">Nothing matches these filters.</div>`;
  else if(ovMode==="ex"){
   const ids=new Set(shown.map(i=>i.t.id)),tasks=S.tasks.filter(t=>ids.has(t.id)).sort(SORT.ov==="due"?(a,b)=>a.due.localeCompare(b.due):byTitle("ov",x=>x.title)),cols=ovF.student?S.students.filter(s=>s.id===ovF.student):S.students;
-  body=`<div class="sub" style="margin-bottom:6px">${tasks.length} exercise${tasks.length===1?"":"s"} shown. The headings and the exercise names stay in view as you scroll.</div><div class="asgwrap"><table class="asgt"><thead><tr><th><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="ov_selall" aria-label="Select all shown" style="width:auto">Assignment</label></th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th></th></tr></thead><tbody>${tasks.map(t=>ovExRow(t,cols,pass,true)).join("")}</tbody></table></div>`;
+  body=`<div class="sub" style="margin-bottom:6px">${tasks.length} exercise${tasks.length===1?"":"s"} shown. The headings and the exercise names stay in view as you scroll.</div><div class="asgwrap"><table class="${asgFix(cols.length,170,120).cls}" ${asgFix(cols.length,170,120).st}>${asgFix(cols.length,170,120).cg}<thead><tr><th><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="ov_selall" aria-label="Select all shown" style="width:auto">Assignment</label></th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th></th></tr></thead><tbody>${tasks.map(t=>ovExRow(t,cols,pass,true)).join("")}</tbody></table></div>`;
  }else{
   const pri=i=>i.c==="overdue"?0:i.c==="late"?1:i.retry?2:(i.c==="todo"||i.c==="draft")?3:4;
   body=S.students.filter(s=>!ovF.student||s.id===ovF.student).map(s=>{
@@ -994,7 +997,7 @@ function overviewHTML(){
  const arc=S.tasks.filter(t=>t.assigned.length&&t.archived).sort((a,b)=>b.due.localeCompare(a.due));
  const head=`<thead><tr><th>Assignment</th>${S.students.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th></th></tr></thead>`;
  return backupNote()+`<div class="panel"><h2>Who has handed in what</h2><p class="sub">Select a status to read the draft or answers. Archived work is hidden from students but still counts in parent reports.</p>${bar}${body}</div>`+
-  (arc.length?`<div class="panel" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Archived (${arc.length})</h3><button id="arctoggle" aria-expanded="${showArch}">${showArch?"Hide":"Show"}</button></div>${showArch?`<div class="asgwrap"><table class="asgt">${head}<tbody>${arc.map(t=>ovExRow(t,S.students,()=>true,false)).join("")}</tbody></table></div>`:""}</div>`:"");
+  (arc.length?`<div class="panel" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Archived (${arc.length})</h3><button id="arctoggle" aria-expanded="${showArch}">${showArch?"Hide":"Show"}</button></div>${showArch?`<div class="asgwrap"><table class="${asgFix(S.students.length,170,120).cls}" ${asgFix(S.students.length,170,120).st}>${asgFix(S.students.length,170,120).cg}${head}<tbody>${arc.map(t=>ovExRow(t,S.students,()=>true,false)).join("")}</tbody></table></div>`:""}</div>`:"");
 }
 function bind16(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
