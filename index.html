@@ -176,6 +176,7 @@ function contTask(todo,id){let last=null;try{last=localStorage.getItem("last_ex_
  const d=t=>status(t,id)[0]==="draft";
  return todo.find(t=>t.id===last&&d(t))||todo.find(d)||null}
 function contHTML(todo,id){const t=contTask(todo,id);return t?`<div class="panel"><button class="p" data-open="${t.id}" id="cont">▶ Continue where you stopped: ${esc(t.title)}</button></div>`:""}
+function okOpen(tid){try{if(!user||user.role!=="student"||user.preview||open===tid)return true;const t=S.tasks.find(x=>x.id===tid);if(!t||!t.lockS)return true;const b=sub(tid,user.id);if((b.status==="submitted"&&!b.retry)||b.opened||startedB(b))return true;return confirm("This exercise is closed book.\n\nOnce you open it, Resources and word search are switched off until you submit it.\n\nOpen it now?")}catch(e){return true}}
 function markOpened(tid){try{if(!user||user.role!=="student"||user.preview)return;const t=S.tasks.find(x=>x.id===tid);if(!t||!t.lockS)return;const k=tid+"_"+user.id,b=S.subs[k]=S.subs[k]||{};if(b.status==="submitted"&&!b.retry)return;if(!b.opened){b.opened=true;save()}}catch(e){}}
 function startedB(b){return !!b&&!!(b.hs||(b.text&&b.text.trim())||(b.ans&&b.ans.some(x=>x!==null&&x!==""&&x!==undefined)))}
 function lockedBy(sid){return S.tasks.find(t=>t.lockS&&!t.archived&&t.assigned.includes(sid)&&(()=>{const b=sub(t.id,sid);return (b.status!=="submitted"||b.retry)&&(open===t.id||b.opened||startedB(b))})())||null}
@@ -187,7 +188,7 @@ function studentHTML(){
  const doneSt=x=>["submitted","late"].includes(status(x,id)[0])&&!sub(x.id,id).retry;
  const ordS=a=>SORT.st==="due"?a:a.slice().sort(byTitle("st",x=>x.title));
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
- const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}</div></div>${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}${fbNew(t.id,id)?`<span class="badge s-submitted" style="margin-left:6px">New feedback</span>`:""}</div>`).join(""):`<div class="empty">Nothing here.</div>`;
+ const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}${t.lockS&&!doneSt(t)?` <span class="lockchip" title="Resources and word search are switched off from the moment you open this exercise until you submit it">🔒 Closed book</span>`:""}</div></div>${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}${fbNew(t.id,id)?`<span class="badge s-submitted" style="margin-left:6px">New feedback</span>`:""}</div>`).join(""):`<div class="empty">Nothing here.</div>`;
  return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
  (tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
 }
@@ -1684,7 +1685,7 @@ function bind(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
  if($("#out"))$("#out").onclick=()=>{user=null;open=null;view=null;tab="todo";render()};
  $$("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(!(user&&user.role==="student"))open=null;view=null;render()});
- $$("[data-open]").forEach(b=>{const f=()=>{open=b.dataset.open;tab="work";markOpened(open);render()};b.onclick=f;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
+ $$("[data-open]").forEach(b=>{const f=()=>{if(!okOpen(b.dataset.open))return;open=b.dataset.open;tab="work";markOpened(open);render()};b.onclick=f;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
  $$("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;render();document.querySelector("[role=region]").scrollIntoView({behavior:"smooth"})});
  if($("#close"))$("#close").onclick=()=>{view=null;render()};
  if($("#back"))$("#back").onclick=()=>{open=null;tab="todo";render()};
