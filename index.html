@@ -142,7 +142,7 @@ const endDay=d=>new Date(d+"T23:59:59").getTime();
 const fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
 const sub=(t,s)=>S.subs[t+"_"+s]||{};
 /* ===== Sorting (A to Z menus) ===== */
-const SORT={stu:"az",ex:"newest",rsc:"az",st:"due",ov:"due",pg:"due"};
+const SORT={stu:"az",ex:"az",rsc:"az",st:"due",ov:"due",pg:"due"};
 const SA=[["az","A to Z"],["za","Z to A"]];
 const cmpName=(a,b)=>nrmS(a).localeCompare(nrmS(b),"vi",{numeric:true});
 const byTitle=(key,f)=>(a,b)=>(SORT[key]==="za"?-1:1)*cmpName(f(a),f(b));
@@ -794,11 +794,11 @@ function asgFix(n,col,last,first){first=first||240;const w=first+n*col+(last||0)
 function exMatrixHTML(){
  if(!S.students.length)return `<div class="panel empty">Add students first.</div>`;
  const f=mf.ex,from=f.days?iso(Date.now()-f.days*86400000):"0000",qn=nrmS((f.q||"").trim());
- let ts=S.tasks.filter(t=>(f.show==="arch"?t.archived:!t.archived)&&lastDue(t)>=from&&(!qn||nrmS(t.title).includes(qn))).sort(SORT.ex==="az"||SORT.ex==="za"?byTitle("ex",x=>x.title):SORT.ex==="oldest"?(a,b)=>lastDue(a).localeCompare(lastDue(b)):(a,b)=>lastDue(b).localeCompare(lastDue(a)));
+ let ts=S.tasks.filter(t=>(f.show==="arch"?t.archived:!t.archived)&&lastDue(t)>=from&&(!qn||nrmS(t.title).includes(qn))).sort(byTitle("ex",x=>x.title));
  if(f.show==="none")ts=ts.filter(t=>!t.assigned.length);
  if(f.show==="some")ts=ts.filter(t=>t.assigned.length);
  const stu=f.student?S.students.find(s=>s.id===f.student):null,cols=stu?[stu]:S.students,total=ts.length,shown=ts.slice(0,f.limit);
- const bar=mxBar("ex",`${sortSel("srt_ex","ex",[["newest","Newest date first"],["oldest","Oldest date first"],...SA])}<div><label for="mx_d_ex" style="margin-top:0">Due</label><select id="mx_d_ex" data-mx="ex|days" style="width:auto">${mxOpt([[30,"Last 30 days or later"],[90,"Last 90 days or later"],[180,"Last 6 months or later"],[0,"Any time"]],f.days)}</select></div>
+ const bar=mxBar("ex",`${sortSel("srt_ex","ex",[...SA])}<div><label for="mx_d_ex" style="margin-top:0">Due</label><select id="mx_d_ex" data-mx="ex|days" style="width:auto">${mxOpt([[30,"Last 30 days or later"],[90,"Last 90 days or later"],[180,"Last 6 months or later"],[0,"Any time"]],f.days)}</select></div>
   <div><label for="mx_m_ex" style="margin-top:0">Show</label><select id="mx_m_ex" data-mx="ex|show" style="width:auto">${mxOpt([["all","All exercises"],["none","Given to nobody"],["some","Given to someone"],["arch","Archived"]],f.show)}</select></div>`,"exercise");
  const rows=shown.map(t=>{
   const acts=`<div class="rowact">${t.quiz||t.kind==="link"?`<button data-ledit="${t.id}">Edit</button>`:""}<button data-lview="${t.id}">${libView===t.id?"Hide":"View"}</button>${t.archived?`<button data-restore="${t.id}">Restore</button>`:`<button data-archive="${t.id}">Archive</button>`}<button data-delex="${t.id}" aria-label="Delete ${esc(t.title)}">Delete</button></div>`;
