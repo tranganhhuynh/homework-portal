@@ -1491,7 +1491,9 @@ function vocabPracticeHTML(){
  if(vp.phase==="setup"){
   const opts=sel=>V.cols.map((c,i)=>`<option value="${i}" ${sel===i?"selected":""}>${esc(c)}</option>`).join("");
   return back+`<div class="panel"><h2>Practice: ${esc(r.title)}</h2><div class="grid2"><div><label for="vp_from">Show me</label><select id="vp_from">${opts(vp.from)}</select></div><div><label for="vp_to">I give</label><select id="vp_to">${opts(vp.to)}</select></div></div>
-  <div class="grid2"><div><label for="vp_mode">Practice style</label><select id="vp_mode"><option value="type" ${vp.mode==="type"?"selected":""}>Type the answer</option><option value="cards" ${vp.mode==="cards"?"selected":""}>Flashcards</option></select></div><div><label for="vp_n">Number of words</label><select id="vp_n"><option value="10" ${vp.n===10?"selected":""}>10</option><option value="20" ${vp.n===20?"selected":""}>20</option><option value="0" ${vp.n===0?"selected":""}>All (${V.rows.length})</option></select></div></div>
+  <div class="grid2"><div><label for="vp_mode">Practice style</label><select id="vp_mode"><option value="type" ${vp.mode==="type"?"selected":""}>Type the answer</option><option value="cards" ${vp.mode==="cards"?"selected":""}>Flashcards</option></select></div><div><label for="vp_n">Number of words</label><select id="vp_n"><option value="10" ${vp.n===10?"selected":""}>10</option><option value="20" ${vp.n===20?"selected":""}>20</option><option value="0" ${vp.n===0?"selected":""}>All words selected</option></select></div></div>
+  ${(()=>{const tc=vTopicCol(V.cols);if(tc<0)return"";const cnt={};V.rows.forEach(r=>{const t=vTopicOf(r[tc]);cnt[t]=(cnt[t]||0)+1});const all=Object.keys(cnt);if(all.length<2)return"";const on=t=>!vp.topics||vp.topics.includes(t);
+   return `<fieldset class="note" style="margin-top:12px;border:1px solid var(--line)"><legend><b>Topics to practise</b></legend><div class="row" style="margin:4px 0"><button type="button" id="vp_tall">Tick all</button><button type="button" id="vp_tnone">Clear</button><span class="sub" id="vp_tcount" role="status"></span></div>${all.map(t=>`<label class="pick" style="margin:5px 0"><input type="checkbox" class="vp_tp" data-tp="${esc(t)}" ${on(t)?"checked":""}><span>${esc(t)} <span class="sub">· ${cnt[t]} word${cnt[t]>1?"s":""}</span></span></label>`).join("")}</fieldset>`})()}
   <p><button class="p" id="vp_start">Start</button></p><div class="sub">Practice is only for you. Results are not saved or sent to your teacher.</div></div>`;
  }
  if(vp.phase==="done"){
@@ -1509,16 +1511,22 @@ document.addEventListener("keydown",e=>{
  if(b&&b.click){e.preventDefault();b.click()}});
 function bind17(){
  const $=s=>document.querySelector(s);
- document.querySelectorAll("[data-vprac]").forEach(b=>b.onclick=()=>{vp={rid:b.dataset.vprac,phase:"setup",...vpDefaults(S.res.find(x=>x.id===b.dataset.vprac)),mode:"type",n:10,order:[],i:0,score:0,wrong:[],checked:false,ok:false};render()});
+ document.querySelectorAll("[data-vprac]").forEach(b=>b.onclick=()=>{vp={rid:b.dataset.vprac,phase:"setup",...vpDefaults(S.res.find(x=>x.id===b.dataset.vprac)),mode:"type",n:10,order:[],i:0,score:0,wrong:[],checked:false,ok:false};const ts=document.querySelector('[data-vd="'+b.dataset.vprac+'"] select.vtopic');if(ts&&ts.value&&ts.value!=="*")vp.topics=[ts.value];render()});
  document.querySelectorAll("[data-wk]").forEach(b=>b.onclick=()=>{wkOff=b.dataset.wk==="0"?0:wkOff+Number(b.dataset.wk);render()});
  if(!vp)return;
  const r=S.res.find(x=>x.id===vp.rid);if(!r)return;const V=practiceTable(r);
  const start=ids=>{vp.order=ids;vp.i=0;vp.score=0;vp.wrong=[];vp.checked=false;vp.phase=ids.length?"run":"done";render()};
  const advance=()=>{if(vp.i>=vp.order.length-1){vp.phase="done"}else{vp.i++;vp.checked=false}render()};
  if($("#vp_back"))$("#vp_back").onclick=()=>{vp=null;render()};
+ const tcount=()=>{const c=$("#vp_tcount");if(!c)return;const tc=vTopicCol(V.cols),sel=[...document.querySelectorAll(".vp_tp")].filter(x=>x.checked).map(x=>x.dataset.tp);const n=V.rows.filter(r=>sel.includes(vTopicOf(r[tc]))).length;c.textContent=n+" word"+(n===1?"":"s")+" selected"};
+ document.querySelectorAll(".vp_tp").forEach(c=>c.onchange=tcount);
+ if($("#vp_tall"))$("#vp_tall").onclick=()=>{document.querySelectorAll(".vp_tp").forEach(c=>c.checked=true);tcount()};
+ if($("#vp_tnone"))$("#vp_tnone").onclick=()=>{document.querySelectorAll(".vp_tp").forEach(c=>c.checked=false);tcount()};
+ tcount();
  if($("#vp_start"))$("#vp_start").onclick=()=>{vp.from=+$("#vp_from").value;vp.to=+$("#vp_to").value;vp.mode=$("#vp_mode").value;vp.n=+$("#vp_n").value;
   if(vp.from===vp.to)return alert("Choose two different columns.");
   let ids=V.rows.map((_,k)=>k).filter(k=>String(V.rows[k][vp.from]||"").trim()&&String(V.rows[k][vp.to]||"").trim());
+  const tc=vTopicCol(V.cols);if(tc>=0&&document.querySelector(".vp_tp")){const sel=[...document.querySelectorAll(".vp_tp")].filter(c=>c.checked).map(c=>c.dataset.tp);if(!sel.length)return alert("Tick at least one topic.");vp.topics=sel;ids=ids.filter(k=>sel.includes(vTopicOf(V.rows[k][tc])))}
   ids=ids.map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);if(vp.n)ids=ids.slice(0,vp.n);
   if(!ids.length)return alert("This list has no words for those columns.");start(ids)};
  const check=()=>{const v=$("#vp_in").value;vp.ok=vpOk(V.rows[vp.order[vp.i]][vp.to],v);if(vp.ok)vp.score++;else vp.wrong.push(vp.order[vp.i]);vp.checked=true;render()};
