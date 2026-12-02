@@ -1371,8 +1371,8 @@ function qItem(q,i,arr){
  const upd=()=>{const h=document.documentElement.scrollHeight;b.hidden=window.scrollY<400;d.hidden=h-(window.scrollY+window.innerHeight)<400};
  window.addEventListener("scroll",upd,{passive:true});window.addEventListener("resize",upd);setInterval(upd,1500);})();
 const picsHTML=r=>((r.words&&r.words.pics)||[]).map(p=>`<img class="qpic" src="${p}" alt="Picture in ${esc(r.title)}" style="margin-top:8px">`).join("");
-Object.assign(RT.en,{att1:"Attempt",exTitle:"Exercise results",first:"First try",final:"Final score",attempts:"Attempts",ok:"Correct",handed:"Handed in",latest:"Latest answer",writing:"Writing",nomist:"No mistakes in this exercise. Well done!",notchecked:"This exercise is not marked automatically."});
-Object.assign(RT.vi,{att1:"Lần",exTitle:"Kết quả bài tập",first:"Lần làm đầu",final:"Điểm cuối",attempts:"Số lần làm",ok:"Đúng",handed:"Đã nộp lúc",latest:"Câu trả lời mới nhất",writing:"Bài viết",nomist:"Bài này con không có lỗi sai. Làm tốt lắm!",notchecked:"Bài này không được chấm tự động."});
+Object.assign(RT.en,{att1:"Attempt",dt1:"Date:",exTitle:"Exercise results",first:"First try",final:"Final score",attempts:"Attempts",ok:"Correct",handed:"Handed in",latest:"Latest answer",writing:"Writing",nomist:"No mistakes in this exercise. Well done!",notchecked:"This exercise is not marked automatically."});
+Object.assign(RT.vi,{att1:"Lần",dt1:"Ngày:",exTitle:"Kết quả bài tập",first:"Lần làm đầu",final:"Điểm cuối",attempts:"Số lần làm",ok:"Đúng",handed:"Đã nộp lúc",latest:"Câu trả lời mới nhất",writing:"Bài viết",nomist:"Bài này con không có lỗi sai. Làm tốt lắm!",notchecked:"Bài này không được chấm tự động."});
 let repMode="sum",rx={sid:"",ids:[],mode:"mistakes",lang:"en",comment:"",show:false};
 function dlBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function loadH2C(){return window.html2canvas?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";s.onload=res;s.onerror=()=>rej(new Error("Could not load the image tool. Check your internet connection."));document.head.appendChild(s)})}
@@ -1399,7 +1399,7 @@ function exBlock(t,sid,T,lang,mode){
   if(mode!=="all"&&!bad1)return"";
   return `<tr><td>${qn}</td><td>${esc(keyText(q))}</td>${hist.map(h=>cell(h,i,q)).join("")}</tr>`}).join("");
  return head+`<div class="stats">${stat(first+" / "+n+" ("+pc(first)+"%)",T.first)}${stat(final+" / "+n+" ("+pc(final)+"%)",T.final)}${stat(hist.length,T.attempts)}</div>`+
-  (rows?`<div class="scroll"><table><thead><tr><th>${T.qn}</th><th>${T.correct}</th>${hist.map((h,k)=>`<th>${T.att1} ${k+1}${h.at?`<div class="sub" style="font-weight:400">${new Date(h.at).toLocaleDateString(lang==="vi"?"vi-VN":"en-GB",{day:"numeric",month:"numeric"})}</div>`:""}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="right">${T.nomist}</p>`)+fbPart(t,sid,T)+`</div>`;
+  (rows?`<div class="scroll"><table><thead><tr><th>${T.qn}</th><th>${T.correct}</th>${hist.map((h,k)=>`<th>${T.att1} ${k+1}${h.at?`<div class="sub" style="font-weight:400">${T.dt1} ${new Date(h.at).toLocaleDateString(lang==="vi"?"vi-VN":"en-GB",{day:"numeric",month:"numeric"})}</div>`:""}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="right">${T.nomist}</p>`)+fbPart(t,sid,T)+`</div>`;
 }
 function exReport(stu){
  const lang=rx.lang==="vi"?"vi":"en",T=RT[lang],cm=(rx.comment||"").trim();
