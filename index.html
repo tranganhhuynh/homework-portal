@@ -227,7 +227,7 @@ function taskHTML(t,id){
   const ord=quizOrder(t,id),warnIdx=fillWarn&&fillWarn.startsWith(t.id+"|")?fillWarn.split("|")[1].split(",").filter(Boolean).map(Number):[];
   const fillInline=(q,i,a,dis,warn)=>{if(q.t!=="fill"||(String(q.q||"").match(/_{3,}/g)||[]).length!==1)return"";const k=ord.indexOf(i);return dispNum(t,ord,k)+". "+fmtText(q.q).replace(/_{3,}/,`<input class="fillbox inl ${warn?"warnbox":""}" data-fill="${i}" value="${esc(a||"")}" aria-label="Answer ${i+1}" ${dis}>`)};
   body=ord.map((i,pos)=>{const q=t.quiz[i];if(q.t==="block")return `<div class="q">${blockHTML(q,i)}</div>`;const a=(b.ans||[])[i],dis=open_(i)?"":"disabled";
-   const lh=(b.history||[])[(b.history||[]).length-1],pv=(b.retry&&W.includes(i)&&lh&&(lh.wrong||[]).includes(i))?`<div class="prevans"><span class="sub">Your previous answer (not correct)</span><br><b>${esc(ansText(q,(lh.ans||[])[i]))}</b></div>`:"";
+   const wr=(b.history||[]).map((h,k)=>({n:h.attempt||k+1,a:(h.ans||[])[i],bad:(h.wrong||[]).includes(i)})).filter(x=>x.bad),pv=(auto(q)&&((b.retry&&W.includes(i)&&wr.length>=1)||wr.length>=2))?`<div class="prevans"><span class="sub">Your wrong answers so far</span>${wr.map(x=>`<div>Attempt ${x.n}: <b>${esc(ansText(q,x.a))}</b> <span class="wrong">✗</span></div>`).join("")}</div>`:"";
    const mark=fin&&!open_(i)&&auto(q)?(!W.includes(i)?`<div class="right">Correct</div>`:`<div class="wrong">Incorrect</div>`):"";
    return `<div class="q">${qExtra(q,i,t.quiz[ord[pos-1]])}<h3>${fillInline(q,i,a,dis,warnIdx.includes(i))||dispNum(t,ord,pos)+". "+fmtText(q.q)}</h3>${open_(i)&&(q.t==="fill"||q.t==="rewrite")?`<div class="sub qhint">✏️ ${q.t==="fill"?"Type only the missing word(s). Do not write the whole sentence.":"Rewrite the whole sentence."}</div>`:""}${pv}`+(q.t==="mc"?optOrder(t,q,i,id).map(j=>`<label class="o"><input type="radio" name="q${i}" value="${j}" ${a===j?"checked":""} ${dis}>${esc(q.o[j])}</label>`).join(""):q.t==="fill"?(fillInline(q,i,a,dis,false)?"":`<input class="fillbox ${warnIdx.includes(i)?"warnbox":""}" data-fill="${i}" value="${esc(a||"")}" aria-label="Answer ${i+1}" ${dis}>`):`<textarea class="${q.t==="rewrite"?"rewbox":""}" data-fill="${i}" aria-label="Answer ${i+1}" style="min-height:${q.t==="open"?150:q.t==="rewrite"?100:70}px" ${dis}>${esc(a||"")}</textarea>`)+mark+fbQ(t.id,id,i)+`</div>`}).join("");
   const wn=warnIdx.length?`<div class="note fillwarn" role="alert"><b>Check question${warnIdx.length>1?"s":""} ${warnIdx.map(i=>dispNum(t,ord,ord.indexOf(i))).join(", ")}.</b> ${warnIdx.length>1?"These answers look":"This answer looks"} like a whole sentence. In fill-in-the-blank questions, type only the missing word(s). Change ${warnIdx.length>1?"them":"it"}, or press the button again to hand in as it is.</div>`:"";
@@ -853,6 +853,7 @@ function bind3(){
  $$("[data-delr]").forEach(b=>b.onclick=()=>{if(confirm("Delete this resource?")){delRes.push(b.dataset.delr);S.res=S.res.filter(r=>r.id!==b.dataset.delr);save();render()}});
 }
 
+const optsHTML=q=>q&&q.t==="mc"&&Array.isArray(q.o)?`<div class="sub qopts" style="margin-top:3px">${q.o.map((o,j)=>`<span style="white-space:nowrap;margin-right:12px;display:inline-block">${"ABCDEFGH"[j]}. ${esc(o)}</span>`).join("")}</div>`:"";
 const ansText=(q,a)=>a==null||a===""?"(no answer)":(q.t==="mc"?String(q.o[a]):String(a));
 const keyText=q=>q.a==null?"":(q.t==="mc"?String(q.o[q.a]):String(q.a).split("|").map(x=>x.trim()).join(" / "));
 function modal(){
@@ -885,7 +886,7 @@ function practiceHTML(st){
  const rows=[],cnt={};
  qs.forEach(x=>{const h=(x.b.history&&x.b.history.length)?x.b.history[0]:{ans:x.b.ans||[],wrong:x.b.wrong||[]};
   (h.wrong||[]).forEach(i=>{const q=x.t.quiz[i];if(!q)return;cnt[q.t]=(cnt[q.t]||0)+1;const a=(h.ans||[])[i];
-   rows.push(`<tr><td>${esc(x.t.title)}</td><td>${fmtText(q.q)}</td><td>${esc(a==null||a===""?T.noans:ansText(q,a))}</td><td>${esc(keyText(q))}</td><td>${(x.b.wrong||[]).includes(i)?T.still:T.fixed}</td></tr>`)})});
+   rows.push(`<tr><td>${esc(x.t.title)}</td><td>${fmtText(q.q)}${optsHTML(q)}</td><td>${esc(a==null||a===""?T.noans:ansText(q,a))}</td><td>${esc(keyText(q))}</td><td>${(x.b.wrong||[]).includes(i)?T.still:T.fixed}</td></tr>`)})});
  if(!rows.length)return `<div class="cm" style="border-left-color:#1b8f5a"><b>${T.practice}</b><br>${T.clean}</div>`;
  const areas=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`${T.ql[t]} (${n})`).join(", ");
  return `<h3 style="margin-top:18px">${T.practice}</h3><p>${T.mist}${areas}.</p><div class="scroll"><table><thead><tr><th>${T.ex}</th><th>${T.qn}</th><th>${T.given}</th><th>${T.correct}</th><th>${T.result}</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
@@ -1393,7 +1394,7 @@ function exBlock(t,sid,T,lang,mode){
  const na2=hist.length||1,cell=(h,i,q)=>{const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);return `<td><span class="${bad?"wrong":"right"}"><b>${bad?"✗":"✓"}</b></span> ${esc(na(a)||ansText(q,a))}</td>`};
  const rows=t.quiz.map((q,i)=>{
   if(q.t==="block")return"";
-  const qn=`${qNum(t,i)}. ${fmtText(q.q)}`;
+  const qn=`${qNum(t,i)}. ${fmtText(q.q)}${optsHTML(q)}`;
   if(!auto(q)){if(mode!=="all")return"";const a=(hl.ans||[])[i];return `<tr><td>${qn}</td><td></td><td colspan="${na2}">${esc(na(a)||ansText(q,a))}</td></tr>`}
   const bad1=f0.includes(i);
   if(mode!=="all"&&!bad1)return"";
