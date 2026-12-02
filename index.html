@@ -115,7 +115,8 @@ details.ovs summary{list-style-position:inside}
 .rep table.eqt{table-layout:fixed}.rep table.eqt th,.rep table.eqt td{overflow-wrap:anywhere}
 .scroll.stk{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .stk table,table.stk{table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0;width:100%}
-table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:auto}.vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
+table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:auto}.colctl{display:flex;gap:4px;margin-bottom:6px}.colctl button{padding:2px 9px;min-height:30px;font-size:.85rem}
+.vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 table.stk thead th{position:sticky;top:0;z-index:2;background:#eaf4fd;box-shadow:0 1px 0 var(--line)}
 table.stk th:first-child,table.stk td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:2px 0 4px -2px rgba(0,0,0,.18)}
 table.stk thead th:first-child{z-index:3;background:#eaf4fd}
@@ -464,6 +465,7 @@ function wfParse(txt){
  cols=(cols||WF_COLS).slice(0,n);while(cols.length<n)cols.push("");
  return{cols,rows:rows.map(r=>cols.map((_,j)=>r[j]||"")),mean};
 }
+function wfClone(wf){wf=wf||{};const cols=(wf.cols||WF_COLS).slice();return{cols,rows:(wf.rows||[]).map(r=>{r=r.slice();while(r.length<cols.length)r.push("");return r}),mean:(wf.mean||[]).map(m=>({w:m.w||"",t:m.t||"other",m:m.m||""}))}}
 function wfToText(wf){
  if(!wf)return"";const q=x=>/[",;\n\t]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':String(x);
  return["type,content"].concat(["columns",...wf.cols].map(q).join(","),(wf.rows||[]).map(r=>["word",...r].map(q).join(",")),(wf.mean||[]).map(m=>["meaning",m.w,m.t,m.m].map(q).join(","))).join("\n")+"\n";
@@ -1123,7 +1125,7 @@ let resDraft=null;
 function openResEditor(id){
  const r=S.res.find(x=>x.id===id);if(!r)return;
  if(r.type==="vocab"){const V=vocabTable(r);resDraft={id,type:"vocab",orig:r.title,title:r.title,desc:r.description||"",cols:V.cols.slice(),rows:V.rows.map(x=>x.slice())}}
- else if(r.type==="wordforms")resDraft={id,type:"wordforms",orig:r.title,title:r.title,desc:r.description||"",wf:wfToText(r.words&&r.words.wf)};
+ else if(r.type==="wordforms")resDraft={id,type:"wordforms",orig:r.title,title:r.title,desc:r.description||"",wf:wfToText(r.words&&r.words.wf),wfs:wfClone(r.words&&r.words.wf)};
  else if(r.type==="grammar")resDraft={id,type:"grammar",orig:r.title,title:r.title,desc:r.description||"",gb:JSON.parse(JSON.stringify((r.words&&r.words.blocks)||[]))};
  else resDraft={id,type:r.type,orig:r.title,title:r.title,url:r.url||"",desc:r.description||"",pics:((r.words&&r.words.pics)||[]).slice()};
 }
@@ -1138,7 +1140,7 @@ function applyDraft(){
   if(!rows.length)return"The list needs at least one word.";
   r.words={cols,rows};
  }
- if(d.type==="wordforms"){try{r.words={wf:wfParse(d.wf)}}catch(err){return err.message}}
+ if(d.type==="wordforms"){try{const x=d.wfs;if(x.cols.some(c=>!String(c).trim()))return"Every column needs a heading.";r.words={wf:wfParse(wfToText({cols:x.cols.map(c=>c.trim()),rows:x.rows.map(r=>r.map(c=>String(c||"").trim())).filter(r=>r.some(Boolean)),mean:x.mean.filter(m=>m.w.trim()||m.m.trim()).map(m=>({w:m.w.trim(),t:m.t,m:m.m.trim()}))}))}}catch(err){return err.message}}
  if(d.type==="grammar"){const b=gbClean(d.gb);if(!b.length)return"Add at least one block with some content.";r.words={blocks:b}}
  if(d.type==="text"){if(!(d.desc||"").trim()&&!(d.pics||[]).length)return"Add some text or at least one picture.";r.words={pics:d.pics.slice()}}
  r.description=(d.desc||"").trim();
@@ -1148,12 +1150,20 @@ function resEditorHTML(){
  if(!resDraft)return"";const d=resDraft;
  let body;
  if(d.type==="grammar")body=gbHTML("edit");
- else if(d.type==="wordforms")body=wfForm("re",d.wf);
+ else if(d.type==="wordforms"){const w=d.wfs,TY=["noun","verb","adjective","adverb","other"];if(!d.wfDirty)d.wf=wfToText(w);
+  body=`<h3 style="margin-top:16px">Table (${w.rows.length} rows)</h3>
+  <div class="note" style="margin-top:8px"><b>Columns</b> (at most 8)<div class="sub">Use ◀ ▶ above a heading to move a column, ✕ to delete it. Put several words in one cell with commas, for example “amazing, amazed”.</div><div class="row" style="margin-top:6px"><input id="re_wcname" placeholder="New column heading" aria-label="New column heading" style="max-width:240px"><button id="re_wcadd">Add column</button><button id="re_wradd">Add row</button></div></div>
+  <div class="scroll" style="margin-top:12px"><table><thead><tr>${w.cols.map((c,i)=>`<th><div class="colctl"><button data-re_wcmv="${i}|-1" ${i===0?"disabled":""} aria-label="Move column ${esc(c)} left" title="Move left">◀</button><button data-re_wcmv="${i}|1" ${i===w.cols.length-1?"disabled":""} aria-label="Move column ${esc(c)} right" title="Move right">▶</button><button data-re_wcdel="${i}" aria-label="Delete column ${esc(c)}" title="Delete this column">✕</button></div><input class="re_wcol" data-c="${i}" value="${esc(c)}" aria-label="Column heading ${i+1}"></th>`).join("")}<th></th></tr></thead><tbody>${w.rows.map((row,r)=>`<tr>${w.cols.map((_,c)=>`<td><textarea class="re_wcell" data-r="${r}" data-c="${c}" rows="1" aria-label="${esc(w.cols[c])}, row ${r+1}" style="min-height:0;min-width:120px">${esc(row[c]||"")}</textarea></td>`).join("")}<td style="white-space:nowrap"><button data-re_wrmv="${r}|-1" ${r===0?"disabled":""} aria-label="Move row ${r+1} up" title="Move up">▲</button><button data-re_wrmv="${r}|1" ${r===w.rows.length-1?"disabled":""} aria-label="Move row ${r+1} down" title="Move down">▼</button><button data-re_wrdel="${r}" aria-label="Delete row ${r+1}">Delete</button></td></tr>`).join("")}</tbody></table></div>
+  <h3 style="margin-top:16px">Meanings (${w.mean.length})</h3><div class="sub">Students tap a word in the table to see its meaning. A word needs a line here to be clickable with a meaning.</div>
+  <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Word</th><th>Type</th><th>Meaning</th><th></th></tr></thead><tbody>${w.mean.map((m,i)=>`<tr><td><input class="re_mw" data-i="${i}" value="${esc(m.w)}" aria-label="Word ${i+1}"></td><td><select class="re_mt" data-i="${i}" aria-label="Type of word ${i+1}">${TY.map(t=>`<option ${m.t===t?"selected":""}>${t}</option>`).join("")}</select></td><td><textarea class="re_mm" data-i="${i}" rows="1" aria-label="Meaning ${i+1}" style="min-height:0;min-width:200px">${esc(m.m)}</textarea></td><td><button data-re_mdel="${i}" aria-label="Delete meaning ${i+1}">Delete</button></td></tr>`).join("")}</tbody></table></div>
+  <p><button id="re_madd">Add a meaning</button></p>
+  <details style="margin-top:12px"><summary>Replace everything from a CSV file or text (advanced)</summary><div class="note" style="margin-top:8px"><b>This replaces the whole table and all meanings above.</b></div>${wfForm("re",d.wf)}<p><button id="re_wfapply">Replace with this text</button></p></details>`}
  else if(d.type==="link")body=`<label for="re_url">Link</label><input id="re_url" value="${esc(d.url)}">`;
  else if(d.type==="vocab")body=`<h3 style="margin-top:16px">Words (${d.rows.length})</h3>
   <label for="re_find">Find a word to edit</label><input type="search" id="re_find" class="vsearch" style="max-width:320px" autocomplete="off">
   <div class="note" style="margin-top:12px"><b>Add a word</b> (it is added at the end of the list)<div class="row" style="margin-top:6px">${d.cols.map((c,i)=>`<input class="re_new" data-c="${i}" placeholder="${esc(c)}" aria-label="New word: ${esc(c)}" style="max-width:190px">`).join("")}<button id="re_add">Add word</button></div></div>
-  <div class="scroll" style="margin-top:12px"><table><thead><tr>${d.cols.map((c,i)=>`<th><input class="re_col" data-c="${i}" value="${esc(c)}" aria-label="Column heading ${i+1}"></th>`).join("")}<th></th></tr></thead><tbody>${d.rows.map((row,r)=>`<tr>${d.cols.map((_,c)=>`<td><textarea class="re_cell" data-r="${r}" data-c="${c}" rows="${Math.max(1,String(row[c]||"").split("\n").length)}" aria-label="${esc(d.cols[c])}, row ${r+1}" style="min-height:0;min-width:120px">${esc(row[c]||"")}</textarea></td>`).join("")}<td><button data-re_del="${r}" aria-label="Delete row ${r+1}">Delete</button></td></tr>`).join("")}</tbody></table></div>
+  <div class="note" style="margin-top:12px"><b>Columns</b><div class="sub">Use ◀ ▶ above a heading to move a column, ✕ to delete it. Add a new column here (it goes at the end, then move it where you want).</div><div class="row" style="margin-top:6px"><input id="re_cname" placeholder="New column heading, e.g. Topic" aria-label="New column heading" style="max-width:260px"><button id="re_cadd">Add column</button></div></div>
+  <div class="scroll" style="margin-top:12px"><table><thead><tr>${d.cols.map((c,i)=>`<th><div class="colctl"><button data-re_cmv="${i}|-1" ${i===0?"disabled":""} aria-label="Move column ${esc(c)} left" title="Move left">◀</button><button data-re_cmv="${i}|1" ${i===d.cols.length-1?"disabled":""} aria-label="Move column ${esc(c)} right" title="Move right">▶</button><button data-re_cdel="${i}" aria-label="Delete column ${esc(c)}" title="Delete this column">✕</button></div><input class="re_col" data-c="${i}" value="${esc(c)}" aria-label="Column heading ${i+1}"></th>`).join("")}<th></th></tr></thead><tbody>${d.rows.map((row,r)=>`<tr>${d.cols.map((_,c)=>`<td><textarea class="re_cell" data-r="${r}" data-c="${c}" rows="${Math.max(1,String(row[c]||"").split("\n").length)}" aria-label="${esc(d.cols[c])}, row ${r+1}" style="min-height:0;min-width:120px">${esc(row[c]||"")}</textarea></td>`).join("")}<td style="white-space:nowrap"><button data-re_rmv="${r}|-1" ${r===0?"disabled":""} aria-label="Move row ${r+1} up" title="Move up">▲</button><button data-re_rmv="${r}|1" ${r===d.rows.length-1?"disabled":""} aria-label="Move row ${r+1} down" title="Move down">▼</button><button data-re_del="${r}" aria-label="Delete row ${r+1}">Delete</button></td></tr>`).join("")}</tbody></table></div>
   <div class="note" style="margin-top:12px"><b>Add many words from a CSV file</b><div class="sub">Use the same columns as this list. A heading row is fine, it is skipped when it matches.</div><div class="row" style="margin-top:6px"><input type="file" id="re_csv" accept=".csv,.tsv,.txt" aria-label="CSV file with more words" style="max-width:320px"><button id="re_csvgo">Add rows from file</button></div></div>`;
  else if(d.type==="text")body=`<label>Pictures</label>${(d.pics||[]).map((p,i)=>`<div class="row" style="margin:6px 0"><img src="${p}" alt="Picture ${i+1}" style="max-width:200px;max-height:120px;border-radius:8px"><button data-re_picdel="${i}">Remove</button></div>`).join("")}<input type="file" id="re_pic" accept="image/*" multiple aria-label="Add pictures"><div class="sub">Up to 8 pictures.</div>`;else body=``;
  return `<div class="panel" id="reseditor" style="margin-top:14px;border:2px solid var(--acc)" role="region" aria-label="Edit resource"><div class="row" style="justify-content:space-between"><h2>Edit: ${esc(d.orig)}</h2><button id="re_close">Close</button></div>
@@ -1171,17 +1181,36 @@ function bind11(){
   else if(t.id==="re_title")d.title=t.value;
   else if(t.id==="re_url")d.url=t.value;
   else if(t.id==="re_desc")d.desc=t.value;
-  else if(t.id==="re_wf")d.wf=t.value;
+  else if(t.id==="re_wf"){d.wf=t.value;d.wfDirty=true}
+  else if(t.classList.contains("re_wcell"))d.wfs.rows[+t.dataset.r][+t.dataset.c]=t.value;
+  else if(t.classList.contains("re_wcol"))d.wfs.cols[+t.dataset.c]=t.value;
+  else if(t.classList.contains("re_mw"))d.wfs.mean[+t.dataset.i].w=t.value;
+  else if(t.classList.contains("re_mm"))d.wfs.mean[+t.dataset.i].m=t.value;
+  else if(t.classList.contains("re_mt"))d.wfs.mean[+t.dataset.i].t=t.value;
   else if(t.id==="re_find"){const v=nrmS(t.value.trim());ed.querySelectorAll("tbody tr").forEach(tr=>{tr.style.display=!v||nrmS([...tr.querySelectorAll("textarea")].map(x=>x.value).join(" ")).includes(v)?"":"none"})}});
  const close=()=>{resDraft=null;render()};
  if($("#re_close"))$("#re_close").onclick=close;
  if($("#re_close2"))$("#re_close2").onclick=close;
- if($("#re_wffile"))$("#re_wffile").onchange=async()=>{const f=$("#re_wffile").files[0];if(!f)return;if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");resDraft.wf=(await f.text()).replace(/^\uFEFF/,"");render()};
+ if($("#re_wffile"))$("#re_wffile").onchange=async()=>{const f=$("#re_wffile").files[0];if(!f)return;if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");resDraft.wf=(await f.text()).replace(/^\uFEFF/,"");resDraft.wfDirty=true;render()};
  if($("#re_wfsample"))$("#re_wfsample").onclick=()=>dlBlob("word-forms-sample.csv",new Blob(["\uFEFF"+WF_SAMPLE],{type:"text/csv"}));
  if($("#re_save"))$("#re_save").onclick=()=>{const e=applyDraft();if(e)return alert(e);resDraft=null;save();render();toast("Resource updated")};
  if($("#re_pic"))$("#re_pic").onchange=async e=>{try{for(const f of [...e.target.files]){if(resDraft.pics.length>=8)break;resDraft.pics.push(await shrinkImage(f))}}catch(err){alert(err.message)}render()};
  $$("[data-re_picdel]").forEach(b=>b.onclick=()=>{resDraft.pics.splice(+b.dataset.re_picdel,1);render()});
  $$("[data-re_del]").forEach(b=>b.onclick=()=>{resDraft.rows.splice(+b.dataset.re_del,1);render()});
+ const wsw=(a,i,j)=>{const t=a[i];a[i]=a[j];a[j]=t};
+ $$("[data-re_wcmv]").forEach(b=>b.onclick=()=>{const[i,dx]=b.dataset.re_wcmv.split("|").map(Number),j=i+dx,w=resDraft.wfs;if(j<0||j>=w.cols.length)return;wsw(w.cols,i,j);w.rows.forEach(r=>wsw(r,i,j));render()});
+ $$("[data-re_wcdel]").forEach(b=>b.onclick=()=>{const i=+b.dataset.re_wcdel,w=resDraft.wfs;if(w.cols.length<=1)return alert("A table needs at least one column.");const n=w.rows.filter(r=>String(r[i]||"").trim()).length;if(!confirm("Delete the column \u201c"+w.cols[i]+"\u201d"+(n?" and its "+n+" filled cells":"")+"?\n\nNothing is saved until you click Save changes."))return;w.cols.splice(i,1);w.rows.forEach(r=>r.splice(i,1));render()});
+ if($("#re_wcadd"))$("#re_wcadd").onclick=()=>{const w=resDraft.wfs,n=($("#re_wcname").value||"").trim();if(!n)return alert("Type a heading for the new column.");if(w.cols.length>=8)return alert("A word forms table can have at most 8 columns.");if(w.cols.some(c=>c.trim().toLowerCase()===n.toLowerCase()))return alert("There is already a column with that heading.");w.cols.push(n);w.rows.forEach(r=>r.push(""));render()};
+ if($("#re_wradd"))$("#re_wradd").onclick=()=>{const w=resDraft.wfs;if(w.rows.length>=200)return alert("A word forms table can have at most 200 rows.");w.rows.push(w.cols.map(()=>""));render()};
+ $$("[data-re_wrmv]").forEach(b=>b.onclick=()=>{const[i,dx]=b.dataset.re_wrmv.split("|").map(Number),j=i+dx,w=resDraft.wfs;if(j<0||j>=w.rows.length)return;wsw(w.rows,i,j);render()});
+ $$("[data-re_wrdel]").forEach(b=>b.onclick=()=>{resDraft.wfs.rows.splice(+b.dataset.re_wrdel,1);render()});
+ if($("#re_madd"))$("#re_madd").onclick=()=>{resDraft.wfs.mean.push({w:"",t:"noun",m:""});render()};
+ $$("[data-re_mdel]").forEach(b=>b.onclick=()=>{resDraft.wfs.mean.splice(+b.dataset.re_mdel,1);render()});
+ if($("#re_wfapply"))$("#re_wfapply").onclick=()=>{try{const x=wfParse(resDraft.wf);if(!confirm("Replace the whole table and all meanings with this text?"))return;resDraft.wfs=wfClone(x);resDraft.wfDirty=false;render()}catch(err){alert(err.message)}};
+ $$("[data-re_cmv]").forEach(b=>b.onclick=()=>{const[i,dx]=b.dataset.re_cmv.split("|").map(Number),j=i+dx,d=resDraft;if(j<0||j>=d.cols.length)return;const sw=a=>{const t=a[i];a[i]=a[j];a[j]=t};sw(d.cols);d.rows.forEach(r=>{while(r.length<d.cols.length)r.push("");sw(r)});render()});
+ $$("[data-re_cdel]").forEach(b=>b.onclick=()=>{const i=+b.dataset.re_cdel,d=resDraft;if(d.cols.length<=1)return alert("A list needs at least one column.");const filled=d.rows.filter(r=>String(r[i]||"").trim()).length;if(!confirm("Delete the column \u201c"+d.cols[i]+"\u201d"+(filled?" and its "+filled+" filled cells":"")+"?\n\nNothing is saved until you click Save changes."))return;d.cols.splice(i,1);d.rows.forEach(r=>r.splice(i,1));render()});
+ if($("#re_cadd"))$("#re_cadd").onclick=()=>{const d=resDraft,n=($("#re_cname").value||"").trim();if(!n)return alert("Type a heading for the new column.");if(d.cols.some(c=>c.trim().toLowerCase()===n.toLowerCase()))return alert("There is already a column with that heading.");d.cols.push(n);d.rows.forEach(r=>{while(r.length<d.cols.length)r.push("")});render()};
+ $$("[data-re_rmv]").forEach(b=>b.onclick=()=>{const[i,dx]=b.dataset.re_rmv.split("|").map(Number),j=i+dx,d=resDraft;if(j<0||j>=d.rows.length)return;const t=d.rows[i];d.rows[i]=d.rows[j];d.rows[j]=t;render()});
  if($("#re_add"))$("#re_add").onclick=()=>{const v=[...$$(".re_new")].map(i=>i.value.trim());if(!v[0])return alert("Type at least the first column.");resDraft.rows.push(v);render();toast("Word added at the end of the list");const x=$("#reseditor");if(x)x.scrollIntoView({block:"end"})};
  if($("#re_csvgo"))$("#re_csvgo").onclick=async()=>{const f=$("#re_csv").files[0];if(!f)return alert("Choose a file first.");if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");
   const txt=(await f.text()).replace(/^\uFEFF/,""),first=txt.split(/\r?\n/)[0]||"";
