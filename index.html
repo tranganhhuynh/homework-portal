@@ -1405,15 +1405,17 @@ function exBlock(t,sid,T,lang,mode){
 }
 function exReport(stu){
  const lang=rx.lang==="vi"?"vi":"en",T=RT[lang],cm=(rx.comment||"").trim();
- const tasks=rx.ids.map(id=>S.tasks.find(t=>t.id===id)).filter(Boolean).sort((a,b)=>a.due.localeCompare(b.due));
+ const tasks=rx.ids.map(id=>S.tasks.find(t=>t.id===id)).filter(Boolean);
  return `<h2>${T.exTitle}: ${esc(stu.name)}</h2><div class="sub">${T.prep} ${new Date().toLocaleDateString(lang==="vi"?"vi-VN":"en-GB")}</div>`+tasks.map(t=>exBlock(t,stu.id,T,lang,rx.mode)).join("")+(cm?`<div class="cm"><b>${T.comment}</b><br>${fmtText(cm)}</div>`:"");
 }
+function rxSet(ticked){const kept=rx.ids.filter(id=>ticked.includes(id)),add=ticked.filter(id=>!kept.includes(id));let ids=kept.concat(add);if(!rx.manual){const d=id=>{const t=S.tasks.find(x=>x.id===id);return t?t.due:""};ids=ids.sort((a,b)=>d(a).localeCompare(d(b)))}rx.ids=ids}
 function exportHTML(){
  const stu=S.students.find(s=>s.id===rx.sid);
  const list=stu?S.tasks.filter(t=>t.assigned.includes(stu.id)).sort((a,b)=>b.due.localeCompare(a.due)):[];
  const sc=t=>{const b=sub(t.id,stu.id);return t.kind==="quiz"&&autoN(t)&&b.status==="submitted"?` · ${score(t,b)} / ${autoN(t)}`:""};
  const form=`<div class="panel noprint"><h2>Exercise results to send to parents</h2><div class="grid2"><div><label for="rx_s">Student</label><select id="rx_s"><option value="">Choose…</option>${S.students.map(s=>`<option value="${s.id}" ${rx.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><div><label for="rx_l">Language</label><select id="rx_l"><option value="en" ${rx.lang!=="vi"?"selected":""}>English</option><option value="vi" ${rx.lang==="vi"?"selected":""}>Tiếng Việt</option></select></div></div>`+
   (stu?`<label>Exercises (tick one or more)</label><div class="row" style="margin:4px 0"><button id="rx_all">Tick all</button><button id="rx_none">Clear</button></div>${list.length?list.map(t=>`<label class="pick" style="margin:5px 0"><input type="checkbox" class="rx_ex" value="${t.id}" ${rx.ids.includes(t.id)?"checked":""}><span>${esc(t.title)} <span class="sub">· due ${fmt(t.due)} · ${status(t,stu.id)[1]}${sc(t)}</span></span></label>`).join(""):`<div class="empty">This student has no exercises yet.</div>`}`:"")+
+  (stu&&rx.ids.length>1?`<div class="note" style="margin-top:12px"><b>Order in the report</b><div class="sub">Use ▲ ▼ to arrange the exercises. The report follows this order.</div><ol style="margin:8px 0 0;padding-left:22px">${rx.ids.map((id,k)=>{const t=S.tasks.find(x=>x.id===id);return t?`<li style="margin:4px 0">${esc(t.title)} <button data-rxmv="${k}|-1" ${k===0?"disabled":""} aria-label="Move ${esc(t.title)} up" title="Move up" style="padding:2px 9px;min-height:28px">▲</button><button data-rxmv="${k}|1" ${k===rx.ids.length-1?"disabled":""} aria-label="Move ${esc(t.title)} down" title="Move down" style="padding:2px 9px;min-height:28px">▼</button></li>`:""}).join("")}</ol></div>`:"")+
   `<label for="rx_m">Show</label><select id="rx_m"><option value="mistakes" ${rx.mode!=="all"?"selected":""}>Mistakes only</option><option value="all" ${rx.mode==="all"?"selected":""}>All questions</option></select>
   <label for="rx_c">Your comment (optional)</label><textarea id="rx_c" class="fmt" style="min-height:70px">${esc(rx.comment)}</textarea><p><button class="p" id="rx_go">Preview</button></p></div>`;
  const out=(rx.show&&stu&&rx.ids.length)?`<div class="panel rep" id="exrep" style="margin-top:16px">${exReport(stu)}</div><p class="noprint row"><button class="p" id="rx_pdf">Print / save as PDF</button><button id="rx_img">Download image</button><button id="rx_share" hidden>Share image</button></p><p class="sub noprint">For a PDF, choose “Save as PDF” as the printer. The image is one picture of the whole report, ready to send in a message.</p>`:"";
@@ -1438,12 +1440,13 @@ async function exportImage(share){
 function bind15(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
  $$("[data-rmode]").forEach(b=>b.onclick=()=>{repMode=b.dataset.rmode;render()});
- const read=()=>{if(!$("#rx_s"))return;rx.sid=$("#rx_s").value;rx.lang=$("#rx_l").value;rx.mode=$("#rx_m").value;rx.comment=$("#rx_c").value;rx.ids=[...$$(".rx_ex")].filter(c=>c.checked).map(c=>c.value)};
+ const read=()=>{if(!$("#rx_s"))return;rx.sid=$("#rx_s").value;rx.lang=$("#rx_l").value;rx.mode=$("#rx_m").value;rx.comment=$("#rx_c").value;rxSet([...$$(".rx_ex")].filter(c=>c.checked).map(c=>c.value))};
  if($("#rx_s")){
-  $("#rx_s").onchange=()=>{read();rx.ids=[];rx.show=false;render()};
+  $("#rx_s").onchange=()=>{read();rx.ids=[];rx.manual=false;rx.show=false;render()};
   $("#rx_l").onchange=()=>{read();render()};$("#rx_m").onchange=()=>{read();render()};
-  if($("#rx_all"))$("#rx_all").onclick=()=>{read();rx.ids=[...$$(".rx_ex")].map(c=>c.value);render()};
-  if($("#rx_none"))$("#rx_none").onclick=()=>{read();rx.ids=[];rx.show=false;render()};
+  $$("[data-rxmv]").forEach(b=>b.onclick=()=>{read();const[i,dx]=b.dataset.rxmv.split("|").map(Number),j=i+dx;if(j<0||j>=rx.ids.length)return;const t=rx.ids[i];rx.ids[i]=rx.ids[j];rx.ids[j]=t;rx.manual=true;render()});
+  if($("#rx_all"))$("#rx_all").onclick=()=>{read();rxSet([...$$(".rx_ex")].map(c=>c.value));render()};
+  if($("#rx_none"))$("#rx_none").onclick=()=>{read();rx.ids=[];rx.manual=false;rx.show=false;render()};
   $("#rx_go").onclick=()=>{read();if(!rx.sid)return alert("Choose a student first.");if(!rx.ids.length)return alert("Tick at least one exercise.");rx.show=true;render()};
  }
  if($("#rx_pdf"))$("#rx_pdf").onclick=()=>{read();try{window.print()}catch(e){alert("Printing is not available here.")}};
