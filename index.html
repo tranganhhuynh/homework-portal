@@ -219,6 +219,14 @@ let rep={sid:"",from:iso(new Date().setDate(1)),to:iso(Date.now()),comment:"",sh
 function score(t,b){return b.score??0}
 const retries=b=>Math.max(0,((b.history&&b.history.length)||b.attempts||1)-1);
 const roundRetries=b=>Math.max(0,(b.attempts||1)-1);
+function rwUI(t,b,q,i,W){
+ if(q.t!=="open"||b.status!=="submitted")return"";
+ if(b.retry&&W.includes(i)){const h=(b.history||[]),e=h.length?(h[h.length-1].ans||[])[i]:null;
+  return `<div class="sub qhint">✏️ You can improve your writing. Read Ms Anh’s feedback below first, then press “Submit again”.</div>`+(e?`<details class="prevans" style="margin:6px 0"><summary class="sub">Your earlier version</summary><div class="qtxt" style="margin-top:6px">${esc(e).replace(/\n/g,"<br>")}</div></details>`:"")}
+ if(b.retry)return"";
+ const left=(t.maxRetries??3)-roundRetries(b);
+ return left>0?`<p style="margin:8px 0"><button data-rw="${i}">Rewrite this answer (${left} left)</button></p>`:`<p class="sub" style="margin:8px 0">No rewrites left. Ask Ms Anh if you need another go.</p>`;
+}
 function taskHTML(t,id){
  const b=sub(t.id,id),fin=b.status==="submitted"&&!(b.retry&&t.kind!=="quiz"),st=status(t,id),W=b.wrong||[];
  let body="",foot="";
@@ -238,7 +246,7 @@ function taskHTML(t,id){
   body=ord.map((i,pos)=>{const q=t.quiz[i];if(q.t==="block")return `<div class="q">${blockHTML(q,i)}</div>`;const a=(b.ans||[])[i],dis=open_(i)?"":"disabled";
    const wr=(b.history||[]).map((h,k)=>({n:h.attempt||k+1,a:(h.ans||[])[i],bad:(h.wrong||[]).includes(i)})).filter(x=>x.bad),pv=(auto(q)&&((b.retry&&W.includes(i)&&wr.length>=1)||wr.length>=2))?`<div class="prevans"><span class="sub">Your wrong answers so far</span>${wr.map(x=>`<div>Attempt ${x.n}: <b>${esc(ansText(q,x.a))}</b> <span class="wrong">✗</span></div>`).join("")}</div>`:"";
    const mark=fin&&!open_(i)&&auto(q)?(!W.includes(i)?`<div class="right">Correct</div>`:`<div class="wrong">Incorrect</div>`):"";
-   return `<div class="q">${qExtra(q,i,t.quiz[ord[pos-1]])}<h3>${fillInline(q,i,a,dis,warnIdx.includes(i))||dispNum(t,ord,pos)+". "+fmtText(q.q)}</h3>${open_(i)&&(q.t==="fill"||q.t==="rewrite")?`<div class="sub qhint">✏️ ${q.t==="fill"?"Type only the missing word(s). Do not write the whole sentence.":"Rewrite the whole sentence."}</div>`:""}${pv}`+(q.t==="mc"?optOrder(t,q,i,id).map(j=>`<label class="o"><input type="radio" name="q${i}" value="${j}" ${a===j?"checked":""} ${dis}>${esc(q.o[j])}</label>`).join(""):q.t==="fill"?(fillInline(q,i,a,dis,false)?"":`<input class="fillbox ${warnIdx.includes(i)?"warnbox":""}" data-fill="${i}" value="${esc(a||"")}" aria-label="Answer ${i+1}" ${dis}>`):`<textarea class="${q.t==="rewrite"?"rewbox":""}" data-fill="${i}" aria-label="Answer ${i+1}" style="min-height:${q.t==="open"?150:q.t==="rewrite"?100:70}px" ${dis}>${esc(a||"")}</textarea>`)+mark+fbQ(t.id,id,i)+`</div>`}).join("");
+   return `<div class="q">${qExtra(q,i,t.quiz[ord[pos-1]])}<h3>${fillInline(q,i,a,dis,warnIdx.includes(i))||dispNum(t,ord,pos)+". "+fmtText(q.q)}</h3>${open_(i)&&(q.t==="fill"||q.t==="rewrite")?`<div class="sub qhint">✏️ ${q.t==="fill"?"Type only the missing word(s). Do not write the whole sentence.":"Rewrite the whole sentence."}</div>`:""}${pv}`+(q.t==="mc"?optOrder(t,q,i,id).map(j=>`<label class="o"><input type="radio" name="q${i}" value="${j}" ${a===j?"checked":""} ${dis}>${esc(q.o[j])}</label>`).join(""):q.t==="fill"?(fillInline(q,i,a,dis,false)?"":`<input class="fillbox ${warnIdx.includes(i)?"warnbox":""}" data-fill="${i}" value="${esc(a||"")}" aria-label="Answer ${i+1}" ${dis}>`):`<textarea class="${q.t==="rewrite"?"rewbox":""}" data-fill="${i}" aria-label="Answer ${i+1}" style="min-height:${q.t==="open"?150:q.t==="rewrite"?100:70}px" ${dis}>${esc(a||"")}</textarea>`)+mark+rwUI(t,b,q,i,W)+fbQ(t.id,id,i)+`</div>`}).join("");
   const wn=warnIdx.length?`<div class="note fillwarn" role="alert"><b>Check question${warnIdx.length>1?"s":""} ${warnIdx.map(i=>dispNum(t,ord,ord.indexOf(i))).join(", ")}.</b> ${warnIdx.length>1?"These answers look":"This answer looks"} like a whole sentence. In fill-in-the-blank questions, type only the missing word(s). Change ${warnIdx.length>1?"them":"it"}, or press the button again to hand in as it is.</div>`:"";
   if(!fin)foot=wn+`<p><button class="p" id="sub2">${warnIdx.length?"Submit anyway":"Submit homework"}</button></p>`;
   else if(b.retry)foot=wn+`<p><button class="p" id="sub2">${warnIdx.length?"Submit anyway":"Submit again"}</button></p>`;
@@ -767,6 +775,7 @@ function bind5(){
     if(sus.length&&fillWarn!==key){fillWarn=key;render();const x=$(".fillwarn");if(x)x.scrollIntoView({behavior:"smooth",block:"center"});return}
     fillWarn=null}
    try{await q(sb.rpc("submit_exercise",{p_ex:t.id,p_data:{ans:b.ans||[],text:b.text||null,hs:b.hs||null}}));await mySub(t.id);render()}catch(e){alert("Could not submit: "+(e.message||e))}};
+  $$("[data-rw]").forEach(b=>b.onclick=async()=>{try{await q(sb.rpc("start_rewrite",{p_ex:t.id,p_item:+b.dataset.rw}));await mySub(t.id);render()}catch(e){alert("Could not open the rewrite: "+(e.message||e)+"\n\nIf this says the function does not exist, Ms Anh needs to run update-19.sql in Supabase first.")}});
   if($("#retry"))$("#retry").onclick=async()=>{try{await q(sb.rpc("start_retry",{p_ex:t.id}));await mySub(t.id);render()}catch(e){alert("No retry available: "+(e.message||e))}};
  }
  if($("#addst"))$("#addst").onclick=async()=>{const name=$("#stn").value.trim(),pin=$("#stp").value;if(!name||pin.length<6)return alert("Enter a name and a PIN of at least 6 characters.");
@@ -1576,7 +1585,8 @@ function fbEditor(t,b,tid,sid){
  const f=fbOf(tid,sid),hl=(b.history||[])[(b.history||[]).length-1];
  const latest=i=>hl?(hl.ans||[])[i]:(b.ans||[])[i];
  const nl=x=>esc(x==null||x===""?"(no answer)":x).replace(/\n/g,"<br>");
- const box=(item,label,ans)=>`<div style="margin-top:14px"><b>${label}</b>${ans?`<div class="qtxt" style="margin:6px 0">${ans}</div>`:""}<label for="fb_c_${item}">Feedback</label><textarea id="fb_c_${item}" class="fmt" data-fb="${item}" style="min-height:70px">${esc((f[item]||{}).comment||"")}</textarea><label for="fb_m_${item}">Mark (optional, for example 8/10)</label><input id="fb_m_${item}" data-fbm="${item}" value="${esc((f[item]||{}).mark||"")}" style="max-width:220px"></div>`;
+ const rwBtn=item=>{if(item<0||!(t.quiz&&t.quiz[item]&&t.quiz[item].t==="open"))return"";const on=b.retry&&(b.wrong||[]).includes(item);return on?`<div class="sub" style="margin:6px 0">✏️ ${esc(s.name)} is rewriting this answer now.</div>`:`<div style="margin:6px 0"><button data-askrw="${tid}|${sid}|${item}">Ask ${esc(s.name)} to rewrite this answer</button></div>`};
+ const box=(item,label,ans)=>`<div style="margin-top:14px"><b>${label}</b>${ans?`<div class="qtxt" style="margin:6px 0">${ans}</div>`:""}${rwBtn(item)}<label for="fb_c_${item}">Feedback</label><textarea id="fb_c_${item}" class="fmt" data-fb="${item}" style="min-height:70px">${esc((f[item]||{}).comment||"")}</textarea><label for="fb_m_${item}">Mark (optional, for example 8/10)</label><input id="fb_m_${item}" data-fbm="${item}" value="${esc((f[item]||{}).mark||"")}" style="max-width:220px"></div>`;
  const opens=(t.quiz||[]).map((q,i)=>({q,i})).filter(x=>x.q.t==="open");
  return `<div class="panel" style="margin-top:14px;box-shadow:none"><h3>Your feedback for ${esc(s.name)}</h3><div class="sub">${esc(s.name)} sees this next to their answers.</div>`+
   opens.map(x=>box(x.i,"Question "+qNum(t,x.i)+" (open writing)",nl(latest(x.i)))).join("")+
@@ -1585,6 +1595,10 @@ function fbEditor(t,b,tid,sid){
 }
 function bind18(){
  if(user&&user.role==="student"&&!user.preview&&tab==="work"&&open)markFbSeen(open,user.id);
+ document.querySelectorAll("[data-askrw]").forEach(btn=>btn.onclick=async()=>{
+  const[tid,sid,item]=btn.dataset.askrw.split("|"),t=S.tasks.find(x=>x.id===tid),st=S.students.find(x=>x.id===sid);
+  if(!confirm("Ask "+st.name+" to rewrite this answer? It opens again for "+st.name+", who sees the earlier writing and your feedback. The other answers stay as they are, and it does not use up their retries."))return;
+  try{await q(sb.rpc("ask_rewrite",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Rewrite opened for "+st.name)}catch(e){alert("Could not open the rewrite: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-19.sql in Supabase first.")}});
  document.querySelectorAll("[data-fbsave]").forEach(btn=>btn.onclick=async()=>{
   const[tid,sid]=btn.dataset.fbsave.split("|"),items={};
   document.querySelectorAll("[data-fb]").forEach(e=>{(items[e.dataset.fb]=items[e.dataset.fb]||{}).comment=e.value.trim()});
