@@ -1376,8 +1376,8 @@ function qItem(q,i,arr){
  const upd=()=>{const h=document.documentElement.scrollHeight;b.hidden=window.scrollY<400;d.hidden=h-(window.scrollY+window.innerHeight)<400};
  window.addEventListener("scroll",upd,{passive:true});window.addEventListener("resize",upd);setInterval(upd,1500);})();
 const picsHTML=r=>((r.words&&r.words.pics)||[]).map(p=>`<img class="qpic" src="${p}" alt="Picture in ${esc(r.title)}" style="margin-top:8px">`).join("");
-Object.assign(RT.en,{att1:"Attempt",dt1:"Date:",exTitle:"Exercise results",first:"First try",final:"Final score",attempts:"Attempts",ok:"Correct",handed:"Handed in",latest:"Latest answer",writing:"Writing",nomist:"No mistakes in this exercise. Well done!",notchecked:"This exercise is not marked automatically."});
-Object.assign(RT.vi,{att1:"Lần",dt1:"Ngày:",exTitle:"Kết quả bài tập",first:"Lần làm đầu",final:"Điểm cuối",attempts:"Số lần làm",ok:"Đúng",handed:"Đã nộp lúc",latest:"Câu trả lời mới nhất",writing:"Bài viết",nomist:"Bài này con không có lỗi sai. Làm tốt lắm!",notchecked:"Bài này không được chấm tự động."});
+Object.assign(RT.en,{stuans:"Student’s answer",att1:"Attempt",dt1:"Date:",exTitle:"Exercise results",first:"First try",final:"Final score",attempts:"Attempts",ok:"Correct",handed:"Handed in",latest:"Latest answer",writing:"Writing",nomist:"No mistakes in this exercise. Well done!",notchecked:"This exercise is not marked automatically."});
+Object.assign(RT.vi,{stuans:"Bài làm của học sinh",att1:"Lần",dt1:"Ngày:",exTitle:"Kết quả bài tập",first:"Lần làm đầu",final:"Điểm cuối",attempts:"Số lần làm",ok:"Đúng",handed:"Đã nộp lúc",latest:"Câu trả lời mới nhất",writing:"Bài viết",nomist:"Bài này con không có lỗi sai. Làm tốt lắm!",notchecked:"Bài này không được chấm tự động."});
 let repMode="sum",rx={sid:"",ids:[],mode:"mistakes",lang:"en",comment:"",show:false,sort:"due-old"};
 function dlBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function loadH2C(){return window.html2canvas?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";s.onload=res;s.onerror=()=>rej(new Error("Could not load the image tool. Check your internet connection."));document.head.appendChild(s)})}
@@ -1391,7 +1391,7 @@ function exBlock(t,sid,T,lang,mode){
  const na=x=>x==null||x===""?T.noans:null;
  if(t.kind!=="quiz"||!autoN(t)||!done){
   const w=(t.kind==="text"&&b.text&&mode==="all")?`<div class="qtxt" style="margin-top:8px"><b>${T.writing}</b><br>${esc(b.text).replace(/\n/g,"<br>")}</div>`:"";
-  return head+(done?"":"")+(t.kind==="quiz"&&autoN(t)?"":`<p class="sub">${T.notchecked}</p>`)+w+fbPart(t,sid,T)+`</div>`;
+  return head+(done?"":"")+(t.kind==="quiz"&&autoN(t)?"":`<p class="sub">${T.notchecked}</p>`)+w+fbPart(t,sid,T,w?"text":"")+`</div>`;
  }
  const n=autoN(t),fw=hl?(hl.wrong||[]):(b.wrong||[]),f0=h0?(h0.wrong||[]):[];
  const first=n-f0.length,final=n-fw.length,pc=v=>Math.round(100*v/n),stat=(v,l)=>`<div class="stat"><b>${v}</b>${l}</div>`;
@@ -1404,7 +1404,7 @@ function exBlock(t,sid,T,lang,mode){
   if(mode!=="all"&&!bad1)return"";
   return `<tr><td>${qn}</td><td>${esc(keyText(q))}</td>${hist.map(h=>cell(h,i,q)).join("")}</tr>`}).join("");
  return head+`<div class="stats">${stat(first+" / "+n+" ("+pc(first)+"%)",T.first)}${stat(final+" / "+n+" ("+pc(final)+"%)",T.final)}${stat(hist.length,T.attempts)}</div>`+
-  (rows?`<div class="scroll"><table><thead><tr><th>${T.qn}</th><th>${T.correct}</th>${hist.map((h,k)=>`<th>${T.att1} ${k+1}${h.at?`<div class="sub" style="font-weight:400">${T.dt1} ${new Date(h.at).toLocaleDateString(lang==="vi"?"vi-VN":"en-GB",{day:"numeric",month:"numeric"})}</div>`:""}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="right">${T.nomist}</p>`)+fbPart(t,sid,T)+`</div>`;
+  (rows?`<div class="scroll"><table><thead><tr><th>${T.qn}</th><th>${T.correct}</th>${hist.map((h,k)=>`<th>${T.att1} ${k+1}${h.at?`<div class="sub" style="font-weight:400">${T.dt1} ${new Date(h.at).toLocaleDateString(lang==="vi"?"vi-VN":"en-GB",{day:"numeric",month:"numeric"})}</div>`:""}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="right">${T.nomist}</p>`)+fbPart(t,sid,T,rows&&mode==="all"?"all":"")+`</div>`;
 }
 function exReport(stu){
  const lang=rx.lang==="vi"?"vi":"en",T=RT[lang],cm=(rx.comment||"").trim();
@@ -1561,9 +1561,13 @@ function fbQ(tid,sid,item){
 const fbMax=(tid,sid)=>Math.max(0,...Object.values(fbOf(tid,sid)).map(x=>Date.parse(x.at)||0));
 function fbNew(tid,sid){const mx=fbMax(tid,sid);if(!mx)return false;let seen=0;try{seen=JSON.parse(localStorage.getItem("fbseen_"+sid)||"{}")[tid]||0}catch(e){}return mx>seen}
 function markFbSeen(tid,sid){const mx=fbMax(tid,sid);if(!mx)return;try{const m=JSON.parse(localStorage.getItem("fbseen_"+sid)||"{}");if((m[tid]||0)<mx){m[tid]=mx;localStorage.setItem("fbseen_"+sid,JSON.stringify(m))}}catch(e){}}
-function fbPart(t,sid,T){
+function fbPart(t,sid,T,skip){
  const f=fbOf(t.id,sid),keys=Object.keys(f).filter(k=>f[k].comment||f[k].mark).sort((a,b)=>a-b);if(!keys.length)return"";
- return `<div class="cm" style="margin-top:10px"><b>${T.comment}</b>${keys.map(k=>`<div style="margin-top:4px">${k==="-1"?"":`<span class="sub">${T.qn} ${qNum(t,+k)}:</span> `}${f[k].mark?`<b>${esc(f[k].mark)}</b> `:""}${fmtText(f[k].comment)}</div>`).join("")}</div>`;
+ const b=sub(t.id,sid),hl=(b.history||[])[(b.history||[]).length-1],lat=i=>hl?(hl.ans||[])[i]:(b.ans||[])[i];
+ const ansOf=k=>k==="-1"?(t.kind==="text"?b.text:""):lat(+k);
+ const ak=keys.filter(k=>skip!=="all"&&!(skip==="text"&&k==="-1")&&ansOf(k)!=null&&String(ansOf(k)).trim()!==""&&(k==="-1"||(t.quiz&&t.quiz[+k]&&t.quiz[+k].t==="open")));
+ const ans=ak.length?`<div class="qtxt" style="margin-top:10px"><b>${T.stuans}</b>${ak.map(k=>`<div style="margin-top:4px">${k==="-1"?"":`<span class="sub">${T.qn} ${qNum(t,+k)}:</span> `}${esc(String(ansOf(k))).replace(/\n/g,"<br>")}</div>`).join("")}</div>`:"";
+ return ans+`<div class="cm" style="margin-top:10px"><b>${T.comment}</b>${keys.map(k=>`<div style="margin-top:4px">${k==="-1"?"":`<span class="sub">${T.qn} ${qNum(t,+k)}:</span> `}${f[k].mark?`<b>${esc(f[k].mark)}</b> `:""}${fmtText(f[k].comment)}</div>`).join("")}</div>`;
 }
 function fbEditor(t,b,tid,sid){
  const s=S.students.find(x=>x.id===sid)||{name:""};
