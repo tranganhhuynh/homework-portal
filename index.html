@@ -144,7 +144,7 @@ const endDay=d=>new Date(d+"T23:59:59").getTime();
 const fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"});
 const sub=(t,s)=>S.subs[t+"_"+s]||{};
 /* ===== Sorting (A to Z menus) ===== */
-const SORT={stu:"az",ex:"az",rsc:"az",st:"due",ov:"due",pg:"due"};
+const SORT={stu:"az",ex:"az",rsc:"az",st:"due",ov:"az",pg:"due"};
 const SA=[["az","A to Z"],["za","Z to A"]];
 const cmpName=(a,b)=>nrmS(a).localeCompare(nrmS(b),"vi",{numeric:true});
 const byTitle=(key,f)=>(a,b)=>(SORT[key]==="za"?-1:1)*cmpName(f(a),f(b));
@@ -1005,22 +1005,22 @@ function overviewHTML(){
   <div><label for="ovf_s" style="margin-top:0">Student</label><select id="ovf_s" style="width:auto"><option value="">All students</option>${S.students.map(s=>`<option value="${s.id}" ${ovF.student===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
   <div><label for="ovf_st" style="margin-top:0">Status</label><select id="ovf_st" style="width:auto">${sopt([["all","All"],["attn","Needs attention (late or overdue)"],["overdue","Overdue"],["late","Handed in late"],["todo","Not started"],["draft","In progress"],["ontime","Handed in on time"],["redo","Redo or retry open"]],ovF.status)}</select></div>
   <div><label for="ovf_p" style="margin-top:0">Due</label><select id="ovf_p" style="width:auto">${sopt([[0,"Any time"],[7,"Last 7 days or later"],[30,"Last 30 days or later"],[90,"Last 90 days or later"]],ovF.days)}</select></div>
-  <div style="margin-top:0">${sortSel("srt_ov","ov",[["due","Needs attention / due date"],...SA])}</div>
+  <div style="margin-top:0">${sortSel("srt_ov","ov",[...SA])}</div>
   <div><label for="ovf_q" style="margin-top:0">Search exercise</label><input id="ovf_q" type="search" value="${esc(ovF.q)}" placeholder="Title…" style="width:200px"></div>
   <button id="ovf_clear">Clear filters</button></div>
  <div class="row" style="margin-bottom:10px"><button id="ov_archfin" ${fin.length?"":"disabled"}>Archive all finished (${fin.length})</button>${ovMode==="ex"?`<button id="ov_archsel" ${ovSel.size?"":"disabled"}>Archive selected (${ovSel.size})</button>`:`<button id="ov_expand">Open all</button><button id="ov_collapse">Close all</button>`}</div>`;
  let body;
  if(!shown.length)body=`<div class="empty">Nothing matches these filters.</div>`;
  else if(ovMode==="ex"){
-  const ids=new Set(shown.map(i=>i.t.id)),tasks=S.tasks.filter(t=>ids.has(t.id)).sort(SORT.ov==="due"?(a,b)=>a.due.localeCompare(b.due):byTitle("ov",x=>x.title)),cols=ovF.student?S.students.filter(s=>s.id===ovF.student):S.students;
+  const ids=new Set(shown.map(i=>i.t.id)),tasks=S.tasks.filter(t=>ids.has(t.id)).sort(byTitle("ov",x=>x.title)),cols=ovF.student?S.students.filter(s=>s.id===ovF.student):S.students;
   body=`<div class="sub" style="margin-bottom:6px">${tasks.length} exercise${tasks.length===1?"":"s"} shown. The headings and the exercise names stay in view as you scroll.</div><div class="asgwrap"><table class="${asgFix(cols.length,140,110,240).cls}" ${asgFix(cols.length,140,110,240).st}>${asgFix(cols.length,140,110,240).cg}<thead><tr><th><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="ov_selall" aria-label="Select all shown" style="width:auto">Assignment</label></th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th></th></tr></thead><tbody>${tasks.map(t=>ovExRow(t,cols,pass,true)).join("")}</tbody></table></div>`;
  }else{
   const pri=i=>i.c==="overdue"?0:i.c==="late"?1:i.retry?2:(i.c==="todo"||i.c==="draft")?3:4;
   body=S.students.filter(s=>!ovF.student||s.id===ovF.student).map(s=>{
-   const mine=items.filter(i=>i.sid===s.id),list=shown.filter(i=>i.sid===s.id).sort(SORT.ov==="due"?(a,b)=>pri(a)-pri(b)||dueOf(a.t,s.id).localeCompare(dueOf(b.t,s.id)):byTitle("ov",x=>x.t.title));
+   const mine=items.filter(i=>i.sid===s.id),list=shown.filter(i=>i.sid===s.id).sort(byTitle("ov",x=>x.t.title));
    if(!list.length&&ovF.status!=="all")return"";
    const n=f=>mine.filter(i=>ovMatch(f,i)).length,cnt=[[n("overdue"),"overdue","s-overdue"],[n("late"),"late","s-late"],[n("redo"),"redo or retry open","s-draft"],[n("todo")+n("draft"),"to do","s-todo"],[n("ontime"),"on time","s-submitted"]].filter(x=>x[0]).map(x=>`<span class="${x[2]}">${x[0]} ${x[1]}</span>`).join(" · ")||`<span class="sub">no exercises</span>`;
-   const open=ovOpen[s.id]!==undefined?ovOpen[s.id]:(n("overdue")+n("late")+n("redo")+n("todo")+n("draft")>0);
+   const open=ovOpen[s.id]===true;
    return `<details class="ovs" data-ovs="${s.id}" ${open?"open":""} style="margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px"><summary style="cursor:pointer"><b>${esc(s.name)}</b> <span class="sub" style="margin-left:8px">${cnt}</span></summary>${list.length?`<div class="asgwrap" style="max-height:50vh;margin-top:8px"><table class="asgt" style="min-width:0"><thead><tr><th>Exercise</th><th>Status</th></tr></thead><tbody>${list.map(i=>`<tr><td>${esc(i.t.title)}</td><td><button data-view="${i.t.id}|${i.sid}"><span class="s-${i.c}">${status(i.t,i.sid)[1]}${i.retry?" · redo or retry open":""}</span></button><div class="sub" style="margin-top:4px">Due ${fmt(dueOf(i.t,i.sid))}</div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No exercises match.</div>`}</details>`}).join("");
   body+=`<p class="sub">To archive an exercise, use <b>By exercise</b>. To change due dates, go to <b>Exercises → Manage</b>.</p>`;
  }
