@@ -1412,7 +1412,7 @@ function exBlock(t,sid,T,lang,mode){
  }
  const n=autoN(t),fw=hl?(hl.wrong||[]):(b.wrong||[]),f0=h0?(h0.wrong||[]):[];
  const first=n-f0.length,final=n-fw.length,pc=v=>Math.round(100*v/n),stat=(v,l)=>`<div class="stat"><b>${v}</b>${l}</div>`;
- const na2=hist.length||1,cell=(h,i,q)=>{const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);return `<td><span class="${bad?"wrong":"right"}"><b>${bad?"✗":"✓"}</b></span> ${esc(na(a)||ansText(q,a))}</td>`};
+ const na2=hist.length||1,cell=(h,i,q)=>{const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);return bad?`<td><span class="wrong"><b>✗</b></span> ${esc(na(a)||ansText(q,a))}</td>`:`<td><span class="right" role="img" aria-label="Correct"><b>✓</b></span></td>`};
  const rows=t.quiz.map((q,i)=>{
   if(q.t==="block")return"";
   const qn=`${qNum(t,i)}. ${fmtText(q.q)}${optsHTML(q)}`;
