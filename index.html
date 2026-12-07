@@ -883,7 +883,7 @@ function modal(){
    hist.map(h=>block(h,`Attempt ${h.attempt}${autoN(t)?` · Score ${h.score} / ${autoN(t)}`:""}${h.at?" · "+new Date(h.at).toLocaleString("en-GB"):""}`,true)).join("")+
    (subm&&!b.retry?"":block({ans:b.ans||[],wrong:[]},subm?"Retry answers so far":"Draft in progress (not submitted)",false));
  }
- return `<div class="panel" style="margin-top:16px;border:2px solid var(--acc)" id="nbox2" role="region" aria-label="Student work"><div class="row" style="justify-content:space-between"><h2>${esc(s.name)}: ${esc(t.title)}</h2><div class="row">${b.status==="submitted"?`<button data-redo="${tid}|${sid}">Let ${esc(s.name)} redo it</button>`:""}<button id="close">Close</button></div></div><p>${badge(st)} <span class="sub">Due ${fmt(dueOf(t,sid))}${b.at?" · first handed in "+new Date(b.at).toLocaleString("en-GB"):""}</span></p>${body}${fbEditor(t,b,tid,sid)}</div>`}
+ return `<div class="panel" style="margin-top:16px;border:2px solid var(--acc)" id="nbox2" role="region" aria-label="Student work"><div class="row" style="justify-content:space-between"><h2>${esc(s.name)}: ${esc(t.title)}</h2><div class="row">${b.status==="submitted"&&!b.retry&&(b.wrong||[]).length?`<button data-redom="${tid}|${sid}">Let ${esc(s.name)} redo only the mistakes (${b.wrong.length})</button>`:""}${b.status==="submitted"?`<button data-redo="${tid}|${sid}">Let ${esc(s.name)} redo all questions</button>`:""}<button id="close">Close</button></div></div><p>${badge(st)} <span class="sub">Due ${fmt(dueOf(t,sid))}${b.at?" · first handed in "+new Date(b.at).toLocaleString("en-GB"):""}</span></p>${body}${fbEditor(t,b,tid,sid)}</div>`}
 const RT={
  en:{title:"Progress report",prep:"Prepared",assigned:"Assigned",ontime:"On time",late:"Late",missing:"Missing",avg:"Average score",retries:"Retries",asg:"Assignment",due:"Due",status:"Status",score:"Score",none:"No assignments due in this period.",comment:"Teacher’s comment",
   st:{submitted:"Submitted",late:"Submitted late",overdue:"Overdue",draft:"Draft saved",todo:"To do"},practice:"What to practise",mist:"Mistakes on the first attempt, by question type: ",ex:"Exercise",qn:"Question",given:"Answer given",correct:"Correct answer",result:"Result",still:"Still incorrect",fixed:"Corrected on retry",clean:"No mistakes in this period. Well done!",noans:"(no answer)",
@@ -1308,6 +1308,10 @@ function bind13(){
   w.classList.add("fs");label()};
 }
 function bind14(){
+ document.querySelectorAll("[data-redom]").forEach(b=>b.onclick=async()=>{
+  const[tid,sid]=b.dataset.redom.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid),n=(sub(tid,sid).wrong||[]).length;
+  if(!confirm("Let "+s.name+" redo only the "+n+" question"+(n===1?"":"s")+" they got wrong in “"+t.title+"”? The right answers stay as they are, and every earlier attempt stays in the history. It will appear in their To-do list again. It does not use up their retries."))return;
+  try{await q(sb.rpc("allow_redo_mistakes",{p_ex:tid,p_student:sid}));await loadAll(user.id,true);toast("Mistakes opened for "+s.name)}catch(e){alert("Could not open the redo: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-20.sql in Supabase first.")}});
  document.querySelectorAll("[data-redo]").forEach(b=>b.onclick=async()=>{
   const[tid,sid]=b.dataset.redo.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   if(!confirm("Let "+s.name+" redo “"+t.title+"”? Every earlier attempt stays in the history. It will appear in their To-do list again, with all questions open."))return;
