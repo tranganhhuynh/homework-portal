@@ -877,10 +877,10 @@ function modal(){
  else{
   const subm=b.status==="submitted";
   const hist=(b.history&&b.history.length)?b.history:(subm?[{attempt:b.attempts||1,at:b.at,ans:b.ans||[],wrong:b.wrong||[],score:b.score}]:[]);
-  const block=(h,title,mark)=>`<div class="panel" style="margin:10px 0;box-shadow:none"><h3>${title}</h3>`+t.quiz.map((q,i)=>{if(q.t==="block")return"";const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);
-   return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div><div>Answer: <b>${esc(ansText(q,a))}</b> ${mark&&q.t!=="open"?(bad?`<span class="wrong">Incorrect</span>`:`<span class="right">Correct</span>`):""}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${esc(keyText(q))}</div>`:""}</div>`}).join("")+`</div>`;
+  const block=(h,title,mark,last)=>`<div class="panel" style="margin:10px 0;box-shadow:none"><h3>${title}</h3>`+t.quiz.map((q,i)=>{if(q.t==="block")return"";const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);
+   return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div><div>Answer: <b>${esc(ansText(q,a))}</b> ${mark&&q.t!=="open"?(bad?`<span class="wrong">Incorrect</span>${last&&subm&&!b.retry&&t.kind==="quiz"&&q.t!=="block"?` <button data-markok="${tid}|${sid}|${i}" style="margin-left:6px">Mark correct</button>`:""}`:`<span class="right">Correct</span>`):""}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${esc(keyText(q))}</div>`:""}</div>`}).join("")+`</div>`;
   body=(subm?`<p><b>Attempts: ${(b.history&&b.history.length)||b.attempts||1}</b> · Retries this round: ${roundRetries(b)} of ${t.maxRetries??3}${b.retry?" · <span class='s-draft'>Retry in progress</span>":""}</p>`:"")+
-   hist.map(h=>block(h,`Attempt ${h.attempt}${autoN(t)?` · Score ${h.score} / ${autoN(t)}`:""}${h.at?" · "+new Date(h.at).toLocaleString("en-GB"):""}`,true)).join("")+
+   hist.map((h,hi)=>block(h,`Attempt ${h.attempt}${autoN(t)?` · Score ${h.score} / ${autoN(t)}`:""}${h.at?" · "+new Date(h.at).toLocaleString("en-GB"):""}`,true,hi===hist.length-1)).join("")+
    (subm&&!b.retry?"":block({ans:b.ans||[],wrong:[]},subm?"Retry answers so far":"Draft in progress (not submitted)",false));
  }
  return `<div class="panel" style="margin-top:16px;border:2px solid var(--acc)" id="nbox2" role="region" aria-label="Student work"><div class="row" style="justify-content:space-between"><h2>${esc(s.name)}: ${esc(t.title)}</h2><div class="row">${b.status==="submitted"&&!b.retry&&(b.wrong||[]).length?`<button data-redom="${tid}|${sid}">Let ${esc(s.name)} redo only the mistakes (${b.wrong.length})</button>`:""}${b.status==="submitted"&&b.retry&&t.kind==="quiz"&&(b.history||[]).length?`<button data-undoredo="${tid}|${sid}">Undo the redo</button>`:""}${b.status==="submitted"?`<button data-redo="${tid}|${sid}">Let ${esc(s.name)} redo all questions</button>`:""}<button id="close">Close</button></div></div><p>${badge(st)} <span class="sub">Due ${fmt(dueOf(t,sid))}${b.at?" · first handed in "+new Date(b.at).toLocaleString("en-GB"):""}</span></p>${body}${fbEditor(t,b,tid,sid)}</div>`}
@@ -1308,6 +1308,10 @@ function bind13(){
   w.classList.add("fs");label()};
 }
 function bind14(){
+ document.querySelectorAll("[data-markok]").forEach(b=>b.onclick=async()=>{
+  const[tid,sid,item]=b.dataset.markok.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
+  if(!confirm("Mark question "+qNum(t,+item)+" correct for "+s.name+"? Their score goes up by one, the question no longer counts as a mistake, and the reports show a ✓."))return;
+  try{await q(sb.rpc("mark_correct",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Marked correct for "+s.name)}catch(e){alert("Could not mark it correct: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-22.sql in Supabase first.")}});
  document.querySelectorAll("[data-undoredo]").forEach(b=>b.onclick=async()=>{
   const[tid,sid]=b.dataset.undoredo.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   if(!confirm("Undo the redo of “"+t.title+"” for "+s.name+"? Their last handed-in attempt comes back (answers, score and wrong questions) and the exercise leaves their To-do list. Anything they have typed since the redo opened is discarded."))return;
