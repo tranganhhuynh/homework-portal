@@ -265,7 +265,7 @@ function repHTMLBase(){
 }
 let qb={title:"",desc:"",due:iso(Date.now()+7*day),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]};
 const resetQb=()=>{qb={title:"",desc:"",due:iso(Date.now()+7*day),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]}};
-let qg={rid:"",from:0,to:1,n:10};
+let qg={rid:"",from:0,to:1,n:10,topics:null};
 function qlistGenHTML(){
  const rs=S.res.filter(r=>r.type==="vocab"||r.type==="wordforms").sort((x,y)=>cmpName(x.title,y.title));
  if(!rs.length)return"";
@@ -273,12 +273,14 @@ function qlistGenHTML(){
  let cols="";
  if(r){const V=practiceTable(r);const opt=sel=>V.cols.map((c,i)=>`<option value="${i}" ${sel===i?"selected":""}>${esc(c)}</option>`).join("");
   cols=`<div class="grid2"><div><label for="qg_from">Show students</label><select id="qg_from">${opt(qg.from)}</select></div><div><label for="qg_to">Students write</label><select id="qg_to">${opt(qg.to)}</select></div></div>
+  ${(()=>{const tc=vTopicCol(V.cols);if(tc<0)return"";const cnt={};V.rows.forEach(x=>{const t=vTopicOf(x[tc]);cnt[t]=(cnt[t]||0)+1});const all=Object.keys(cnt);if(all.length<2)return"";const on=t=>!qg.topics||qg.topics.includes(t);
+   return `<fieldset class="note" style="margin-top:12px;border:1px solid var(--line)"><legend><b>Topics to use</b></legend><div class="row" style="margin:4px 0"><button type="button" id="qg_tall">Tick all</button><button type="button" id="qg_tnone">Untick all</button><span class="sub" id="qg_tcount" role="status"></span></div>${all.map(t=>`<label class="pick" style="margin:5px 0"><input type="checkbox" class="qg_tp" data-tp="${esc(t)}" ${on(t)?"checked":""}><span>${esc(t)} <span class="sub">· ${cnt[t]} word${cnt[t]>1?"s":""}</span></span></label>`).join("")}</fieldset>`})()}
   <label for="qg_n">How many questions</label><select id="qg_n">${[5,10,15,20,0].map(n=>`<option value="${n}" ${qg.n===n?"selected":""}>${n||"All"}</option>`).join("")}</select>
   <p><button id="qg_add" class="p">Add these questions</button></p><div class="sub">They are added as fill-in-the-blank questions below your current ones. You can edit or delete any of them, then save as usual. Students get a score, retries and a due date like any exercise.</div>`}
  return `<details class="note" style="margin-top:12px" ${r?"open":""}><summary><b>Make questions from a vocabulary or Word forms list</b></summary><label for="qg_res">List</label><select id="qg_res"><option value="">Choose a list…</option>${rs.map(x=>`<option value="${esc(x.id)}" ${x.id===qg.rid?"selected":""}>${esc(x.title)} (${TL[x.type]})</option>`).join("")}</select>${cols}</details>`;
 }
-function qlistGen(r,from,to,n){
- const V=practiceTable(r),key=x=>nrmS(String(x).trim());
+function qlistGen(r,from,to,n,topics){
+ const V0=practiceTable(r),key=x=>nrmS(String(x).trim()),tc=vTopicCol(V0.cols),V={cols:V0.cols,rows:topics&&tc>=0?V0.rows.filter(x=>topics.includes(vTopicOf(x[tc]))):V0.rows};
  const alts=c=>vpAlts(c);
  const groups=new Map();
  V.rows.forEach(row=>{const a=String(row[from]||"").trim(),b=String(row[to]||"").trim();if(!a||!b)return;
@@ -329,13 +331,18 @@ function bind2(){
  if($("#qt")){
   const meta=()=>{qbRead();if(!qb.title.trim())return"Add a title.";if(!qb.due)return"Choose a due date.";return""};
   $("#qk").onchange=()=>{qbRead();render()};
-  if($("#qg_res"))$("#qg_res").onchange=()=>{qbRead();const id=$("#qg_res").value;qg.rid=id;if(id){const d=vpDefaults(S.res.find(x=>x.id===id));qg.from=d.from;qg.to=d.to}render()};
+  const qgTc=()=>{const c=$("#qg_tcount");const sel=[...document.querySelectorAll(".qg_tp")].filter(x=>x.checked).map(x=>x.dataset.tp),all=document.querySelectorAll(".qg_tp").length;qg.topics=sel.length===all?null:sel;if(!c)return;const r=S.res.find(x=>x.id===qg.rid),V=r?practiceTable(r):null,tc=V?vTopicCol(V.cols):-1,n=V&&tc>=0?V.rows.filter(x=>sel.includes(vTopicOf(x[tc]))).length:0;c.textContent=n+" word"+(n===1?"":"s")+" selected"};
+  document.querySelectorAll(".qg_tp").forEach(c=>c.onchange=qgTc);if(document.querySelector(".qg_tp"))qgTc();
+  if($("#qg_tall"))$("#qg_tall").onclick=()=>{document.querySelectorAll(".qg_tp").forEach(c=>c.checked=true);qgTc()};
+  if($("#qg_tnone"))$("#qg_tnone").onclick=()=>{document.querySelectorAll(".qg_tp").forEach(c=>c.checked=false);qgTc()};
+  if($("#qg_res"))$("#qg_res").onchange=()=>{qbRead();const id=$("#qg_res").value;qg.rid=id;qg.topics=null;if(id){const d=vpDefaults(S.res.find(x=>x.id===id));qg.from=d.from;qg.to=d.to}render()};
   if($("#qg_add"))$("#qg_add").onclick=()=>{qbRead();const r=S.res.find(x=>x.id===qg.rid);if(!r)return;
    qg.from=+$("#qg_from").value;qg.to=+$("#qg_to").value;qg.n=+$("#qg_n").value;
    if(qg.from===qg.to)return alert("Choose two different columns.");
-   const qs=qlistGen(r,qg.from,qg.to,qg.n);if(!qs.length)return alert("This list has no words for those columns.");
+   if(document.querySelector(".qg_tp")&&!document.querySelectorAll(".qg_tp:checked").length)return alert("Tick at least one topic.");
+   const qs=qlistGen(r,qg.from,qg.to,qg.n,qg.topics);if(!qs.length)return alert("This list has no words for those columns.");
    const blank=q=>!String(q.q||"").trim()&&!String(q.a||"").trim()&&!(q.o||[]).some(x=>String(x).trim());
-   qb.qs=qb.qs.filter(q=>!blank(q));qb.qs.push(...qs);if(!String(qb.title||"").trim())qb.title="Practice: "+r.title;
+   qb.qs=qb.qs.filter(q=>!blank(q));qb.qs.push(...qs);if(!String(qb.title||"").trim())qb.title="Practice: "+r.title+(qg.topics&&qg.topics.length===1?" – "+qg.topics[0]:"");
    render();toast(qs.length+" questions added")};
   if($("#qaddmc"))$("#qaddmc").onclick=()=>{qbRead();qb.qs.push({t:"mc",q:"",o:["","","",""],a:0});render()};
   if($("#qaddfill"))$("#qaddfill").onclick=()=>{qbRead();qb.qs.push({t:"fill",q:"",a:""});render()};
