@@ -119,6 +119,24 @@ details.ovs summary{list-style-position:inside}
 table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:auto}.scroll.plain table{table-layout:fixed;width:100%}.scroll.plain th,.scroll.plain td{overflow-wrap:anywhere;vertical-align:top}
 .colctl{display:flex;gap:4px;margin-bottom:6px}.colctl button{padding:2px 9px;min-height:30px;font-size:.85rem}
 .vpbig{font-size:clamp(1.9rem,7vw,2.8rem);font-weight:800;line-height:1.2;margin:10px 0;padding:12px 16px;border-radius:12px;background:#fff7d6;border:2px solid var(--acc);color:var(--ink);overflow-wrap:anywhere}
+#pv{position:fixed;inset:0;z-index:1000;background:#fff;color:#000;overflow:auto;padding:14px 16px 40px}
+#pv .pvbar{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:8px 0 10px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;z-index:2}
+#pv .pvbar label{margin:0;display:flex;gap:6px;align-items:center;font-weight:600}#pv .pvbar select{width:auto}
+#pv .sheet{max-width:820px;margin:0 auto;font-size:16px;line-height:1.5}
+#pv h1{font-size:1.6rem;margin:0 0 6px}#pv h3{margin:12px 0 4px}
+#pv .pvmeta{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0 14px;font-weight:600}
+#pv .pvfill{display:inline-block;min-width:200px;border-bottom:1px solid #000}#pv .pvfill.short{min-width:110px}
+#pv .pvtc{border:1px solid #000;padding:2px 10px;display:inline-block;font-weight:700;margin-bottom:10px}
+#pv .pvdesc,#pv .pvtxt{margin:8px 0;white-space:pre-wrap}#pv .pvtxt{border-left:3px solid #999;padding-left:10px}
+#pv .pq{margin:14px 0;break-inside:avoid}#pv .pvblk{margin:16px 0}
+#pv .pvopt{margin:3px 0 3px 22px}#pv .pvbx{display:inline-block;width:16px;height:16px;border:1.5px solid #000;border-radius:50%;margin-right:6px;vertical-align:-3px;text-align:center;line-height:13px;font-size:12px;font-weight:700}
+#pv .pvok{font-weight:700}#pv .pvok .pvbx{border-width:3px;font-size:13px;line-height:11px}
+#pv .pvbl{display:inline-block;min-width:110px;border-bottom:1.5px solid #000;margin:0 4px}
+#pv .pvln{border-bottom:1px solid #000;height:30px;margin:0 0 2px}
+#pv .pvans{margin-top:4px;font-weight:700}#pv .pvnote{font-style:italic;color:#444}
+#pv table{border-collapse:collapse;width:100%;margin:10px 0}#pv th,#pv td{border:1px solid #444;padding:6px 8px;text-align:left;vertical-align:top}#pv th{background:#eee}
+#pv .gtoc,#pv .gup,#pv audio,#pv video,#pv .sheet button{display:none!important}#pv img{max-width:100%;height:auto}
+@media print{body.pvon>*:not(#pv){display:none!important}#pv{position:static;overflow:visible;padding:0}#pv .noprint{display:none!important}#pv .sheet{max-width:none}#pv th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
 table.stk thead th{position:sticky;top:0;z-index:2;background:#eaf4fd;box-shadow:0 1px 0 var(--line)}
@@ -827,7 +845,7 @@ function exMatrixHTML(){
  const bar=mxBar("ex",`${sortSel("srt_ex","ex",[...SA])}<div><label for="mx_d_ex" style="margin-top:0">Due</label><select id="mx_d_ex" data-mx="ex|days" style="width:auto">${mxOpt([[30,"Last 30 days or later"],[90,"Last 90 days or later"],[180,"Last 6 months or later"],[0,"Any time"]],f.days)}</select></div>
   <div><label for="mx_m_ex" style="margin-top:0">Show</label><select id="mx_m_ex" data-mx="ex|show" style="width:auto">${mxOpt([["all","All exercises"],["none","Given to nobody"],["some","Given to someone"],["arch","Archived"]],f.show)}</select></div>`,"exercise");
  const rows=shown.map(t=>{
-  const acts=`<div class="rowact">${t.quiz||t.kind==="link"?`<button data-ledit="${t.id}">Edit</button>`:""}<button data-lview="${t.id}">${libView===t.id?"Hide":"View"}</button>${t.archived?`<button data-restore="${t.id}">Restore</button>`:`<button data-archive="${t.id}">Archive</button>`}<button data-delex="${t.id}" aria-label="Delete ${esc(t.title)}">Delete</button></div>`;
+  const acts=`<div class="rowact">${t.quiz||t.kind==="link"?`<button data-ledit="${t.id}">Edit</button>`:""}<button data-pvx="ex|${t.id}" aria-label="Print ${esc(t.title)}">Print</button><button data-lview="${t.id}">${libView===t.id?"Hide":"View"}</button>${t.archived?`<button data-restore="${t.id}">Restore</button>`:`<button data-archive="${t.id}">Archive</button>`}<button data-delex="${t.id}" aria-label="Delete ${esc(t.title)}">Delete</button></div>`;
   return `<tr><td>${esc(t.title)}<div class="sub">${esc(libSummary(t))}${t.lockS?` <span class="lockchip" title="Word search and Resources are locked while students do this exercise">🔒 Locked</span>`:""}</div>${acts}</td>${cols.map(s=>{
    const on=t.assigned.includes(s.id),w=on&&hasWork(S.subs[t.id+"_"+s.id]),d=on?dueOf(t,s.id):"",own=on&&(t.dues||{})[s.id];
    return `<td><div class="mcell"><div class="dotrow"><button class="tg ${on?"on":""}" data-ta="${t.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} ${esc(t.title)}${w?" (has work)":""}">${on?"✓":""}</button>${w?`<span class="sub" title="Has started or handed in work">•</span>`:""}${on&&awayOf(t,s.id)?`<span class="sub" title="Put away: this student cannot see it. Open their work in the Overview to bring it back.">away</span>`:""}</div>${on?`<span class="ddw"><button class="nb" tabindex="-1" aria-hidden="true">Due ${ddmm(d)}</button><input type="date" class="ddi" data-ddi="${t.id}|${s.id}" value="${d}" aria-label="Due date for ${esc(s.name)} on ${esc(t.title)}: ${d}. Change it here."></span>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-taall="${t.id}">All students</button><span class="ddw"><button tabindex="-1" aria-hidden="true">Due for all</button><input type="date" class="ddi" data-ddalli="${t.id}" value="${lastDue(t)}" aria-label="Set one due date for every student on ${esc(t.title)}"></span></div></td>`}</tr>`}).join("");
@@ -845,7 +863,7 @@ function rscMatrixHTML(){
  const bar=mxBar("rsc",`${sortSel("srt_rsc","rsc",SA)}<div><label for="mx_t_rsc" style="margin-top:0">Type</label><select id="mx_t_rsc" data-mx="rsc|type" style="width:auto">${mxOpt([["","All types"],["link","Links"],["vocab","Vocabulary lists"],["text","Text and pictures"],["grammar","Grammar lessons"],["wordforms","Word forms"]],f.type)}</select></div>
   <div><label for="mx_m_rsc" style="margin-top:0">Show</label><select id="mx_m_rsc" data-mx="rsc|show" style="width:auto">${mxOpt([["all","All resources"],["none","Shared with nobody"],["some","Shared with someone"]],f.show)}</select></div>`,"resource");
  const rows=shown.map(r=>{
-  const acts=`<div class="rowact"><button data-redit="${r.id}" aria-label="View or edit ${esc(r.title)}">View / edit</button><button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
+  const acts=`<div class="rowact"><button data-redit="${r.id}" aria-label="View or edit ${esc(r.title)}">View / edit</button><button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button><button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
   return `<tr><td>${esc(r.title)}<div class="sub">${TL[r.type]}${r.type==="vocab"?" · "+vocabTable(r).rows.length+" words":""}${none(r)?" · Not shared with anyone":""}</div>${acts}</td>${cols.map(s=>{const on=canSee(r,s);return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-tg="${r.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} access to ${esc(r.title)}">${on?"✓":""}</button>${on?`<button class="nb ${(r.notes||{})[s.id]?"has":""}" data-nb="${r.id}|${s.id}" aria-label="Notes for ${esc(s.name)} on ${esc(r.title)}${(r.notes||{})[s.id]?" (has a note)":""}">Notes</button>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-all="${r.id}">Everyone</button></div></td>`}</tr>`}).join("");
  return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2>${S.students.length?"":`<div class="note">You have no students yet. Resources shared with “Everyone” will be visible to students you add later.</div>`}<p class="sub">Select a box to give or take away a student’s access. Next to each tick, <b>Notes</b> lets you add a note only that student sees (for example a username and password). “Everyone” shares the resource with all students, including new ones. Choose one student to see only their column.</p>${bar}`+
   (shown.length?(()=>{const f=asgFix(cols.length,130,stu?0:120,240);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Resource</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No resources match these filters.</div>`)+mxFoot("rsc",shown.length,total)+`</div>`;
@@ -892,6 +910,51 @@ function modal(){
    (subm&&!b.retry?"":block({ans:b.ans||[],wrong:[]},subm?"Retry answers so far":"Draft in progress (not submitted)",false));
  }
  return `<div class="panel" style="margin-top:16px;border:2px solid var(--acc)" id="nbox2" role="region" aria-label="Student work"><div class="row" style="justify-content:space-between"><h2>${esc(s.name)}: ${esc(t.title)}</h2><div class="row">${b.status==="submitted"&&!b.retry&&(b.wrong||[]).length?`<button data-redom="${tid}|${sid}">Let ${esc(s.name)} redo only the mistakes (${b.wrong.length})</button>`:""}${b.status==="submitted"&&b.retry&&t.kind==="quiz"&&(b.history||[]).length?`<button data-undoredo="${tid}|${sid}">Undo the redo</button>`:""}${b.status==="submitted"?`<button data-redo="${tid}|${sid}">Let ${esc(s.name)} redo all questions</button>`:""}${awayOf(t,sid)?"":`<button data-away="${tid}|${sid}">Put away for ${esc(s.name)}</button>`}<button id="close">Close</button></div></div><p>${badge(st)} <span class="sub">Due ${fmt(dueOf(t,sid))}${b.at?" · first handed in "+new Date(b.at).toLocaleString("en-GB"):""}</span></p>${awayOf(t,sid)?`<div class="note" style="margin:8px 0;border-left:4px solid var(--acc)"><b>Put away.</b> ${esc(s.name)} cannot see this exercise now. Their work, due date and reports are kept.<div class="row" style="margin-top:8px"><button class="p" data-bring="${tid}|${sid}|show">Bring back as it was</button>${b.status==="submitted"?`<button data-bring="${tid}|${sid}|all">Bring back and let ${esc(s.name)} redo all questions</button>`:""}${b.status==="submitted"&&!b.retry&&(b.wrong||[]).length?`<button data-bring="${tid}|${sid}|mist">Bring back and let ${esc(s.name)} redo only the mistakes (${b.wrong.length})</button>`:""}</div></div>`:""}${body}${fbEditor(t,b,tid,sid)}</div>`}
+
+/* Print or save as PDF: exercises and resources */
+let pv=null;
+const pvLines=n=>`<div class="pvln"></div>`.repeat(n);
+function pvExercise(t,ans){
+ const n=autoN(t);
+ let h=`<h1>${esc(t.title)}</h1><div class="pvmeta"><span>Name: <i class="pvfill"></i></span><span>Date: <i class="pvfill short"></i></span>${n?`<span>Score: ______ / ${n}</span>`:""}</div>${ans?`<div class="pvtc">Teacher copy: answers shown</div>`:""}${t.desc?`<div class="pvdesc">${fmtText(t.desc)}</div>`:""}`;
+ if(t.quiz){h+=t.quiz.map((q,i)=>{
+  const pic=q.img&&/^data:image\//.test(q.img)?`<img class="qpic" src="${q.img}" alt="">`:"";
+  if(q.t==="block")return `<div class="pvblk">${q.q?`<h3>${fmtText(q.q)}</h3>`:""}${q.txt?`<div class="pvtxt">${fmtText(q.txt)}</div>`:""}${pic}${q.aud||q.vid?`<div class="pvnote">This part uses audio or video.</div>`:""}</div>`;
+  const extra=(q.txt?`<div class="pvtxt">${fmtText(q.txt)}</div>`:"")+pic+(q.aud?`<div class="pvnote">This question uses audio.</div>`:"");
+  const hasBl=q.t==="fill"&&/_{2,}/.test(q.q||"");
+  const stem=hasBl?String(q.q).split(/_{2,}/).map(x=>fmtText(x)).join(`<span class="pvbl"></span>`):fmtText(q.q||"");
+  let tail="";
+  if(q.t==="mc")tail=(q.o||[]).map((o,j)=>`<div class="pvopt${ans&&String(q.a)===String(j)?" pvok":""}"><span class="pvbx">${ans&&String(q.a)===String(j)?"✓":""}</span>${"ABCDEFGH"[j]}. ${esc(o)}</div>`).join("");
+  else if(q.t==="open")tail=pvLines(5);
+  else{tail=hasBl?"":pvLines(q.t==="rewrite"?2:1);if(ans&&q.a!=null)tail+=`<div class="pvans">Answer: ${esc(keyText(q))}</div>`}
+  return `<div class="pq">${extra}<div><b>${qNum(t,i)}.</b> ${stem}</div>${tail}</div>`}).join("")}
+ else if(t.kind==="link")h+=`<p>Online activity: <b>${esc(t.url||"")}</b></p>`;
+ else if(t.kind==="text")h+=pvLines(14);
+ else h+=`<p class="pvnote">This is an interactive exercise. It cannot be printed.</p>`;
+ return h}
+function pvResource(r,col){
+ let h=`<h1>${esc(r.title)}</h1><div class="pvnote">${esc(TL[r.type]||"")}</div>${r.description?`<div class="pvdesc">${fmtText(r.description)}</div>`:""}`;
+ if(r.type==="link")h+=`<p>Link: <b>${esc(r.url||"")}</b></p>`;
+ else if(r.type==="text")h+=picsHTML(r);
+ else if(r.type==="grammar")h+=gbView((r.words&&r.words.blocks)||[],"pv");
+ else{const V=practiceTable(r);h+=`<table><thead><tr>${V.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${V.rows.map(row=>`<tr>${V.cols.map((_,k)=>`<td>${k===col?"&nbsp;":fmtText(row[k]==null?"":String(row[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
+ return h}
+function pvRender(){
+ let el=document.getElementById("pv");
+ if(!pv){if(el)el.remove();document.body.classList.remove("pvon");return}
+ const isEx=pv.kind==="ex",x=isEx?S.tasks.find(a=>a.id===pv.id):S.res.find(a=>a.id===pv.id);
+ if(!x){pv=null;return pvRender()}
+ if(!el){el=document.createElement("div");el.id="pv";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Print preview");document.body.appendChild(el)}
+ document.body.classList.add("pvon");
+ const tbl=!isEx&&(x.type==="vocab"||x.type==="wordforms"),V=tbl?practiceTable(x):null;
+ el.innerHTML=`<div class="pvbar noprint"><button class="p" id="pv_go">Print or save as PDF</button>${isEx&&x.quiz?`<label><input type="checkbox" id="pv_ans" ${pv.ans?"checked":""} style="width:auto"> Show the answers (teacher copy)</label>`:""}${tbl?`<label for="pv_col">Cover a column (for a test)</label><select id="pv_col"><option value="-1">Show all columns</option>${V.cols.map((c,k)=>`<option value="${k}" ${pv.col===k?"selected":""}>Cover: ${esc(c)}</option>`).join("")}</select>`:""}<button id="pv_x">Close</button><span class="sub">To make a PDF, choose “Save as PDF” as the printer in the print window.</span></div><div class="sheet">${isEx?pvExercise(x,pv.ans):pvResource(x,pv.col)}</div>`;
+ document.getElementById("pv_x").onclick=()=>{pv=null;pvRender()};
+ document.getElementById("pv_go").onclick=()=>{const old=document.title;document.title=String(x.title||"Print").replace(/[\\/:*?"<>|]+/g," ");window.addEventListener("afterprint",()=>{document.title=old},{once:true});try{window.print()}catch(e){document.title=old;alert("Printing is blocked here. Open the site in a normal browser window and try again.")}};
+ const a=document.getElementById("pv_ans");if(a)a.onchange=()=>{pv.ans=a.checked;pvRender()};
+ const c=document.getElementById("pv_col");if(c)c.onchange=()=>{pv.col=+c.value;pvRender()};
+}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-pvx]"):null;if(!b)return;const[kind,id]=b.dataset.pvx.split("|");pv={kind,id,ans:kind==="ex",col:-1};pvRender();const g=document.getElementById("pv_go");if(g)g.focus()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pv){pv=null;pvRender()}});
 const RT={
  en:{title:"Progress report",prep:"Prepared",assigned:"Assigned",ontime:"On time",late:"Late",missing:"Missing",avg:"Average score",retries:"Retries",asg:"Assignment",due:"Due",status:"Status",score:"Score",none:"No assignments due in this period.",comment:"Teacher’s comment",
   st:{submitted:"Submitted",late:"Submitted late",overdue:"Overdue",draft:"Draft saved",todo:"To do"},practice:"What to practise",mist:"Mistakes on the first attempt, by question type: ",ex:"Exercise",qn:"Question",given:"Answer given",correct:"Correct answer",result:"Result",still:"Still incorrect",fixed:"Corrected on retry",clean:"No mistakes in this period. Well done!",noans:"(no answer)",
