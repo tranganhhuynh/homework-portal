@@ -141,6 +141,7 @@ table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:au
 #lbx{position:fixed;inset:0;z-index:1001;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
 #lbx .lbbox{background:#fff;color:var(--ink);border-radius:14px;padding:16px 18px;max-width:440px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #lbx .lbrow{display:flex;gap:8px;align-items:center;margin:6px 0}#lbx .lbrow span{flex:1}
+#resview [data-vprac]{display:none}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
 table.stk thead th{position:sticky;top:0;z-index:2;background:#eaf4fd;box-shadow:0 1px 0 var(--line)}
@@ -659,7 +660,7 @@ function resTeacher(){
  <label for="ra_to">Who can see this</label><select id="ra_to"><option value="all" ${f.to==="all"?"selected":""}>Everyone</option><option value="chosen" ${f.to==="chosen"?"selected":""}>Chosen students</option><option value="none" ${f.to==="none"?"selected":""}>Not shared with anyone (share it later)</option></select>`+
  (f.to==="chosen"?`<div style="margin-top:8px">${S.students.map(s=>`<div class="row" style="margin:4px 0"><label class="pick" style="min-width:110px"><input type="checkbox" class="ra_sel" value="${s.id}" ${f.sel.includes(s.id)?"checked":""}>${esc(s.name)}</label><input class="ra_note" data-sid="${s.id}" placeholder="Note for ${esc(s.name)} (optional), e.g. username and password" value="${esc(f.notes[s.id]||"")}" aria-label="Note for ${esc(s.name)}" style="flex:1;min-width:200px"></div>`).join("")}</div>`:"")+
  `<p><button class="p" id="ra_add">Add resource</button></p></div>`;
- return rscSub==="create"?form:rscMatrixHTML()+noteEditor()+resEditorHTML();
+ return rscSub==="create"?form:rscMatrixHTML()+resViewHTML()+noteEditor()+resEditorHTML();
 }
 function noteEditor(){
  if(!nedit)return"";const r=S.res.find(x=>x.id===nedit.rid),s=S.students.find(x=>x.id===nedit.sid);if(!r||!s)return"";
@@ -876,7 +877,7 @@ function rscMatrixHTML(){
  const bar=mxBar("rsc",`${sortSel("srt_rsc","rsc",SA)}<div><label for="mx_t_rsc" style="margin-top:0">Type</label><select id="mx_t_rsc" data-mx="rsc|type" style="width:auto">${mxOpt([["","All types"],["link","Links"],["vocab","Vocabulary lists"],["text","Text and pictures"],["grammar","Grammar lessons"],["wordforms","Word forms"]],f.type)}</select></div>
   <div><label for="mx_m_rsc" style="margin-top:0">Show</label><select id="mx_m_rsc" data-mx="rsc|show" style="width:auto">${mxOpt([["all","All resources"],["none","Shared with nobody"],["some","Shared with someone"]],f.show)}</select></div>`,"resource");
  const rows=shown.map(r=>{
-  const acts=`<div class="rowact"><button data-redit="${r.id}" aria-label="View or edit ${esc(r.title)}">View / edit</button><button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button>${lblBtn("res",r.id,r.title)}<button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
+  const acts=`<div class="rowact"><button data-rview="${r.id}" aria-label="View ${esc(r.title)}">${resView===r.id?"Hide":"View"}</button><button data-redit="${r.id}" aria-label="Edit ${esc(r.title)}">Edit</button><button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button>${lblBtn("res",r.id,r.title)}<button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
   return `<tr><td>${esc(r.title)}<div class="sub">${TL[r.type]}${r.type==="vocab"?" · "+vocabTable(r).rows.length+" words":""}${none(r)?" · Not shared with anyone":""}</div>${lblChips("res",r.id)}${acts}</td>${cols.map(s=>{const on=canSee(r,s);return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-tg="${r.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} access to ${esc(r.title)}">${on?"✓":""}</button>${on?`<button class="nb ${(r.notes||{})[s.id]?"has":""}" data-nb="${r.id}|${s.id}" aria-label="Notes for ${esc(s.name)} on ${esc(r.title)}${(r.notes||{})[s.id]?" (has a note)":""}">Notes</button>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-all="${r.id}">Everyone</button></div></td>`}</tr>`}).join("");
  return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2>${S.students.length?"":`<div class="note">You have no students yet. Resources shared with “Everyone” will be visible to students you add later.</div>`}<p class="sub">Select a box to give or take away a student’s access. Next to each tick, <b>Notes</b> lets you add a note only that student sees (for example a username and password). “Everyone” shares the resource with all students, including new ones. Choose one student to see only their column.</p>${bar}`+
   (shown.length?(()=>{const f=asgFix(cols.length,130,stu?0:120,240);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Resource</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No resources match these filters.</div>`)+mxFoot("rsc",shown.length,total)+`</div>`;
@@ -1283,6 +1284,11 @@ function applyDraft(){
  r.description=(d.desc||"").trim();
  r.title=d.title.trim();return"";
 }
+let resView=null;
+function resViewHTML(){
+ const r=resView&&S.res.find(x=>x.id===resView);if(!r){resView=null;return""}
+ return `<div class="panel" id="resview" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">View: ${esc(r.title)}</h2><div class="row" style="margin:0"><button data-redit="${r.id}">Edit</button><button id="rv_close">Close</button></div></div><p class="sub">This is how students see it.</p>${resCard(r)}</div>`;
+}
 function resEditorHTML(){
  if(!resDraft)return"";const d=resDraft;
  let body;
@@ -1310,7 +1316,9 @@ function resEditorHTML(){
 }
 function bind11(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
- $$("[data-redit]").forEach(b=>b.onclick=()=>{openResEditor(b.dataset.redit);render();const x=$("#reseditor");if(x)x.scrollIntoView({behavior:"smooth"})});
+ $$("[data-rview]").forEach(b=>b.onclick=()=>{const id=b.dataset.rview;resView=resView===id?null:id;if(resView)resDraft=null;render();const x=$("#resview");if(x)x.scrollIntoView({behavior:"smooth"})});
+ if($("#rv_close"))$("#rv_close").onclick=()=>{resView=null;render()};
+ $$("[data-redit]").forEach(b=>b.onclick=()=>{resView=null;openResEditor(b.dataset.redit);render();const x=$("#reseditor");if(x)x.scrollIntoView({behavior:"smooth"})});
  const ed=$("#reseditor");if(!ed||!resDraft)return;
  ed.addEventListener("input",e=>{const t=e.target,d=resDraft;
   if(t.classList.contains("re_cell"))d.rows[+t.dataset.r][+t.dataset.c]=t.value;
