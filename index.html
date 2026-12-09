@@ -142,6 +142,11 @@ table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:au
 #lbx .lbbox{background:#fff;color:var(--ink);border-radius:14px;padding:16px 18px;max-width:440px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #lbx .lbrow{display:flex;gap:8px;align-items:center;margin:6px 0}#lbx .lbrow span{flex:1}
 #resview [data-vprac]{display:none}
+#dupx{position:fixed;inset:0;z-index:1001;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+#dupx .dbox{background:#fff;color:var(--ink);border-radius:14px;padding:16px 18px;max-width:560px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#dupx .dlist{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
+#dupx .dw{padding:6px 0;border-bottom:1px solid var(--line)}#dupx .dw:last-child{border-bottom:0}
+#dupx .dbtns{display:flex;flex-direction:column;gap:8px;margin-top:12px}#dupx .dbtns button{text-align:left}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
 table.stk thead th{position:sticky;top:0;z-index:2;background:#eaf4fd;box-shadow:0 1px 0 var(--line)}
@@ -579,7 +584,7 @@ function gbEdit(b){
 function gbHTML(k){
  const m=gbModel(k);
  const items=m.map((b,i)=>`<div class="gbb" data-i="${i}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${GB_TYPES[b.t]||"Block"}</b><span class="row"><button type="button" data-gb="up" ${i?"":"disabled"} aria-label="Move this block up">↑</button><button type="button" data-gb="down" ${i<m.length-1?"":"disabled"} aria-label="Move this block down">↓</button><button type="button" data-gb="del" aria-label="Delete this block">Delete</button></span></div>${gbEdit(b)}</div>`).join("");
- return `<div class="gbwrap" data-gbk="${k}"><details style="margin-bottom:10px"><summary>Import a whole lesson from a CSV file</summary><div class="note"><p>Each line of the file is one piece of the lesson: <b>type</b> in the first cell (heading, subheading, text, tip, example, table or row), then the content. For a table, write a <b>table</b> line with the column headings, then one <b>row</b> line per table row. Use <b>heading</b> for each main section (3 or more give students a contents list at the top) and <b>subheading</b> for smaller headings inside a section. Example lines next to each other become one example box. Pictures can’t be imported; add them with the “+ Picture” button afterwards.</p><p>The imported pieces are added to the end of what you already have below.</p><input type="file" class="gbimp" accept=".csv,text/csv,text/plain" aria-label="Choose a lesson CSV file"> <button type="button" data-gb="sample">Download a sample file</button></div></details><label>Lesson content</label>${items||`<div class="sub">Add your first block below. Blocks appear in this order for students.</div>`}<div class="row gbadd">${Object.keys(GB_TYPES).map(t=>`<button type="button" data-gbadd="${t}">+ ${GB_TYPES[t]}</button>`).join("")}</div>
+ return `<div class="gbwrap" data-gbk="${k}"><details style="margin-bottom:10px"><summary>Import a whole lesson from a CSV file</summary><div class="note"><p>Each line of the file is one piece of the lesson: <b>type</b> in the first cell (heading, subheading, text, tip, example, table or row), then the content. For a table, write a <b>table</b> line with the column headings, then one <b>row</b> line per table row. Use <b>heading</b> for each main section (3 or more give students a contents list at the top) and <b>subheading</b> for smaller headings inside a section. Example lines next to each other become one example box. Pictures can’t be imported; add them with the “+ Picture” button afterwards.</p><p>If the lesson already has content, you choose: replace the whole lesson, update only the sections whose heading matches, or add the file to the end.</p><input type="file" class="gbimp" accept=".csv,text/csv,text/plain" aria-label="Choose a lesson CSV file"> <button type="button" data-gb="sample">Download a sample file</button></div></details><label>Lesson content</label>${items||`<div class="sub">Add your first block below. Blocks appear in this order for students.</div>`}<div class="row gbadd">${Object.keys(GB_TYPES).map(t=>`<button type="button" data-gbadd="${t}">+ ${GB_TYPES[t]}</button>`).join("")}</div>
   <details class="gprev" style="margin-top:10px"><summary>Preview as students see it</summary><div class="gprevb"></div></details></div>`;
 }
 function gbTableFrom(txt){
@@ -644,7 +649,7 @@ function bindGB(){
    else if(a==="paste"){const ta=w.querySelectorAll(".gbb")[i].querySelector(".gbpaste");try{m[i]=gbTableFrom(ta.value);redraw()}catch(err){alert(err.message)}}};
   w.onchange=async e=>{const t=e.target;
    if(t.classList&&t.classList.contains("gbimp")){const f=t.files&&t.files[0];if(!f)return;if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");
-    try{const add=gbFromCSV(await f.text());gbModel(k).push(...add);redraw(true);toast(add.length+" block(s) imported")}catch(err){alert(err.message);t.value=""}return}
+    try{const add=gbFromCSV(await f.text());t.value="";gbImportAsk(gbModel(k),add,()=>redraw(true))}catch(err){alert(err.message);t.value=""}return}
    const i=blk(t);if(i<0||!t.files||!t.files[0])return;const m=gbModel(k),f=t.files[0];
    if(t.classList.contains("gbfile")){try{m[i].src=await shrinkImage(f);redraw()}catch(err){alert(err.message)}}
    else if(t.classList.contains("gbcsv")){if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");try{m[i]=gbTableFrom(await f.text());redraw()}catch(err){alert(err.message)}}};
@@ -1007,6 +1012,69 @@ document.addEventListener("click",e=>{const t=e.target&&e.target.closest?e.targe
  const b=t.closest("[data-lbl]");if(b){const[kind,id]=b.dataset.lbl.split("|"),it=kind==="ex"?S.tasks.find(x=>x.id===id):S.res.find(x=>x.id===id);lbx={mode:"item",kind,id,title:it?it.title:"",sel:lblOf(kind,id)};lbxRender();return}
  if(t.closest("[data-lblman]")){lbx={mode:"manage"};lbxRender()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&lbx){lbx=null;lbxRender()}});
+
+
+/* Importing a CSV into a grammar lesson that already has content */
+const gbHKey=b=>vKey(b&&b.x||"");
+function gbSections(list){const out=[];let cur={key:"\u0000start",blocks:[]};list.forEach(b=>{if(b.t==="h"){if(cur.blocks.length||cur.key!=="\u0000start")out.push(cur);cur={key:gbHKey(b),title:b.x,blocks:[b]}}else cur.blocks.push(b)});if(cur.blocks.length||cur.key!=="\u0000start")out.push(cur);return out}
+function gbMerge(old,add){
+ const O=gbSections(old),A=gbSections(add);let upd=0,neu=0,pics=0;const used=new Set();
+ A.forEach(a=>{const i=O.findIndex((o,j)=>!used.has(j)&&o.key===a.key&&(a.key!=="\u0000start"||a.blocks.length));
+  if(i>=0){pics+=O[i].blocks.filter(b=>b.t==="img").length;O[i]={...a};used.add(i);upd++}else{O.push(a);neu++}});
+ return{list:O.flatMap(o=>o.blocks),upd,neu,pics}}
+function gbImportAsk(m,add,done){
+ if(!add.length)return alert("No lesson pieces found in the file.");
+ const fin=msg=>{dupClose();done();toast(msg)};
+ if(!m.length){m.push(...add);return fin(add.length+" block(s) imported")}
+ const pics=m.filter(b=>b.t==="img").length,mg=gbMerge(m,add),secs=gbSections(add).filter(x=>x.key!=="\u0000start");
+ dupOpen(`<h2 style="margin-top:0">This lesson already has content</h2><p style="margin:0">The lesson has <b>${m.length}</b> block(s). The file has <b>${add.length}</b> block(s)${secs.length?` in <b>${secs.length}</b> section(s): ${secs.slice(0,8).map(x=>`“${esc(x.title)}”`).join(", ")}${secs.length>8?"…":""}`:""}.</p>
+  <div class="dbtns">
+   <button class="p" data-gm="replace">Replace the whole lesson with the file${pics?` <span class="sub">(your ${pics} picture${pics>1?"s":""} will be removed)</span>`:""}</button>
+   <button data-gm="sections">Update matching sections only: ${mg.upd} section${mg.upd===1?"":"s"} replaced, ${mg.neu} new added at the end${mg.pics?` <span class="sub">(${mg.pics} picture${mg.pics>1?"s":""} in replaced sections will be removed)</span>`:""}</button>
+   <button data-gm="add">Add the file to the end (the lesson keeps everything it has now)</button>
+   <button data-gm="cancel">Cancel</button></div>
+  <p class="sub" style="margin-bottom:0">Sections match when their main heading is the same (capital letters and extra spaces don’t matter). Nothing is saved until you press Save.</p>`,
+  el=>el.querySelectorAll("[data-gm]").forEach(b=>b.onclick=()=>{const g=b.dataset.gm;
+   if(g==="cancel")return dupClose();
+   if(g==="replace"){m.length=0;m.push(...add);return fin("Lesson replaced with the file")}
+   if(g==="sections"){const r=gbMerge(m,add);m.length=0;m.push(...r.list);return fin(r.upd+" section(s) updated, "+r.neu+" added")}
+   m.push(...add);fin(add.length+" block(s) added at the end")}),"Import into the lesson");
+}
+/* Duplicate words in a vocabulary list (resource editor) */
+const vWordCol=cols=>{const tc=vTopicCol(cols);const i=cols.findIndex((_,k)=>k!==tc);return i<0?0:i};
+const vKey=x=>nrmS(String(x==null?"":x).trim().replace(/\s+/g," "));
+function dupClose(){const el=document.getElementById("dupx");if(el)el.remove()}
+function dupOpen(html,bindFn,label){dupClose();const el=document.createElement("div");el.id="dupx";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label",label||"Duplicate words");el.innerHTML=`<div class="dbox">${html}</div>`;document.body.appendChild(el);el.addEventListener("click",e=>{if(e.target===el)dupClose()});bindFn(el);const f=el.querySelector("button");if(f)f.focus()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&document.getElementById("dupx"))dupClose()});
+const dupOthers=(row,wc)=>row.map((x,k)=>k===wc?"":String(x||"").trim()).filter(Boolean).join(" · ")||"(nothing else)";
+function dupUpload(rows){
+ const d=resDraft,wc=vWordCol(d.cols),have=new Map();d.rows.forEach((r,i)=>{const k=vKey(r[wc]);if(k&&!have.has(k))have.set(k,i)});
+ const seen=new Set(),dups=[];let fresh=0;
+ rows.forEach(r=>{const k=vKey(r[wc]);if(k&&(have.has(k)||seen.has(k)))dups.push(r);else fresh++;if(k)seen.add(k)});
+ if(!dups.length){d.rows.push(...rows);render();toast(rows.length+" words added at the end of the list");return}
+ const apply=mode=>{let add=0,upd=0,skip=0;const idx=new Map(have);
+  rows.forEach(r=>{const k=vKey(r[wc]);if(k&&idx.has(k)&&mode!=="all"){if(mode==="update"){d.rows[idx.get(k)]=r.slice();upd++}else skip++;return}d.rows.push(r);if(k&&!idx.has(k))idx.set(k,d.rows.length-1);add++});
+  dupClose();render();toast([add&&add+" added",upd&&upd+" updated",skip&&skip+" skipped"].filter(Boolean).join(", ")||"Nothing changed")};
+ const shown=dups.slice(0,40);
+ dupOpen(`<h2 style="margin-top:0">Some words are already in the list</h2><p style="margin:0">The file has <b>${rows.length}</b> words: <b>${fresh}</b> new and <b>${dups.length}</b> already in this list${dups.some(r=>!have.has(vKey(r[wc])))?" (or repeated inside the file)":""}.</p>
+  <div class="dlist">${shown.map(r=>{const k=vKey(r[wc]),i=have.get(k);return `<div class="dw"><b>${esc(r[wc])}</b><div class="sub">In the list: ${i==null?"(earlier in this file)":esc(dupOthers(d.rows[i],wc))}</div><div class="sub">In the file: ${esc(dupOthers(r,wc))}</div></div>`}).join("")}${dups.length>40?`<div class="sub dw">…and ${dups.length-40} more</div>`:""}</div>
+  <div class="dbtns"><button class="p" data-dm="skip">Skip the repeated words (add only the ${fresh} new ones)</button><button data-dm="update">Update the old rows with the file’s version, and add the new ones</button><button data-dm="all">Add everything anyway (the list will have repeated words)</button><button data-dm="cancel">Cancel (add nothing)</button></div>
+  <p class="sub" style="margin-bottom:0">Nothing is saved until you press Save in the editor.</p>`,
+  el=>el.querySelectorAll("[data-dm]").forEach(b=>b.onclick=()=>{const m=b.dataset.dm;if(m==="cancel")return dupClose();apply(m)}));
+}
+function dupFind(){
+ const d=resDraft;if(!d||!d.rows)return;const wc=vWordCol(d.cols),g=new Map();
+ d.rows.forEach((r,i)=>{const k=vKey(r[wc]);if(!k)return;if(!g.has(k))g.set(k,[]);g.get(k).push(i)});
+ const groups=[...g.values()].filter(x=>x.length>1);
+ if(!groups.length){toast("No repeated words in this list");return}
+ const extra=groups.reduce((n,x)=>n+x.length-1,0);
+ dupOpen(`<h2 style="margin-top:0">Repeated words</h2><p style="margin:0"><b>${groups.length}</b> word${groups.length===1?" appears":"s appear"} more than once (<b>${extra}</b> extra cop${extra===1?"y":"ies"}).</p>
+  <div class="dlist">${groups.map(x=>`<div class="dw"><b>${esc(d.rows[x[0]][wc])}</b> <span class="sub">× ${x.length}</span>${x.map((i,n)=>`<div class="sub">${n===0?"Kept":"Extra"}: ${esc(dupOthers(d.rows[i],wc))}</div>`).join("")}</div>`).join("")}</div>
+  <div class="dbtns"><button class="p" id="dx_rm">Remove the extra copies (keep the first of each)</button><button id="dx_x">Close (I’ll fix them myself)</button></div>
+  <p class="sub" style="margin-bottom:0">If the copies have different meanings, close this and fix them by hand with “Find a word to edit”. Nothing is saved until you press Save.</p>`,
+  el=>{el.querySelector("#dx_x").onclick=dupClose;el.querySelector("#dx_rm").onclick=()=>{const drop=new Set(groups.flatMap(x=>x.slice(1)));d.rows=d.rows.filter((_,i)=>!drop.has(i));dupClose();render();toast(drop.size+" extra cop"+(drop.size===1?"y":"ies")+" removed")}});
+}
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="re_dups")dupFind()});
 const RT={
  en:{title:"Progress report",prep:"Prepared",assigned:"Assigned",ontime:"On time",late:"Late",missing:"Missing",avg:"Average score",retries:"Retries",asg:"Assignment",due:"Due",status:"Status",score:"Score",none:"No assignments due in this period.",comment:"Teacher’s comment",
   st:{submitted:"Submitted",late:"Submitted late",overdue:"Overdue",draft:"Draft saved",todo:"To do"},practice:"What to practise",mist:"Mistakes on the first attempt, by question type: ",ex:"Exercise",qn:"Question",given:"Answer given",correct:"Correct answer",result:"Result",still:"Still incorrect",fixed:"Corrected on retry",clean:"No mistakes in this period. Well done!",noans:"(no answer)",
@@ -1303,7 +1371,7 @@ function resEditorHTML(){
   <details style="margin-top:12px"><summary>Replace everything from a CSV file or text (advanced)</summary><div class="note" style="margin-top:8px"><b>This replaces the whole table and all meanings above.</b></div>${wfForm("re",d.wf)}<p><button id="re_wfapply">Replace with this text</button></p></details>`}
  else if(d.type==="link")body=`<label for="re_url">Link</label><input id="re_url" value="${esc(d.url)}">`;
  else if(d.type==="vocab")body=`<h3 style="margin-top:16px">Words (${d.rows.length})</h3>
-  <label for="re_find">Find a word to edit</label><input type="search" id="re_find" class="vsearch" style="max-width:320px" autocomplete="off">
+  <label for="re_find">Find a word to edit</label><div class="row" style="margin:0;align-items:center"><input type="search" id="re_find" class="vsearch" style="max-width:320px" autocomplete="off"><button id="re_dups" type="button">Find duplicates</button></div>
   <div class="note" style="margin-top:12px"><b>Add a word</b> (it is added at the end of the list)<div class="row" style="margin-top:6px">${d.cols.map((c,i)=>`<input class="re_new" data-c="${i}" placeholder="${esc(c)}" aria-label="New word: ${esc(c)}" style="max-width:190px">`).join("")}<button id="re_add">Add word</button></div></div>
   <div class="note" style="margin-top:12px"><b>Columns</b><div class="sub">Use ◀ ▶ above a heading to move a column, ✕ to delete it. Add a new column here (it goes at the end, then move it where you want).</div><div class="row" style="margin-top:6px"><input id="re_cname" placeholder="New column heading, e.g. Topic" aria-label="New column heading" style="max-width:260px"><button id="re_cadd">Add column</button></div></div>
   <div class="scroll" style="margin-top:12px"><table><thead><tr>${d.cols.map((c,i)=>`<th><div class="colctl"><button data-re_cmv="${i}|-1" ${i===0?"disabled":""} aria-label="Move column ${esc(c)} left" title="Move left">◀</button><button data-re_cmv="${i}|1" ${i===d.cols.length-1?"disabled":""} aria-label="Move column ${esc(c)} right" title="Move right">▶</button><button data-re_cdel="${i}" aria-label="Delete column ${esc(c)}" title="Delete this column">✕</button></div><input class="re_col" data-c="${i}" value="${esc(c)}" aria-label="Column heading ${i+1}"></th>`).join("")}<th></th></tr></thead><tbody>${d.rows.map((row,r)=>`<tr>${d.cols.map((_,c)=>`<td><textarea class="re_cell" data-r="${r}" data-c="${c}" rows="${Math.max(1,String(row[c]||"").split("\n").length)}" aria-label="${esc(d.cols[c])}, row ${r+1}" style="min-height:0;min-width:120px">${esc(row[c]||"")}</textarea></td>`).join("")}<td style="white-space:nowrap"><button data-re_rmv="${r}|-1" ${r===0?"disabled":""} aria-label="Move row ${r+1} up" title="Move up">▲</button><button data-re_rmv="${r}|1" ${r===d.rows.length-1?"disabled":""} aria-label="Move row ${r+1} down" title="Move down">▼</button><button data-re_del="${r}" aria-label="Delete row ${r+1}">Delete</button></td></tr>`).join("")}</tbody></table></div>
@@ -1364,7 +1432,7 @@ function bind11(){
   if(rows[0]&&rows[0].map(x=>x.toLowerCase()).join("|")===resDraft.cols.map(x=>x.trim().toLowerCase()).join("|"))rows.shift();
   if(!rows.length)return alert("No words found in the file.");
   if(rows.some(r=>r.length>n))return alert("Every row must have "+n+" columns, the same as this list.");
-  rows=rows.map(r=>[...r,...Array(n-r.length).fill("")]);resDraft.rows.push(...rows);render();toast(rows.length+" words added at the end of the list")};
+  rows=rows.map(r=>[...r,...Array(n-r.length).fill("")]);dupUpload(rows)};
 }
 let arBusy=false,notify=null,notifyLoaded=false,notifyBusy=false;
 async function autoRefresh(){
