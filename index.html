@@ -137,6 +137,10 @@ table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:au
 #pv table{border-collapse:collapse;width:100%;margin:10px 0}#pv th,#pv td{border:1px solid #444;padding:6px 8px;text-align:left;vertical-align:top}#pv th{background:#eee}
 #pv .gtoc,#pv .gup,#pv audio,#pv video,#pv .sheet button{display:none!important}#pv img{max-width:100%;height:auto}
 @media print{body.pvon>*:not(#pv){display:none!important}#pv{position:static;overflow:visible;padding:0}#pv .noprint{display:none!important}#pv .sheet{max-width:none}#pv th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.lbls{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.lbl{font-size:.78rem;font-weight:600;padding:1px 8px;border-radius:999px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3}
+#lbx{position:fixed;inset:0;z-index:1001;background:rgba(0,0,0,.35);display:flex;align-items:flex-start;justify-content:center;padding:40px 12px;overflow:auto}
+#lbx .lbbox{background:#fff;color:var(--ink);border-radius:14px;padding:16px 18px;max-width:440px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#lbx .lbrow{display:flex;gap:8px;align-items:center;margin:6px 0}#lbx .lbrow span{flex:1}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
 table.stk thead th{position:sticky;top:0;z-index:2;background:#eaf4fd;box-shadow:0 1px 0 var(--line)}
@@ -708,7 +712,7 @@ function bind4(){
 const CFG=window.PORTAL_CONFIG||{};let sb=null,cfgErr="";
 try{sb=supabase.createClient(CFG.url,CFG.key)}catch(e){cfgErr="The website is not connected to the database yet. Please finish the setup step that fills in config.js."}
 const emailOf=n=>n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/\s+/g,"-")+"@"+CFG.domain;
-const emptyS=()=>({hasDue:false,teacher:{name:"Teacher"},students:[],tasks:[],subs:{},res:[]});
+const emptyS=()=>({hasDue:false,teacher:{name:"Teacher"},students:[],tasks:[],subs:{},res:[],labels:{},labelsOk:false});
 const q=async p=>{const{data,error}=await p;if(error)throw error;return data};
 const mapSub=r=>({...(r.data||{}),opened:true,history:r.history||[],status:r.status,attempts:r.attempts,wrong:r.wrong||[],score:r.score,retry:r.retry,manual:r.manual||{},at:r.submitted_at?Date.parse(r.submitted_at):undefined});
 function toast(m){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");t.style.cssText="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#2b2f4a;color:#fff;padding:8px 16px;border-radius:99px;font-size:.9rem;z-index:9";document.body.appendChild(t)}t.textContent=m;clearTimeout(t._h);t._h=setTimeout(()=>t.remove(),2500)}
@@ -725,6 +729,7 @@ async function loadAll(uid,keep,silent){
   s2.res=rs.map(r=>{const rows=ra.filter(a=>a.resource_id===r.id),notes={};rows.forEach(a=>{if(a.note)notes[a.student_id]=a.note});
    return{id:r.id,title:r.title,type:r.type,url:r.url,words:r.words||undefined,description:r.description||"",notes,to:T?(r.to_all?"all":rows.filter(a=>a.has_access).map(a=>a.student_id)):"all"}});
   s2.activity={};act.forEach(a=>{s2.activity[a.student_id]=a});
+  s2.labels={};s2.labelsOk=false;if(T){try{const lr=await q(sb.from("item_labels").select("*"));s2.labelsOk=true;lr.forEach(r=>{const k=r.kind+"|"+r.item_id;(s2.labels[k]=s2.labels[k]||[]).push(r.label)})}catch(e){}}
   let fbr=[];try{fbr=await q(sb.from("feedback").select("*"))}catch(e){}
   s2.fb={};s2.fbRows=fbr;fbr.forEach(r=>{const k=r.exercise_id+"_"+r.student_id;(s2.fb[k]=s2.fb[k]||{})[r.item]={comment:r.comment||"",mark:r.mark||"",at:r.updated_at}});s2.exSig={};s2.kSig={};s2.aSig={};s2.tasks.forEach(t=>{s2.exSig[t.id]=sigEx(t);if(t.quiz)s2.kSig[t.id]=sigKey(t);s2.aSig[t.id]=sigAsg(t)});
   s2.resSig={};s2.accKeys={};s2.res.forEach(r=>{s2.resSig[r.id]=sigR(r);s2.accKeys[r.id]=ra.filter(a=>a.resource_id===r.id).map(a=>a.student_id)});
@@ -821,13 +826,21 @@ function libSummary(t){
  const nq=t.quiz.filter(x=>x.t!=="block").length,nb=t.quiz.length-nq;return nq+" question"+(nq!==1?"s":"")+" ("+Object.entries(c).map(([k,n])=>n+" "+QL[k].toLowerCase()).join(", ")+")"+(nb?" · "+nb+" content block"+(nb>1?"s":""):"");
 }
 /* ===== Shared "who has what" tables (Exercises → Manage and Resources → Manage) ===== */
-let mf={ex:{q:"",student:"",show:"all",days:90,limit:20},rsc:{q:"",student:"",show:"all",type:"",limit:20}};
+let mf={ex:{q:"",student:"",show:"all",days:90,limit:20,label:""},rsc:{q:"",student:"",show:"all",type:"",limit:20,label:""}};
 const mxOpt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`).join("");
+const lblOf=(kind,id)=>((S.labels||{})[kind+"|"+id]||[]).slice().sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
+const allLabels=()=>[...new Set(Object.values(S.labels||{}).flat())].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
+const lblPass=(kind,id,want)=>!want?true:want==="\u0000none"?!lblOf(kind,id).length:lblOf(kind,id).includes(want);
+const lblChips=(kind,id)=>{const l=lblOf(kind,id);return l.length?`<div class="lbls">${l.map(x=>`<span class="lbl">${esc(x)}</span>`).join("")}</div>`:""};
+const lblBtn=(kind,id,title)=>S.labelsOk?`<button data-lbl="${kind}|${id}" aria-label="Labels for ${esc(title)}">Labels</button>`:"";
+function lblFilter(k){const kind=k==="ex"?"ex":"res",f=mf[k],L=allLabels();if(!S.labelsOk)return"";
+ if(f.label&&f.label!=="\u0000none"&&!L.includes(f.label))f.label="";
+ return `<div><label for="mx_l_${k}" style="margin-top:0">Label</label><select id="mx_l_${k}" data-mx="${k}|label" style="width:auto"><option value="">All labels</option>${L.map(x=>`<option value="${esc(x)}" ${f.label===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="\u0000none" ${f.label==="\u0000none"?"selected":""}>No label</option></select></div>${L.length?`<button data-lblman="1" style="align-self:flex-end">Manage labels</button>`:""}`}
 function mxBar(k,extra,what){
  const f=mf[k];
  return `<div class="row" style="margin:10px 0;align-items:flex-end">
   <div><label for="mx_s_${k}" style="margin-top:0">Student</label><select id="mx_s_${k}" data-mx="${k}|student" style="width:auto"><option value="">All students</option>${S.students.map(s=>`<option value="${s.id}" ${f.student===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
-  ${extra}
+  ${extra}${lblFilter(k)}
   <div><label for="mx_q_${k}" style="margin-top:0">Search ${what}</label><input id="mx_q_${k}" type="search" data-mx="${k}|q" value="${esc(f.q)}" placeholder="Title…" style="width:200px"></div>
   <button data-mxclear="${k}">Reset</button></div>`;
 }
@@ -838,15 +851,15 @@ function asgFix(n,col,last,first){first=first||240;const w=first+n*col+(last||0)
 function exMatrixHTML(){
  if(!S.students.length)return `<div class="panel empty">Add students first.</div>`;
  const f=mf.ex,from=f.days?iso(Date.now()-f.days*86400000):"0000",qn=nrmS((f.q||"").trim());
- let ts=S.tasks.filter(t=>(f.show==="arch"?t.archived:!t.archived)&&lastDue(t)>=from&&(!qn||nrmS(t.title).includes(qn))).sort(byTitle("ex",x=>x.title));
+ let ts=S.tasks.filter(t=>(f.show==="arch"?t.archived:!t.archived)&&lastDue(t)>=from&&(!qn||nrmS(t.title).includes(qn))&&lblPass("ex",t.id,f.label)).sort(byTitle("ex",x=>x.title));
  if(f.show==="none")ts=ts.filter(t=>!t.assigned.length);
  if(f.show==="some")ts=ts.filter(t=>t.assigned.length);
  const stu=f.student?S.students.find(s=>s.id===f.student):null,cols=stu?[stu]:S.students,total=ts.length,shown=ts.slice(0,f.limit);
  const bar=mxBar("ex",`${sortSel("srt_ex","ex",[...SA])}<div><label for="mx_d_ex" style="margin-top:0">Due</label><select id="mx_d_ex" data-mx="ex|days" style="width:auto">${mxOpt([[30,"Last 30 days or later"],[90,"Last 90 days or later"],[180,"Last 6 months or later"],[0,"Any time"]],f.days)}</select></div>
   <div><label for="mx_m_ex" style="margin-top:0">Show</label><select id="mx_m_ex" data-mx="ex|show" style="width:auto">${mxOpt([["all","All exercises"],["none","Given to nobody"],["some","Given to someone"],["arch","Archived"]],f.show)}</select></div>`,"exercise");
  const rows=shown.map(t=>{
-  const acts=`<div class="rowact">${t.quiz||t.kind==="link"?`<button data-ledit="${t.id}">Edit</button>`:""}<button data-pvx="ex|${t.id}" aria-label="Print ${esc(t.title)}">Print</button><button data-lview="${t.id}">${libView===t.id?"Hide":"View"}</button>${t.archived?`<button data-restore="${t.id}">Restore</button>`:`<button data-archive="${t.id}">Archive</button>`}<button data-delex="${t.id}" aria-label="Delete ${esc(t.title)}">Delete</button></div>`;
-  return `<tr><td>${esc(t.title)}<div class="sub">${esc(libSummary(t))}${t.lockS?` <span class="lockchip" title="Word search and Resources are locked while students do this exercise">🔒 Locked</span>`:""}</div>${acts}</td>${cols.map(s=>{
+  const acts=`<div class="rowact">${t.quiz||t.kind==="link"?`<button data-ledit="${t.id}">Edit</button>`:""}<button data-pvx="ex|${t.id}" aria-label="Print ${esc(t.title)}">Print</button>${lblBtn("ex",t.id,t.title)}<button data-lview="${t.id}">${libView===t.id?"Hide":"View"}</button>${t.archived?`<button data-restore="${t.id}">Restore</button>`:`<button data-archive="${t.id}">Archive</button>`}<button data-delex="${t.id}" aria-label="Delete ${esc(t.title)}">Delete</button></div>`;
+  return `<tr><td>${esc(t.title)}<div class="sub">${esc(libSummary(t))}${t.lockS?` <span class="lockchip" title="Word search and Resources are locked while students do this exercise">🔒 Locked</span>`:""}</div>${lblChips("ex",t.id)}${acts}</td>${cols.map(s=>{
    const on=t.assigned.includes(s.id),w=on&&hasWork(S.subs[t.id+"_"+s.id]),d=on?dueOf(t,s.id):"",own=on&&(t.dues||{})[s.id];
    return `<td><div class="mcell"><div class="dotrow"><button class="tg ${on?"on":""}" data-ta="${t.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} ${esc(t.title)}${w?" (has work)":""}">${on?"✓":""}</button>${w?`<span class="sub" title="Has started or handed in work">•</span>`:""}${on&&awayOf(t,s.id)?`<span class="sub" title="Put away: this student cannot see it. Open their work in the Overview to bring it back.">away</span>`:""}</div>${on?`<span class="ddw"><button class="nb" tabindex="-1" aria-hidden="true">Due ${ddmm(d)}</button><input type="date" class="ddi" data-ddi="${t.id}|${s.id}" value="${d}" aria-label="Due date for ${esc(s.name)} on ${esc(t.title)}: ${d}. Change it here."></span>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-taall="${t.id}">All students</button><span class="ddw"><button tabindex="-1" aria-hidden="true">Due for all</button><input type="date" class="ddi" data-ddalli="${t.id}" value="${lastDue(t)}" aria-label="Set one due date for every student on ${esc(t.title)}"></span></div></td>`}</tr>`}).join("");
  return `<div class="panel"><h2>Who has which exercise</h2><p class="sub">Select a box to give an exercise to a student, or take it away from that student. The other students keep it. Next to each tick, <b>Due</b> shows that student’s due date. Select it to change it for that student only (a yellow date means it differs from the exercise’s own date). A dot <b>•</b> means the student has already started or handed in work. Choose one student to see only their column.</p>${bar}`+
@@ -855,7 +868,7 @@ function exMatrixHTML(){
 function rscMatrixHTML(){
  const f=mf.rsc,qn=nrmS((f.q||"").trim());
  const none=r=>Array.isArray(r.to)&&!r.to.length;
- let rs=S.res.filter(r=>(!f.type||r.type===f.type)&&(!qn||nrmS(r.title).includes(qn))).sort(byTitle("rsc",r=>r.title));
+ let rs=S.res.filter(r=>(!f.type||r.type===f.type)&&(!qn||nrmS(r.title).includes(qn))&&lblPass("res",r.id,f.label)).sort(byTitle("rsc",r=>r.title));
  if(f.show==="none")rs=rs.filter(none);
  if(f.show==="some")rs=rs.filter(r=>!none(r));
  const stu=f.student?S.students.find(s=>s.id===f.student):null,cols=stu?[stu]:S.students,total=rs.length,shown=rs.slice(0,f.limit);
@@ -863,8 +876,8 @@ function rscMatrixHTML(){
  const bar=mxBar("rsc",`${sortSel("srt_rsc","rsc",SA)}<div><label for="mx_t_rsc" style="margin-top:0">Type</label><select id="mx_t_rsc" data-mx="rsc|type" style="width:auto">${mxOpt([["","All types"],["link","Links"],["vocab","Vocabulary lists"],["text","Text and pictures"],["grammar","Grammar lessons"],["wordforms","Word forms"]],f.type)}</select></div>
   <div><label for="mx_m_rsc" style="margin-top:0">Show</label><select id="mx_m_rsc" data-mx="rsc|show" style="width:auto">${mxOpt([["all","All resources"],["none","Shared with nobody"],["some","Shared with someone"]],f.show)}</select></div>`,"resource");
  const rows=shown.map(r=>{
-  const acts=`<div class="rowact"><button data-redit="${r.id}" aria-label="View or edit ${esc(r.title)}">View / edit</button><button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button><button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
-  return `<tr><td>${esc(r.title)}<div class="sub">${TL[r.type]}${r.type==="vocab"?" · "+vocabTable(r).rows.length+" words":""}${none(r)?" · Not shared with anyone":""}</div>${acts}</td>${cols.map(s=>{const on=canSee(r,s);return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-tg="${r.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} access to ${esc(r.title)}">${on?"✓":""}</button>${on?`<button class="nb ${(r.notes||{})[s.id]?"has":""}" data-nb="${r.id}|${s.id}" aria-label="Notes for ${esc(s.name)} on ${esc(r.title)}${(r.notes||{})[s.id]?" (has a note)":""}">Notes</button>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-all="${r.id}">Everyone</button></div></td>`}</tr>`}).join("");
+  const acts=`<div class="rowact"><button data-redit="${r.id}" aria-label="View or edit ${esc(r.title)}">View / edit</button><button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button>${lblBtn("res",r.id,r.title)}<button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
+  return `<tr><td>${esc(r.title)}<div class="sub">${TL[r.type]}${r.type==="vocab"?" · "+vocabTable(r).rows.length+" words":""}${none(r)?" · Not shared with anyone":""}</div>${lblChips("res",r.id)}${acts}</td>${cols.map(s=>{const on=canSee(r,s);return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-tg="${r.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} access to ${esc(r.title)}">${on?"✓":""}</button>${on?`<button class="nb ${(r.notes||{})[s.id]?"has":""}" data-nb="${r.id}|${s.id}" aria-label="Notes for ${esc(s.name)} on ${esc(r.title)}${(r.notes||{})[s.id]?" (has a note)":""}">Notes</button>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-all="${r.id}">Everyone</button></div></td>`}</tr>`}).join("");
  return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2>${S.students.length?"":`<div class="note">You have no students yet. Resources shared with “Everyone” will be visible to students you add later.</div>`}<p class="sub">Select a box to give or take away a student’s access. Next to each tick, <b>Notes</b> lets you add a note only that student sees (for example a username and password). “Everyone” shares the resource with all students, including new ones. Choose one student to see only their column.</p>${bar}`+
   (shown.length?(()=>{const f=asgFix(cols.length,130,stu?0:120,240);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Resource</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No resources match these filters.</div>`)+mxFoot("rsc",shown.length,total)+`</div>`;
 }
@@ -955,6 +968,44 @@ function pvRender(){
 }
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-pvx]"):null;if(!b)return;const[kind,id]=b.dataset.pvx.split("|");pv={kind,id,ans:kind==="ex",col:-1};pvRender();const g=document.getElementById("pv_go");if(g)g.focus()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pv){pv=null;pvRender()}});
+
+/* Labels for exercises and resources (teacher only) */
+let lbx=null;
+function lbxRender(){
+ let el=document.getElementById("lbx");
+ if(!lbx){if(el)el.remove();return}
+ if(!el){el=document.createElement("div");el.id="lbx";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el);el.addEventListener("click",e=>{if(e.target===el){lbx=null;lbxRender()}})}
+ const L=[...new Set(allLabels().concat(lbx.sel||[]))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
+ if(lbx.mode==="item"){
+  el.setAttribute("aria-label","Labels for "+lbx.title);
+  el.innerHTML=`<div class="lbbox"><h2 style="margin-top:0">Labels</h2><p class="sub" style="margin-top:0">${esc(lbx.title)}. Only you see labels.</p>${L.length?L.map(x=>`<label class="pick" style="margin:5px 0"><input type="checkbox" class="lbx_c" value="${esc(x)}" ${lbx.sel.includes(x)?"checked":""}><span>${esc(x)}</span></label>`).join(""):`<p class="sub">No labels yet. Make your first one below.</p>`}
+  <label for="lbx_new">New label</label><div class="row" style="margin:0"><input id="lbx_new" maxlength="40" placeholder="e.g. Grade 6, Unit 3, Test" style="flex:1"><button id="lbx_add">Add</button></div>
+  <p class="row" style="margin-top:14px"><button class="p" id="lbx_save">Save</button><button id="lbx_x">Cancel</button></p></div>`;
+  const keep=()=>{lbx.sel=[...el.querySelectorAll(".lbx_c")].filter(c=>c.checked).map(c=>c.value)};
+  el.querySelectorAll(".lbx_c").forEach(c=>c.onchange=keep);
+  const add=()=>{keep();const v=el.querySelector("#lbx_new").value.trim().replace(/\s+/g," ");if(!v)return;if(v.length>40)return alert("A label can have up to 40 characters.");const ex=L.find(x=>x.toLowerCase()===v.toLowerCase())||v;if(!lbx.sel.includes(ex))lbx.sel.push(ex);lbxRender();const n=el.querySelector("#lbx_new");if(n)n.focus()};
+  el.querySelector("#lbx_add").onclick=add;el.querySelector("#lbx_new").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}};
+  el.querySelector("#lbx_x").onclick=()=>{lbx=null;lbxRender()};
+  el.querySelector("#lbx_save").onclick=async()=>{keep();const before=lblOf(lbx.kind,lbx.id),now=lbx.sel,addL=now.filter(x=>!before.includes(x)),delL=before.filter(x=>!now.includes(x));
+   try{if(addL.length)await q(sb.from("item_labels").insert(addL.map(label=>({kind:lbx.kind,item_id:lbx.id,label}))));
+    for(const label of delL)await q(sb.from("item_labels").delete().eq("kind",lbx.kind).eq("item_id",lbx.id).eq("label",label));
+    S.labels[lbx.kind+"|"+lbx.id]=now.slice();lbx=null;lbxRender();render();toast("Labels saved")}catch(e){alert("Could not save the labels: "+(e.message||e))}};
+ }else{
+  el.setAttribute("aria-label","Manage labels");
+  const cnt=x=>Object.entries(S.labels).filter(([k,v])=>v.includes(x)).length;
+  el.innerHTML=`<div class="lbbox"><h2 style="margin-top:0">Manage labels</h2><p class="sub" style="margin-top:0">Renaming or deleting a label changes it on every exercise and resource. Deleting a label never deletes the work.</p>${L.map(x=>`<div class="lbrow"><span><span class="lbl">${esc(x)}</span> <span class="sub">· ${cnt(x)} item${cnt(x)===1?"":"s"}</span></span><button data-lbren="${esc(x)}">Rename</button><button data-lbdel="${esc(x)}">Delete</button></div>`).join("")||`<p class="sub">No labels.</p>`}<p><button class="p" id="lbx_x">Done</button></p></div>`;
+  el.querySelector("#lbx_x").onclick=()=>{lbx=null;lbxRender()};
+  el.querySelectorAll("[data-lbren]").forEach(b=>b.onclick=async()=>{const old=b.dataset.lbren,nv=(prompt("New name for “"+old+"”:",old)||"").trim().replace(/\s+/g," ");if(!nv||nv===old)return;if(nv.length>40)return alert("A label can have up to 40 characters.");
+   try{await q(sb.rpc("rename_label",{p_old:old,p_new:nv}));Object.keys(S.labels).forEach(k=>{const v=S.labels[k];if(v.includes(old))S.labels[k]=[...new Set(v.map(x=>x===old?nv:x))]});["ex","rsc"].forEach(k=>{if(mf[k].label===old)mf[k].label=nv});lbxRender();render();toast("Label renamed")}catch(e){alert("Could not rename the label: "+(e.message||e))}});
+  el.querySelectorAll("[data-lbdel]").forEach(b=>b.onclick=async()=>{const x=b.dataset.lbdel;if(!confirm("Delete the label “"+x+"” from "+cnt(x)+" item(s)? The exercises and resources themselves are kept."))return;
+   try{await q(sb.from("item_labels").delete().eq("label",x));Object.keys(S.labels).forEach(k=>{S.labels[k]=S.labels[k].filter(y=>y!==x)});["ex","rsc"].forEach(k=>{if(mf[k].label===x)mf[k].label=""});lbxRender();render();toast("Label deleted")}catch(e){alert("Could not delete the label: "+(e.message||e))}});
+ }
+ const f=el.querySelector("input,button");if(f)f.focus();
+}
+document.addEventListener("click",e=>{const t=e.target&&e.target.closest?e.target:null;if(!t)return;
+ const b=t.closest("[data-lbl]");if(b){const[kind,id]=b.dataset.lbl.split("|"),it=kind==="ex"?S.tasks.find(x=>x.id===id):S.res.find(x=>x.id===id);lbx={mode:"item",kind,id,title:it?it.title:"",sel:lblOf(kind,id)};lbxRender();return}
+ if(t.closest("[data-lblman]")){lbx={mode:"manage"};lbxRender()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&lbx){lbx=null;lbxRender()}});
 const RT={
  en:{title:"Progress report",prep:"Prepared",assigned:"Assigned",ontime:"On time",late:"Late",missing:"Missing",avg:"Average score",retries:"Retries",asg:"Assignment",due:"Due",status:"Status",score:"Score",none:"No assignments due in this period.",comment:"Teacher’s comment",
   st:{submitted:"Submitted",late:"Submitted late",overdue:"Overdue",draft:"Draft saved",todo:"To do"},practice:"What to practise",mist:"Mistakes on the first attempt, by question type: ",ex:"Exercise",qn:"Question",given:"Answer given",correct:"Correct answer",result:"Result",still:"Still incorrect",fixed:"Corrected on retry",clean:"No mistakes in this period. Well done!",noans:"(no answer)",
@@ -1837,7 +1888,7 @@ function bind21(){
 function bind22(){
  const $$=s=>document.querySelectorAll(s);
  $$("[data-mx]").forEach(el=>el.onchange=()=>{const[k,key]=el.dataset.mx.split("|");mf[k][key]=key==="days"?+el.value:el.value;mf[k].limit=20;render()});
- $$("[data-mxclear]").forEach(b=>b.onclick=()=>{const k=b.dataset.mxclear;mf[k]=k==="ex"?{q:"",student:"",show:"all",days:90,limit:20}:{q:"",student:"",show:"all",type:"",limit:20};render()});
+ $$("[data-mxclear]").forEach(b=>b.onclick=()=>{const k=b.dataset.mxclear;mf[k]=k==="ex"?{q:"",student:"",show:"all",days:90,limit:20,label:""}:{q:"",student:"",show:"all",type:"",limit:20,label:""};render()});
  $$("[data-srt]").forEach(el=>el.onchange=()=>{SORT[el.dataset.srt]=el.value;if(el.dataset.srt==="stu")sortStudents();render()});
  $$("[data-mxmore]").forEach(b=>b.onclick=()=>{mf[b.dataset.mxmore].limit+=20;render()});
 }
