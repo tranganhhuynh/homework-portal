@@ -435,7 +435,7 @@ function resCard(r){
  else if(r.type==="wordforms")inner=head(esc(r.title))+`${r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}<div class="row" style="margin:6px 0"><input type="search" class="vsearch" data-ws="${r.id}" placeholder="Search a word…" aria-label="Search in ${esc(r.title)}" style="max-width:340px"><button data-vprac="${r.id}">Practice this list</button></div><details class="gdet" data-wd="${r.id}"><summary>Open the word forms (${((r.words&&r.words.wf&&r.words.wf.rows)||[]).length} words)</summary><div class="gbody">${wfView(r.words&&r.words.wf,r.id)}</div></details>`;
  else if(r.type==="link")inner=head(`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)} ↗</a>`);
  else{const V=vocabTable(r),tc=vTopicCol(V.cols);inner=head(esc(r.title)," · "+V.rows.length+" words")+`${r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}<div class="row" style="margin:6px 0"><input type="search" class="vsearch" data-vs="${r.id}" placeholder="Search a word…" aria-label="Search in ${esc(r.title)}" style="max-width:340px"><button data-vprac="${r.id}">Practice this list</button></div><details data-vd="${r.id}"><summary>Show the whole list</summary><div class="scroll"><table class="vocab"><thead><tr>${V.cols.map((c,k)=>k===tc?`<th>${vTopicSel(r.id,V,tc)}</th>`:`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${V.rows.map(row=>`<tr${tc>=0?` data-tp="${esc(vTopicOf(row[tc]))}" style="display:none"`:""}>${row.map(c=>`<td>${fmtText(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${tc>=0?`<div class="sub vhint" style="margin:8px 2px">Choose a topic in the heading to see its words. Or type in the search box to look in all topics.</div>`:""}<div class="sub vnone" hidden>No matching words.</div></details>`}
- return `<div class="res rc" id="rc-${esc(r.id)}" style="border-left-color:${ty[3]}"><div style="flex:1">${inner}${r.type!=="vocab"&&r.type!=="grammar"&&r.type!=="wordforms"&&r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}${r.type==="text"?textBlocksView(r)+picsHTML(r):""}${(user&&user.role==="student"&&(r.notes||{})[user.id])?`<div class="rnote"><b>Note from Ms Anh:</b> <span>${fmtText(r.notes[user.id])}</span></div>`:""}</div></div>`;
+ return `<div class="res rc" id="rc-${esc(r.id)}" style="border-left-color:${ty[3]}"><div style="flex:1">${inner}${(()=>{const body=(r.type!=="vocab"&&r.type!=="grammar"&&r.type!=="wordforms"&&r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:"")+(r.type==="text"?textBlocksView(r)+picsHTML(r):"");return r.type==="text"&&r.words&&r.words.fold&&body?`<details class="gdet"><summary>Open the lesson</summary><div class="gbody">${body}</div></details>`:body})()}${(user&&user.role==="student"&&(r.notes||{})[user.id])?`<div class="rnote"><b>Note from Ms Anh:</b> <span>${fmtText(r.notes[user.id])}</span></div>`:""}</div></div>`;
 }
 const acc=r=>Array.isArray(r.to)?r.to:"all";
 const canSee=(r,u)=>{const a=acc(r);return a==="all"||a.includes(u.id)};
@@ -661,7 +661,7 @@ function resTeacher(){
  const f=rf2;
  const form=`<div class="panel"><h2>Add a resource</h2><div class="grid2"><div><label for="ra_type">Type</label><select id="ra_type"><option value="link" ${f.type==="link"?"selected":""}>Link (Google Drive, Docs, Sheets, Anki, Quizlet…)</option><option value="vocab" ${f.type==="vocab"?"selected":""}>Vocabulary list</option><option value="text" ${f.type==="text"?"selected":""}>Text and pictures</option><option value="grammar" ${f.type==="grammar"?"selected":""}>Grammar lesson (headings, tables, examples)</option><option value="wordforms" ${f.type==="wordforms"?"selected":""}>Word forms (table with clickable words)</option></select></div><div><label for="ra_title">Title</label><input id="ra_title" value="${esc(f.title)}"></div></div>`+
  (f.type==="link"?`<label for="ra_url">URL</label><input id="ra_url" placeholder="https://" value="${esc(f.url)}"><div class="sub">For a PDF, upload it to Google Drive, click Share and copy the link. Set it to “Anyone with the link”, or share it with your students’ Google accounts.</div>`:f.type==="text"?`<label>Pictures (optional)</label>${f.pics.map((p,i)=>`<div class="row" style="margin:6px 0"><img src="${p}" alt="Picture ${i+1}" style="max-width:200px;max-height:120px;border-radius:8px"><button data-rapicdel="${i}">Remove</button></div>`).join("")}<input type="file" id="ra_pics" accept="image/*" multiple aria-label="Choose pictures"><div class="sub">Up to 8 pictures. They are shrunk automatically.</div>`:f.type==="grammar"?gbHTML("create"):f.type==="wordforms"?wfForm("ra",f.wf):`<label for="ra_vfile">Upload a CSV file</label>${f.vf?`<div class="row"><span class="chip" id="ra_vfname">📄 ${esc(f.vf.name)}</span><button type="button" id="ra_vfdel">Remove file</button></div>`:`<input id="ra_vfile" type="file" accept=".csv,.tsv,.txt,text/csv">`}<div class="sub">The first row must be the column headings, for example: Infinitive, Past simple, Past participle, Meaning. Students can search every column.</div><label for="ra_words">Or type words (one per line: word - meaning)</label><textarea id="ra_words" style="min-height:120px">${esc(f.words)}</textarea>`)+
- `<label for="ra_desc">${f.type==="text"?"Text":f.type==="grammar"?"Short description (optional, shown above the lesson)":"Description (optional)"}</label><textarea id="ra_desc" class="fmt" style="min-height:90px">${esc(f.desc||"")}</textarea>${f.type==="text"?textBlocksHTML("create"):""}
+ `<label for="ra_desc">${f.type==="text"?"Text":f.type==="grammar"?"Short description (optional, shown above the lesson)":"Description (optional)"}</label><textarea id="ra_desc" class="fmt" style="min-height:90px">${esc(f.desc||"")}</textarea>${f.type==="text"?textBlocksHTML("create")+`<label class="pick" style="margin-top:14px"><input type="checkbox" id="ra_fold" ${f.fold?"checked":""}>Fold the content under “Open the lesson” (for long lessons: students see only the title until they open it)</label>`:""}
  <label for="ra_to">Who can see this</label><select id="ra_to"><option value="all" ${f.to==="all"?"selected":""}>Everyone</option><option value="chosen" ${f.to==="chosen"?"selected":""}>Chosen students</option><option value="none" ${f.to==="none"?"selected":""}>Not shared with anyone (share it later)</option></select>`+
  (f.to==="chosen"?`<div style="margin-top:8px">${S.students.map(s=>`<div class="row" style="margin:4px 0"><label class="pick" style="min-width:110px"><input type="checkbox" class="ra_sel" value="${s.id}" ${f.sel.includes(s.id)?"checked":""}>${esc(s.name)}</label><input class="ra_note" data-sid="${s.id}" placeholder="Note for ${esc(s.name)} (optional), e.g. username and password" value="${esc(f.notes[s.id]||"")}" aria-label="Note for ${esc(s.name)}" style="flex:1;min-width:200px"></div>`).join("")}</div>`:"")+
  `<p><button class="p" id="ra_add">Add resource</button></p></div>`;
@@ -679,7 +679,7 @@ function bind4(){
  if($("#nt_save"))$("#nt_save").onclick=()=>{const r=S.res.find(x=>x.id===nedit.rid);r.notes=r.notes||{};const v=$("#nt_txt").value.trim();if(v)r.notes[nedit.sid]=v;else delete r.notes[nedit.sid];save();nedit=null;render()};
  if($("#nt_close"))$("#nt_close").onclick=()=>{nedit=null;render()};
  if($("#ra_add")){
-  const rd=()=>{rf2.type=$("#ra_type").value;rf2.title=$("#ra_title").value;rf2.to=$("#ra_to").value;rf2.desc=$("#ra_desc")?$("#ra_desc").value:rf2.desc;if($("#ra_url"))rf2.url=$("#ra_url").value;if($("#ra_words"))rf2.words=$("#ra_words").value;if($("#ra_wf"))rf2.wf=$("#ra_wf").value;rf2.sel=[...$$(".ra_sel")].filter(c=>c.checked).map(c=>c.value);rf2.notes={};$$(".ra_note").forEach(i=>{if(i.value.trim())rf2.notes[i.dataset.sid]=i.value})};
+  const rd=()=>{rf2.type=$("#ra_type").value;rf2.title=$("#ra_title").value;rf2.to=$("#ra_to").value;rf2.desc=$("#ra_desc")?$("#ra_desc").value:rf2.desc;if($("#ra_url"))rf2.url=$("#ra_url").value;if($("#ra_words"))rf2.words=$("#ra_words").value;if($("#ra_wf"))rf2.wf=$("#ra_wf").value;if($("#ra_fold"))rf2.fold=$("#ra_fold").checked;rf2.sel=[...$$(".ra_sel")].filter(c=>c.checked).map(c=>c.value);rf2.notes={};$$(".ra_note").forEach(i=>{if(i.value.trim())rf2.notes[i.dataset.sid]=i.value})};
   gbSync=rd;
   $("#ra_type").onchange=()=>{rd();render()};
   if($("#ra_wffile"))$("#ra_wffile").onchange=async()=>{const f=$("#ra_wffile").files[0];if(!f)return;if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");rd();rf2.wf=(await f.text()).replace(/^\uFEFF/,"");render()};
@@ -694,7 +694,7 @@ function bind4(){
    r.description=(rf2.desc||"").trim();
    if(rf2.to==="chosen"){r.notes={};rf2.sel.forEach(id=>{if((rf2.notes[id]||"").trim())r.notes[id]=rf2.notes[id].trim()})}
    const reset=()=>{rf2={type:rf2.type,title:"",url:"",words:"",to:"all",sel:[],notes:{},desc:"",pics:[],gb:[],wf:"",vf:null};rscSub="manage";toast("Resource added")};
-   if(rf2.type==="text"){const tb=gbClean(rf2.gb||[]);if(!r.description&&!rf2.pics.length&&!tb.length)return alert("Add some text, a picture or some content.");r.words={pics:rf2.pics.slice()};if(tb.length)r.words.blocks=tb;S.res.push(r);save();reset();render()}
+   if(rf2.type==="text"){const tb=gbClean(rf2.gb||[]);if(!r.description&&!rf2.pics.length&&!tb.length)return alert("Add some text, a picture or some content.");r.words={pics:rf2.pics.slice()};if(tb.length)r.words.blocks=tb;if(rf2.fold)r.words.fold=true;S.res.push(r);save();reset();render()}
    else if(rf2.type==="wordforms"){let wf;try{wf=wfParse(rf2.wf)}catch(err){return alert(err.message)}r.words={wf};S.res.push(r);save();reset();render()}
    else if(rf2.type==="grammar"){const blocks=gbClean(rf2.gb);if(!blocks.length)return alert("Add at least one block with some content to the lesson.");r.words={blocks};S.res.push(r);save();reset();render()}
    else if(rf2.type==="link"){if(!/^https?:\/\//.test(rf2.url.trim()))return alert("Enter a URL starting with https://");r.url=rf2.url.trim();S.res.push(r);save();reset();render()}
@@ -1025,7 +1025,7 @@ function lpExercise(){
 }
 function lpNewRes(){
  const f=rf2,r={id:"__pvr",type:f.type,title:(f.title||"").trim()||"(No title yet)",description:(f.desc||"").trim(),to:"all",notes:{}};
- if(f.type==="text"){r.words={pics:(f.pics||[]).slice(),blocks:gbClean(f.gb||[])}}
+ if(f.type==="text"){r.words={pics:(f.pics||[]).slice(),blocks:gbClean(f.gb||[]),fold:!!f.fold}}
  else if(f.type==="grammar"){r.words={blocks:gbClean(f.gb||[])};if(!r.words.blocks.length)return `<div class="sub">Add a block to see the preview.</div>`}
  else if(f.type==="wordforms"){if(!(f.wf||"").trim())return `<div class="sub">Add words or choose a file to see the preview.</div>`;r.words={wf:wfParse(f.wf)}}
  else if(f.type==="link"){r.url=(f.url||"").trim()||"#"}
@@ -1043,7 +1043,7 @@ function livePrevHTML(k){return `<div class="panel livepv" id="lp_${k}" style="m
 let lpT=null;
 function lpRefresh(){document.querySelectorAll(".livepv").forEach(el=>{const k=el.id.slice(3);
  if(k==="ex"&&document.querySelector("#qt"))qbRead();
- if(k==="rnew"&&document.querySelector("#ra_type")){const g=id=>document.getElementById(id);rf2.type=g("ra_type").value;rf2.title=g("ra_title").value;if(g("ra_desc"))rf2.desc=g("ra_desc").value;if(g("ra_url"))rf2.url=g("ra_url").value;if(g("ra_words"))rf2.words=g("ra_words").value;if(g("ra_wf"))rf2.wf=g("ra_wf").value}
+ if(k==="rnew"&&document.querySelector("#ra_type")){const g=id=>document.getElementById(id);rf2.type=g("ra_type").value;rf2.title=g("ra_title").value;if(g("ra_desc"))rf2.desc=g("ra_desc").value;if(g("ra_url"))rf2.url=g("ra_url").value;if(g("ra_words"))rf2.words=g("ra_words").value;if(g("ra_wf"))rf2.wf=g("ra_wf").value;if(g("ra_fold"))rf2.fold=g("ra_fold").checked}
  const b=el.querySelector(".lpb");if(b)b.innerHTML=lpBody(k)})}
 ["input","change","click"].forEach(ev=>document.addEventListener(ev,e=>{if(!document.querySelector(".livepv"))return;if(e.target&&e.target.closest&&e.target.closest(".livepv"))return;clearTimeout(lpT);lpT=setTimeout(lpRefresh,ev==="click"?150:350)},true));
 /* Importing a CSV into a grammar lesson that already has content */
@@ -1365,7 +1365,7 @@ function openResEditor(id){
  if(r.type==="vocab"){const V=vocabTable(r);resDraft={id,type:"vocab",orig:r.title,title:r.title,desc:r.description||"",cols:V.cols.slice(),rows:V.rows.map(x=>x.slice())}}
  else if(r.type==="wordforms")resDraft={id,type:"wordforms",orig:r.title,title:r.title,desc:r.description||"",wf:wfToText(r.words&&r.words.wf),wfs:wfClone(r.words&&r.words.wf)};
  else if(r.type==="grammar")resDraft={id,type:"grammar",orig:r.title,title:r.title,desc:r.description||"",gb:JSON.parse(JSON.stringify((r.words&&r.words.blocks)||[]))};
- else resDraft={id,type:r.type,orig:r.title,title:r.title,url:r.url||"",desc:r.description||"",pics:((r.words&&r.words.pics)||[]).slice(),gb:r.type==="text"?JSON.parse(JSON.stringify(textBlocks(r))):undefined};
+ else resDraft={id,type:r.type,orig:r.title,title:r.title,url:r.url||"",desc:r.description||"",pics:((r.words&&r.words.pics)||[]).slice(),gb:r.type==="text"?JSON.parse(JSON.stringify(textBlocks(r))):undefined,fold:!!(r.words&&r.words.fold)};
 }
 function applyDraft(){
  const d=resDraft,r=S.res.find(x=>x.id===d.id);
@@ -1380,7 +1380,7 @@ function applyDraft(){
  }
  if(d.type==="wordforms"){try{const x=d.wfs;if(x.cols.some(c=>!String(c).trim()))return"Every column needs a heading.";r.words={wf:wfParse(wfToText({cols:x.cols.map(c=>c.trim()),rows:x.rows.map(r=>r.map(c=>String(c||"").trim())).filter(r=>r.some(Boolean)),mean:x.mean.filter(m=>m.w.trim()||m.m.trim()).map(m=>({w:m.w.trim(),t:m.t,m:m.m.trim()}))}))}}catch(err){return err.message}}
  if(d.type==="grammar"){const b=gbClean(d.gb);if(!b.length)return"Add at least one block with some content.";r.words={blocks:b}}
- if(d.type==="text"){const tb=gbClean(d.gb||[]);if(!(d.desc||"").trim()&&!(d.pics||[]).length&&!tb.length)return"Add some text, a picture or some content.";r.words={pics:d.pics.slice()};if(tb.length)r.words.blocks=tb}
+ if(d.type==="text"){const tb=gbClean(d.gb||[]);if(!(d.desc||"").trim()&&!(d.pics||[]).length&&!tb.length)return"Add some text, a picture or some content.";r.words={pics:d.pics.slice()};if(tb.length)r.words.blocks=tb;if(d.fold)r.words.fold=true}
  r.description=(d.desc||"").trim();
  r.title=d.title.trim();return"";
 }
@@ -1411,7 +1411,7 @@ function resEditorHTML(){
  else if(d.type==="text")body=`<label>Pictures</label>${(d.pics||[]).map((p,i)=>`<div class="row" style="margin:6px 0"><img src="${p}" alt="Picture ${i+1}" style="max-width:200px;max-height:120px;border-radius:8px"><button data-re_picdel="${i}">Remove</button></div>`).join("")}<input type="file" id="re_pic" accept="image/*" multiple aria-label="Add pictures"><div class="sub">Up to 8 pictures.</div>`;else body=``;
  return `<div class="panel" id="reseditor" style="margin-top:14px;border:2px solid var(--acc)" role="region" aria-label="Edit resource"><div class="row" style="justify-content:space-between"><h2>Edit: ${esc(d.orig)}</h2><button id="re_close">Close</button></div>
  <label for="re_title">Title</label><input id="re_title" value="${esc(d.title)}">
- <label for="re_desc">${d.type==="text"?"Text":"Description (optional)"}</label><textarea id="re_desc" class="fmt" style="min-height:90px">${esc(d.desc||"")}</textarea>${d.type==="text"?textBlocksHTML("edit"):""}${body}
+ <label for="re_desc">${d.type==="text"?"Text":"Description (optional)"}</label><textarea id="re_desc" class="fmt" style="min-height:90px">${esc(d.desc||"")}</textarea>${d.type==="text"?textBlocksHTML("edit")+`<label class="pick" style="margin-top:14px"><input type="checkbox" id="re_fold" ${d.fold?"checked":""}>Fold the content under “Open the lesson” (for long lessons: students see only the title until they open it)</label>`:""}${body}
  <p class="row" style="margin-top:16px"><button class="p" id="re_save">Save changes</button><button id="re_close2">Cancel</button></p><div class="sub">Nothing changes for students until you click Save changes.</div></div>`;
 }
 function bind11(){
@@ -1423,6 +1423,7 @@ function bind11(){
  ed.addEventListener("input",e=>{const t=e.target,d=resDraft;
   if(t.classList.contains("re_cell"))d.rows[+t.dataset.r][+t.dataset.c]=t.value;
   else if(t.classList.contains("re_col"))d.cols[+t.dataset.c]=t.value;
+  else if(t.id==="re_fold")d.fold=t.checked;
   else if(t.id==="re_title")d.title=t.value;
   else if(t.id==="re_url")d.url=t.value;
   else if(t.id==="re_desc")d.desc=t.value;
