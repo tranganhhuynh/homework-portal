@@ -337,7 +337,7 @@ function qbHTML(){
  ${qb.kind==="link"?"":`<label for="qr">Retries allowed after the first attempt (0 = none)</label><input id="qr" type="number" min="0" max="10" value="${qb.retries}"><label class="pick" style="margin-top:12px"><input type="checkbox" id="qshq" ${qb.shq?"checked":""}>Show the questions in a different order to each student</label><label class="pick"><input type="checkbox" id="qsho" ${qb.sho?"checked":""}>Shuffle the answer options of multiple choice questions</label><div class="sub">Each student always sees the same order. Content blocks (text, pictures, audio, video) stay in place, and questions are shuffled only between them.</div><label class="pick" style="margin-top:12px"><input type="checkbox" id="qlk" ${qb.lk?"checked":""}>Lock word search and Resources from the moment a student opens the exercise until they submit (for spelling tests)</label>`}<div class="sub" style="margin-top:12px">Exercises you create or import appear in <b>Exercises → Manage</b> automatically. Tick the box under a student’s name to give them the exercise. The due date above is the starting date. You can set a different date for each student there.</div>
  ${qb.kind==="link"?`<label for="qurl">Link to the game or activity</label><input id="qurl" placeholder="https://" value="${esc(qb.url||"")}"><div class="sub">For example a Wordwall, Quizlet, Kahoot, Blooket or Google Forms link. Students open it from their to-do list and click “I’ve finished” when they are done. Put what they should do in the instructions above.</div>`:`<h3 style="margin-top:20px">Questions</h3>${qb.qs.map(qItem).join("")}
  <p class="row"><button id="qaddmc">Add multiple choice</button><button id="qaddfill">Add fill in the blank</button><button id="qaddrw">Add rewrite</button><button id="qaddopen">Add open writing</button><button id="qaddblk">Add text, picture, audio or video</button></p>${qlistGenHTML()}`}<p class="row"><button class="p" id="qsave">${qb.editId?"Save changes":"Create exercise"}</button>${qb.editId?`<button id="qsavecopy">Save as a new exercise</button><button id="qcancel">Cancel</button>`:""}</p></div>
- ${qb.editId||qb.kind==="link"?"":`<div class="panel" style="margin-top:16px"><h2>Or upload a file</h2><p class="sub">Uses the title, instructions and due date above. Nobody is assigned, so you can give it out from the Library.</p>
+ ${livePrevHTML("ex")}${qb.editId||qb.kind==="link"?"":`<div class="panel" style="margin-top:16px"><h2>Or upload a file</h2><p class="sub">Uses the title, instructions and due date above. Nobody is assigned, so you can give it out from the Library.</p>
  <label for="uf">File (.csv or .html)</label><input id="uf" type="file" accept=".csv,.html,.htm"><p><button class="p" id="qup">Upload and create</button></p>
  <div class="note"><b>CSV format</b> (one question per row): type, question, answer, option1, option2, option3, option4<br>For multiple choice (<code>mc</code>) the answer is the correct option’s text or its number. For fill in the blank (<code>fill</code>) and rewrite (<code>rewrite</code>) the answer can list alternatives with |. For open writing (<code>open</code>) leave the answer empty.<pre style="white-space:pre-wrap;margin:8px 0 0">mc,She ___ to school every day.,goes,go,goes,going
 fill,A ticket for there and back is a ___ ticket.,return</pre><br><b>HTML</b>: the exercise is shown inside the page. Students click “I’ve finished” to hand it in (no automatic scoring).</div></div>`}`;
@@ -585,7 +585,7 @@ function gbHTML(k){
  const m=gbModel(k);
  const items=m.map((b,i)=>`<div class="gbb" data-i="${i}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${GB_TYPES[b.t]||"Block"}</b><span class="row"><button type="button" data-gb="up" ${i?"":"disabled"} aria-label="Move this block up">↑</button><button type="button" data-gb="down" ${i<m.length-1?"":"disabled"} aria-label="Move this block down">↓</button><button type="button" data-gb="del" aria-label="Delete this block">Delete</button></span></div>${gbEdit(b)}</div>`).join("");
  return `<div class="gbwrap" data-gbk="${k}"><details style="margin-bottom:10px"><summary>Import a whole lesson from a CSV file</summary><div class="note"><p>Each line of the file is one piece of the lesson: <b>type</b> in the first cell (heading, subheading, text, tip, example, table or row), then the content. For a table, write a <b>table</b> line with the column headings, then one <b>row</b> line per table row. Use <b>heading</b> for each main section (3 or more give students a contents list at the top) and <b>subheading</b> for smaller headings inside a section. Example lines next to each other become one example box. Pictures can’t be imported; add them with the “+ Picture” button afterwards.</p><p>If the lesson already has content, you choose: replace the whole lesson, update only the sections whose heading matches, or add the file to the end.</p><input type="file" class="gbimp" accept=".csv,text/csv,text/plain" aria-label="Choose a lesson CSV file"> <button type="button" data-gb="sample">Download a sample file</button></div></details><label>Lesson content</label>${items||`<div class="sub">Add your first block below. Blocks appear in this order for students.</div>`}<div class="row gbadd">${Object.keys(GB_TYPES).map(t=>`<button type="button" data-gbadd="${t}">+ ${GB_TYPES[t]}</button>`).join("")}</div>
-  <details class="gprev" style="margin-top:10px"><summary>Preview as students see it</summary><div class="gprevb"></div></details></div>`;
+  </div>`;
 }
 function gbTableFrom(txt){
  txt=String(txt||"").replace(/^﻿/,"").replace(/\r\n?/g,"\n").replace(/\n+$/,"");
@@ -665,7 +665,7 @@ function resTeacher(){
  <label for="ra_to">Who can see this</label><select id="ra_to"><option value="all" ${f.to==="all"?"selected":""}>Everyone</option><option value="chosen" ${f.to==="chosen"?"selected":""}>Chosen students</option><option value="none" ${f.to==="none"?"selected":""}>Not shared with anyone (share it later)</option></select>`+
  (f.to==="chosen"?`<div style="margin-top:8px">${S.students.map(s=>`<div class="row" style="margin:4px 0"><label class="pick" style="min-width:110px"><input type="checkbox" class="ra_sel" value="${s.id}" ${f.sel.includes(s.id)?"checked":""}>${esc(s.name)}</label><input class="ra_note" data-sid="${s.id}" placeholder="Note for ${esc(s.name)} (optional), e.g. username and password" value="${esc(f.notes[s.id]||"")}" aria-label="Note for ${esc(s.name)}" style="flex:1;min-width:200px"></div>`).join("")}</div>`:"")+
  `<p><button class="p" id="ra_add">Add resource</button></p></div>`;
- return rscSub==="create"?form:rscMatrixHTML()+resViewHTML()+noteEditor()+resEditorHTML();
+ return rscSub==="create"?form+livePrevHTML("rnew"):rscMatrixHTML()+resViewHTML()+noteEditor()+resEditorHTML()+(resDraft?livePrevHTML("redit"):"");
 }
 function noteEditor(){
  if(!nedit)return"";const r=S.res.find(x=>x.id===nedit.rid),s=S.students.find(x=>x.id===nedit.sid);if(!r||!s)return"";
@@ -1014,6 +1014,38 @@ document.addEventListener("click",e=>{const t=e.target&&e.target.closest?e.targe
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&lbx){lbx=null;lbxRender()}});
 
 
+
+/* Live previews below the editors: exercises and resources */
+const lpStrip=h=>String(h).replace(/<p><button id="back">Back to list<\/button><\/p>/,"").replace(/ id="/g,' data-pvid="').replace(/ for="/g,' data-pvfor="').replace(/<details(?![^>]*\bopen\b)/g,'<details open');
+function lpExercise(){
+ const t={id:"__pv",title:(qb.title||"").trim()||"(No title yet)",desc:qb.desc||"",due:qb.due||iso(Date.now()),kind:qb.kind==="link"?"link":"quiz",url:qb.url||"",assigned:[],maxRetries:qb.retries,
+  quiz:qb.kind==="link"?undefined:(qb.qs||[]).map(q=>({...q,o:q.o?q.o.slice():q.o}))};
+ if(t.kind==="quiz"&&!t.quiz.length)return `<div class="sub">Add a question to see the preview.</div>`;
+ return (qb.shq||qb.sho?`<p class="sub">You chose to shuffle, so each student sees a different order. The preview shows your order.</p>`:"")+taskHTML(t,"__pvstudent");
+}
+function lpNewRes(){
+ const f=rf2,r={id:"__pvr",type:f.type,title:(f.title||"").trim()||"(No title yet)",description:(f.desc||"").trim(),to:"all",notes:{}};
+ if(f.type==="text"){r.words={pics:(f.pics||[]).slice(),blocks:gbClean(f.gb||[])}}
+ else if(f.type==="grammar"){r.words={blocks:gbClean(f.gb||[])};if(!r.words.blocks.length)return `<div class="sub">Add a block to see the preview.</div>`}
+ else if(f.type==="wordforms"){if(!(f.wf||"").trim())return `<div class="sub">Add words or choose a file to see the preview.</div>`;r.words={wf:wfParse(f.wf)}}
+ else if(f.type==="link"){r.url=(f.url||"").trim()||"#"}
+ else{if(f.vf){const txt=f.vf.text.replace(/^﻿/,""),first=txt.split(/\r?\n/)[0]||"",dl=[",",";","\t"].map(c=>[c,first.split(c).length]).sort((x,y)=>y[1]-x[1])[0][0],rows=parseCSV(txt,dl).map(x=>x.map(y=>y.trim()));if(rows.length<2)return `<div class="sub">The file needs a heading row and at least one word.</div>`;const cols=rows[0];r.words={cols,rows:rows.slice(1).filter(x=>x.some(Boolean)).map(x=>cols.map((_,i)=>x[i]||""))}}
+  else{const list=(f.words||"").split("\n").map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.split(/\s+[-–—]\s+|\s*[:\t]\s*/);return{w:m[0],m:m.slice(1).join(" - ")}});if(!list.length)return `<div class="sub">Type some words or choose a file to see the preview.</div>`;r.words=list}}
+ return resCard(r);
+}
+function lpEditRes(){
+ if(!resDraft)return"";const i=S.res.findIndex(x=>x.id===resDraft.id);if(i<0)return"";
+ const real=S.res[i],clone=JSON.parse(JSON.stringify(real));let err="";S.res[i]=clone;try{err=applyDraft()}finally{S.res[i]=real}
+ return err?`<div class="sub">${esc(err)}</div>`:resCard(clone);
+}
+function lpBody(k){try{return lpStrip(k==="ex"?lpExercise():k==="rnew"?lpNewRes():lpEditRes())}catch(e){return `<div class="sub">The preview will appear when this is complete. (${esc(e.message||e)})</div>`}}
+function livePrevHTML(k){return `<div class="panel livepv" id="lp_${k}" style="margin-top:16px;border:2px dashed var(--line)"><h2 style="margin-top:0">Preview: what students see</h2><p class="sub">This updates as you edit. You can’t click anything in it.</p><div class="lpb" inert>${lpBody(k)}</div></div>`}
+let lpT=null;
+function lpRefresh(){document.querySelectorAll(".livepv").forEach(el=>{const k=el.id.slice(3);
+ if(k==="ex"&&document.querySelector("#qt"))qbRead();
+ if(k==="rnew"&&document.querySelector("#ra_type")){const g=id=>document.getElementById(id);rf2.type=g("ra_type").value;rf2.title=g("ra_title").value;if(g("ra_desc"))rf2.desc=g("ra_desc").value;if(g("ra_url"))rf2.url=g("ra_url").value;if(g("ra_words"))rf2.words=g("ra_words").value;if(g("ra_wf"))rf2.wf=g("ra_wf").value}
+ const b=el.querySelector(".lpb");if(b)b.innerHTML=lpBody(k)})}
+["input","change","click"].forEach(ev=>document.addEventListener(ev,e=>{if(!document.querySelector(".livepv"))return;if(e.target&&e.target.closest&&e.target.closest(".livepv"))return;clearTimeout(lpT);lpT=setTimeout(lpRefresh,ev==="click"?150:350)},true));
 /* Importing a CSV into a grammar lesson that already has content */
 const gbHKey=b=>vKey(b&&b.x||"");
 function gbSections(list){const out=[];let cur={key:"\u0000start",blocks:[]};list.forEach(b=>{if(b.t==="h"){if(cur.blocks.length||cur.key!=="\u0000start")out.push(cur);cur={key:gbHKey(b),title:b.x,blocks:[b]}}else cur.blocks.push(b)});if(cur.blocks.length||cur.key!=="\u0000start")out.push(cur);return out}
@@ -1566,7 +1598,7 @@ function bindFmt(){
   bar.innerHTML='<button type="button" data-f="b" aria-label="Bold" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-f="i" aria-label="Italic" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-f="u" aria-label="Underline" title="Underline (Ctrl+U)"><u>U</u></button><button type="button" data-f="li" aria-label="Bullet list" title="Bullet list">•</button><button type="button" data-f="nl" aria-label="New line" title="New line">↵</button>';
   const prev=document.createElement("div");prev.className="fmtprev";prev.hidden=true;
   ta.parentNode.insertBefore(bar,ta);ta.parentNode.insertBefore(prev,ta.nextSibling);
-  const paint=()=>{const v=ta.value,on=/\[(b|i|u)\]|•|\n/.test(v);prev.hidden=!on;if(on)prev.innerHTML='<span class="sub">Preview</span><br>'+fmtText(v)};
+  const paint=()=>{const v=ta.value,on=v.trim()!==""&&!document.querySelector(".livepv");prev.hidden=!on;if(on)prev.innerHTML='<span class="sub">Preview</span><br>'+fmtText(v)};
   const run=k=>{const r=applyFmt(ta.value,ta.selectionStart,ta.selectionEnd,k);ta.value=r.v;ta.focus();ta.setSelectionRange(r.s,r.e);ta.dispatchEvent(new Event("input",{bubbles:true}))};
   bar.addEventListener("mousedown",e=>e.preventDefault());
   bar.addEventListener("click",e=>{const b=e.target.closest("button[data-f]");if(b)run(b.dataset.f)});
