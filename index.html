@@ -836,12 +836,12 @@ let mf={ex:{q:"",student:"",show:"all",days:90,limit:20,label:""},rsc:{q:"",stud
 const mxOpt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`).join("");
 const lblOf=(kind,id)=>((S.labels||{})[kind+"|"+id]||[]).slice().sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
 const allLabels=()=>[...new Set(Object.values(S.labels||{}).flat())].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
-const lblPass=(kind,id,want)=>!want?true:want==="\u0000none"?!lblOf(kind,id).length:lblOf(kind,id).includes(want);
+const lblPass=(kind,id,want)=>!want?true:want==="__nolabel__"?!lblOf(kind,id).length:lblOf(kind,id).includes(want);
 const lblChips=(kind,id)=>{const l=lblOf(kind,id);return l.length?`<div class="lbls">${l.map(x=>`<span class="lbl">${esc(x)}</span>`).join("")}</div>`:""};
 const lblBtn=(kind,id,title)=>S.labelsOk?`<button data-lbl="${kind}|${id}" aria-label="Labels for ${esc(title)}">Labels</button>`:"";
 function lblFilter(k){const kind=k==="ex"?"ex":"res",f=mf[k],L=allLabels();if(!S.labelsOk)return"";
- if(f.label&&f.label!=="\u0000none"&&!L.includes(f.label))f.label="";
- return `<div><label for="mx_l_${k}" style="margin-top:0">Label</label><select id="mx_l_${k}" data-mx="${k}|label" style="width:auto"><option value="">All labels</option>${L.map(x=>`<option value="${esc(x)}" ${f.label===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="\u0000none" ${f.label==="\u0000none"?"selected":""}>No label</option></select></div>${L.length?`<button data-lblman="1" style="align-self:flex-end">Manage labels</button>`:""}`}
+ if(f.label&&f.label!=="__nolabel__"&&!L.includes(f.label))f.label="";
+ return `<div><label for="mx_l_${k}" style="margin-top:0">Label</label><select id="mx_l_${k}" data-mx="${k}|label" style="width:auto"><option value="">All labels</option>${L.map(x=>`<option value="${esc(x)}" ${f.label===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__nolabel__" ${f.label==="__nolabel__"?"selected":""}>No label</option></select></div>${L.length?`<button data-lblman="1" style="align-self:flex-end">Manage labels</button>`:""}`}
 function mxBar(k,extra,what){
  const f=mf[k];
  return `<div class="row" style="margin:10px 0;align-items:flex-end">
