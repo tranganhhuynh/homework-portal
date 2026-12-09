@@ -1095,7 +1095,6 @@ function overviewHTML(){
   const ids=new Set(shown.map(i=>i.t.id)),tasks=S.tasks.filter(t=>ids.has(t.id)).sort(byTitle("ov",x=>x.title)),cols=ovF.student?S.students.filter(s=>s.id===ovF.student):S.students;
   body=`<div class="sub" style="margin-bottom:6px">${tasks.length} exercise${tasks.length===1?"":"s"} shown. The headings and the exercise names stay in view as you scroll.</div><div class="asgwrap"><table class="${asgFix(cols.length,140,110,240).cls}" ${asgFix(cols.length,140,110,240).st}>${asgFix(cols.length,140,110,240).cg}<thead><tr><th><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="ov_selall" aria-label="Select all shown" style="width:auto">Assignment</label></th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th></th></tr></thead><tbody>${tasks.map(t=>ovExRow(t,cols,pass,true)).join("")}</tbody></table></div>`;
  }else{
-  const pri=i=>i.c==="overdue"?0:i.c==="late"?1:i.retry?2:(i.c==="todo"||i.c==="draft")?3:4;
   body=S.students.filter(s=>!ovF.student||s.id===ovF.student).map(s=>{
    const mine=items.filter(i=>i.sid===s.id),list=shown.filter(i=>i.sid===s.id).sort(byTitle("ov",x=>x.t.title));
    if(!list.length&&ovF.status!=="all")return"";
@@ -1337,7 +1336,7 @@ async function loadNotify(){
 }
 function settingsHTMLMail(){
  const n=notify,on=n&&!n.error&&n.email&&n.has_key;
- const status=!notifyLoaded?"Checking…":n.error?"Email alerts are not set up in the database yet. Run update-10.sql first (see SETUP.md).":on?`Alerts are <b>on</b>. Emails go to <b>${esc(n.email)}</b>.`:"Alerts are <b>off</b>.";
+ const status=!notifyLoaded?"Checking…":!n||n.error?"Email alerts are not set up in the database yet. Run update-10.sql first (see SETUP.md).":on?`Alerts are <b>on</b>. Emails go to <b>${esc(n.email)}</b>.`:"Alerts are <b>off</b>.";
  return `<div class="panel"><h2>Email alerts</h2><p class="sub">Get an email when a student submits work, including retries, and a note when it is late.</p><div class="note" role="status">${status}</div>
  <label for="nf_email">Your email address</label><input id="nf_email" type="email" value="${esc(n&&n.email||"")}"><div class="sub">Use the same address you signed up to Resend with. The free Resend plan can only send to that address.</div>
  <label for="nf_key">Resend API key</label><input id="nf_key" type="password" autocomplete="off" placeholder="${n&&n.has_key?"Saved. Type a new key only to replace it":"re_…"}">
