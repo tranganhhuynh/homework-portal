@@ -164,6 +164,7 @@ table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:au
 }
 table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{vertical-align:top}table.lestbl td:nth-child(-n+2){white-space:normal!important}.lesact{flex-direction:column;align-items:stretch}.lesact button{width:100%}
 #pv table.lesrep td:nth-child(-n+2){white-space:nowrap}
+#pv h3.lesh{background:#fff4c2;border-left:5px solid #f2b705;border-radius:6px;padding:6px 12px;margin:16px 0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .lescard{border:1px solid var(--line);border-left:5px solid #3aa66a;border-radius:10px;padding:10px 14px;margin:10px 0}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
@@ -1273,7 +1274,7 @@ function pvLesSheet(){
  const L=LT[pv.lang]||LT.vi,cm=pv.cm;
  if(pv.kind==="les"){const l=S.lessons.find(x=>x.id===pv.id);if(!l)return null;const s=S.students.find(x=>x.id===l.student_id)||{name:""},d=lesDur(l.start_t,l.end_t);
   return {title:s.name+" "+l.day,file:(s.name+"-lesson-"+l.day),html:`<h1>${L.one}</h1><div class="pvmeta"><span>${L.stu}: ${esc(s.name)}</span><span>${L.date}: ${esc(lesDay(l.day,pv.lang))}</span>${lesTime(l)?`<span>${L.time}: ${esc(lesTime(l))}${d?" ("+lesHM(d)+")":""}</span>`:""}</div>
-   ${l.content?`<h3>${L.content}</h3><div class="pvdesc">${lesBr(l.content)}</div>`:""}${lesHwText(l)?`<h3>${L.hw}</h3><div class="pvdesc">${lesBr(lesHwText(l))}</div>`:""}${cm&&S.lcom[l.id]?`<h3>${L.cm}</h3><div class="pvdesc">${lesBr(S.lcom[l.id])}</div>`:""}`}}
+   ${l.content?`<h3 class="lesh">${L.content}</h3><div class="pvdesc">${lesBr(l.content)}</div>`:""}${lesHwText(l)?`<h3 class="lesh">${L.hw}</h3><div class="pvdesc">${lesBr(lesHwText(l))}</div>`:""}${cm&&S.lcom[l.id]?`<h3 class="lesh">${L.cm}</h3><div class="pvdesc">${lesBr(S.lcom[l.id])}</div>`:""}`}}
  const s=S.students.find(x=>x.id===pv.id);if(!s)return null;const ls=lesOf(s.id).filter(l=>l.day.slice(0,7)===pv.ym).reverse(),tot=ls.reduce((n,l)=>n+lesDur(l.start_t,l.end_t),0),[y,m]=pv.ym.split("-");
  return {title:s.name+" "+pv.ym,file:(s.name+"-"+pv.ym),html:`<h1>${L.month} ${pv.lang==="vi"?(+m)+"/"+y:lesMonthName(pv.ym)}</h1><div class="pvmeta"><span>${L.stu}: ${esc(s.name)}</span><span>${L.tot}: ${ls.length} ${L.lessons}${tot?" · "+lesHM(tot)+" "+L.hours:""}</span></div>
   ${ls.length?`<table class="lesrep"><colgroup><col style="width:13%"><col style="width:14%"><col style="width:${cm?"22%":"38%"}"><col style="width:${cm?"20%":"36%"}">${cm?`<col>`:""}</colgroup><thead><tr><th>${L.date}</th><th>${L.time}</th><th>${L.content}</th><th>${L.hw}</th>${cm?`<th>${L.cm}</th>`:""}</tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(pv.lang==="vi"?new Date(l.day+"T12:00:00").toLocaleDateString("vi-VN"):fmt(l.day))}</td><td>${esc(lesTime(l))}</td><td>${lesBr(l.content)}</td><td>${lesBr(lesHwText(l))}</td>${cm?`<td>${lesBr(S.lcom[l.id]||"")}</td>`:""}</tr>`).join("")}</tbody></table>`:`<p>${L.none}</p>`}`}}
