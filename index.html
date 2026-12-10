@@ -267,7 +267,7 @@ function teacherHTML(){
  }else if(tab==="les"){h+=lesHTML()}else if(tab==="rep"){h+=repHTML()}else if(tab==="ex"){h+=exTabHTML()}else if(tab==="rsc"){h+=rscTabHTML()}else if(tab==="prog"){h+=progressHTML()}else if(tab==="set"){h+=settingsHTML()}else h+=resTeacher();
  return h;
 }
-let rep={sid:"",from:iso(new Date().setDate(1)),to:iso(Date.now()),comment:"",show:false};
+let rep={sid:"",from:iso(new Date().setDate(1)),to:iso(Date.now()),comment:"",show:false,lang:repLangInit()};
 function score(t,b){return b.score??0}
 const retries=b=>Math.max(0,((b.history&&b.history.length)||b.attempts||1)-1);
 const roundRetries=b=>Math.max(0,(b.attempts||1)-1);
@@ -313,7 +313,7 @@ function repHTMLBase(){
  <label class="pick" style="margin-top:12px"><input type="checkbox" id="rmist" ${rep.mist!==false?"checked":""}><span>Include the mistakes students made (the “What to practise” part)</span></label>
  <label for="rlang">Report language</label><select id="rlang" style="max-width:220px"><option value="en" ${rep.lang!=="vi"?"selected":""}>English</option><option value="vi" ${rep.lang==="vi"?"selected":""}>Tiếng Việt</option></select>${L.map(s=>`<label for="rc_${s.id}">Comment for ${esc(s.name)}’s parents</label><textarea data-rc="${s.id}" id="rc_${s.id}" class="fmt" style="min-height:70px">${esc(rep.comments[s.id]||"")}</textarea>`).join("")}
  <p><button class="p" id="rg2">Preview report${all?"s":""}</button></p></div>`+
- (rep.show&&L.length?L.map(s=>`<div class="panel rep" style="margin-top:16px;break-after:page">${repBody(s.id)}</div>`).join("")+`<p class="noprint row"><button class="p" id="rp2">Print / save as PDF</button><button id="rd2">Download report file</button></p><p class="sub noprint">Choose “Save as PDF” as the printer. If printing is blocked here, download the file, open it in your browser and print from there. Each student starts on a new page.</p>`:"");
+ (rep.show&&L.length?`<div id="repall">`+L.map(s=>`<div class="panel rep" style="margin-top:16px;break-after:page">${repBody(s.id)}</div>`).join("")+`</div><p class="noprint row"><button class="p" id="rp2">Print or save as PDF</button><button id="rp_img">Download image</button>${canShareImg()?`<button id="rp_share">Share image</button>`:""}<button id="rd2">Download report file</button></p><p class="sub noprint">${PDF_HELP} ${IMG_HELP} If printing is blocked here, use “Download report file”, open it in your browser and print from there. Each student starts on a new page.</p>`:"");
 }
 let qb={title:"",desc:"",due:iso(Date.now()+7*day),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]};
 const resetQb=()=>{qb={title:"",desc:"",due:iso(Date.now()+7*day),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]}};
@@ -368,13 +368,16 @@ fill,A ticket for there and back is a ___ ticket.,return</pre><br><b>HTML</b>: t
 function parseCSV(s,d){const rows=[];let r=[],c="",q=false;for(let i=0;i<s.length;i++){const ch=s[i];if(q){if(ch==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===(d||",")){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&s[i+1]==="\n")i++;r.push(c);rows.push(r);r=[];c=""}else c+=ch}if(c||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(y=>y.trim()))}
 function bind2(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
- const rd=()=>{if($("#rs2")){rep.sid=$("#rs2").value;rep.from=$("#rf2").value;rep.to=$("#rt2").value;rep.lang=$("#rlang")?$("#rlang").value:"en";if($("#rmist"))rep.mist=$("#rmist").checked;rep.comments=rep.comments||{};$$("[data-rc]").forEach(e=>rep.comments[e.dataset.rc]=e.value)}};
+ const rd=()=>{if($("#rs2")){rep.sid=$("#rs2").value;rep.from=$("#rf2").value;rep.to=$("#rt2").value;if($("#rlang"))setRepLang($("#rlang").value);if($("#rmist"))rep.mist=$("#rmist").checked;rep.comments=rep.comments||{};$$("[data-rc]").forEach(e=>rep.comments[e.dataset.rc]=e.value)}};
  if($("#rg2")){
   $("#rg2").onclick=()=>{rd();if(!rep.sid){alert("Choose a student or All students first.");return}if(rep.from>rep.to){alert("The start date must be before the end date.");return}rep.show=true;render()};
   $("#rs2").onchange=()=>{rd();rep.show=false;render()};
   if($("#rlang"))$("#rlang").onchange=()=>{rd();render()};
   if($("#rmist"))$("#rmist").onchange=()=>{rd();render()};
  }
+ const rpName=()=>{const st=S.students.find(x=>x.id===rep.sid);return "report-"+(st?st.name:"all-students")+"-"+iso(Date.now())};
+ if($("#rp_img"))$("#rp_img").onclick=()=>{rd();saveImg(document.getElementById("repall"),rpName(),false)};
+ if($("#rp_share"))$("#rp_share").onclick=()=>{rd();saveImg(document.getElementById("repall"),rpName(),true)};
  if($("#rp2"))$("#rp2").onclick=()=>{rd();try{window.print()}catch(e){alert("Printing is blocked here. Use Download report file instead.")}};
  if($("#rd2"))$("#rd2").onclick=async()=>{rd();try{const d={save:async({filename,data})=>dlBlob(filename,new Blob([data],{type:"text/html"}))};
   const L=rep.sid==="all"?S.students:S.students.filter(s=>s.id===rep.sid);
@@ -992,8 +995,10 @@ function pvRender(){
  if(!el){el=document.createElement("div");el.id="pv";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Print preview");document.body.appendChild(el)}
  document.body.classList.add("pvon");
  const tbl=!isEx&&(x.type==="vocab"||x.type==="wordforms"),V=tbl?practiceTable(x):null;
- el.innerHTML=`<div class="pvbar noprint"><button class="p" id="pv_go">Print or save as PDF</button>${isEx&&x.quiz?`<label><input type="checkbox" id="pv_ans" ${pv.ans?"checked":""} style="width:auto"> Show the answers (teacher copy)</label>`:""}${tbl?`<label for="pv_col">Cover a column (for a test)</label><select id="pv_col"><option value="-1">Show all columns</option>${V.cols.map((c,k)=>`<option value="${k}" ${pv.col===k?"selected":""}>Cover: ${esc(c)}</option>`).join("")}</select>`:""}<button id="pv_x">Close</button><span class="sub">To make a PDF, choose “Save as PDF” as the printer in the print window.</span></div><div class="sheet">${isEx?pvExercise(x,pv.ans):pvResource(x,pv.col)}</div>`;
+ el.innerHTML=`<div class="pvbar noprint"><button class="p" id="pv_go">Print or save as PDF</button><button id="pv_img">Download image</button>${canShareImg()?`<button id="pv_share">Share image</button>`:""}${isEx&&x.quiz?`<label><input type="checkbox" id="pv_ans" ${pv.ans?"checked":""} style="width:auto"> Show the answers (teacher copy)</label>`:""}${tbl?`<label for="pv_col">Cover a column (for a test)</label><select id="pv_col"><option value="-1">Show all columns</option>${V.cols.map((c,k)=>`<option value="${k}" ${pv.col===k?"selected":""}>Cover: ${esc(c)}</option>`).join("")}</select>`:""}<button id="pv_x">Close</button><span class="sub">${PDF_HELP} ${IMG_HELP}</span></div><div class="sheet" id="pvsheet" style="background:#fff;padding:16px">${isEx?pvExercise(x,pv.ans):pvResource(x,pv.col)}</div>`;
  document.getElementById("pv_x").onclick=()=>{pv=null;pvRender()};
+ document.getElementById("pv_img").onclick=()=>saveImg(document.getElementById("pvsheet"),x.title||"print",false);
+ if(document.getElementById("pv_share"))document.getElementById("pv_share").onclick=()=>saveImg(document.getElementById("pvsheet"),x.title||"print",true);
  document.getElementById("pv_go").onclick=()=>{const old=document.title;document.title=String(x.title||"Print").replace(/[\\/:*?"<>|]+/g," ");window.addEventListener("afterprint",()=>{document.title=old},{once:true});try{window.print()}catch(e){document.title=old;alert("Printing is blocked here. Open the site in a normal browser window and try again.")}};
  const a=document.getElementById("pv_ans");if(a)a.onchange=()=>{pv.ans=a.checked;pvRender()};
  const c=document.getElementById("pv_col");if(c)c.onchange=()=>{pv.col=+c.value;pvRender()};
@@ -1265,6 +1270,21 @@ async function lesTidy(sids){
  if(!les.sid&&list.length>1)alert(les.msg);render();
 }
 
+
+/* Shared by every parent report: one language choice (remembered), and saving a report as a picture */
+function repLangInit(){try{const v=localStorage.getItem("repLang");return v==="en"?"en":"vi"}catch(e){return"vi"}}
+function setRepLang(v){if(v!=="en"&&v!=="vi")return;rx.lang=v;rep.lang=v;try{localStorage.setItem("repLang",v)}catch(e){}}
+const PDF_HELP="To make a PDF, choose “Save as PDF” as the printer in the print window.",IMG_HELP="“Download image” makes one picture of the whole page, ready to send in a message.";
+const canShareImg=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([""],"a.png",{type:"image/png"})]}))}catch(e){return false}};
+async function saveImg(el,name,share){
+ if(!el)return;
+ try{await loadH2C();const sc=Math.max(1,Math.min(2,Math.sqrt(12e6/(el.offsetWidth*el.offsetHeight))));
+  const c=await window.html2canvas(el,{scale:sc,backgroundColor:"#ffffff",useCORS:true,logging:false});
+  const blob=await new Promise(k=>c.toBlob(k,"image/png"));if(!blob)throw new Error("The image could not be created.");
+  const file=String(name).replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-+|-+$/g,"")+".png";
+  if(share){await navigator.share({files:[new File([blob],file,{type:"image/png"})],title:file});return}
+  dlBlob(file,blob)}catch(e){if(e&&e.name==="AbortError")return;alert("Could not make the image: "+(e.message||e))}
+}
 /* Lesson reports for parents: one lesson, or a whole month */
 const LT={vi:{one:"Báo cáo buổi học",month:"Báo cáo tháng",stu:"Học sinh",date:"Ngày học",time:"Giờ học",hrs:"Số giờ",content:"Nội dung",hw:"Bài tập",cm:"Nhận xét",tot:"Tổng",lessons:"buổi",hours:"giờ",none:"Không có buổi học nào."},
  en:{one:"Lesson report",month:"Monthly report",stu:"Student",date:"Date",time:"Time",hrs:"Hours",content:"Lesson",hw:"Homework",cm:"Comment",tot:"Total",lessons:"lessons",hours:"hours",none:"No lessons."}};
@@ -1282,14 +1302,14 @@ function pvLesRender(el){
  const r=pvLesSheet();if(!r){pv=null;return pvRender()}
  if(!el){el=document.createElement("div");el.id="pv";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Print preview");document.body.appendChild(el)}
  document.body.classList.add("pvon");
- let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([""],"a.png",{type:"image/png"})]}))}catch(e){}
- el.innerHTML=`<div class="pvbar noprint"><button class="p" id="pv_go">Print or save as PDF</button><button id="pv_img">Download image</button>${canShare?`<button id="pv_share">Share image</button>`:""}<label for="pv_lang">Language</label><select id="pv_lang"><option value="vi" ${pv.lang==="vi"?"selected":""}>Tiếng Việt</option><option value="en" ${pv.lang==="en"?"selected":""}>English</option></select><label><input type="checkbox" id="pv_cm" ${pv.cm?"checked":""} style="width:auto"> Include the comment</label><button id="pv_x">Close</button><span class="sub">To make a PDF, choose “Save as PDF” as the printer in the print window.</span></div><div class="sheet" id="pvsheet" style="background:#fff;padding:16px">${r.html}</div>`;
+ const canShare=canShareImg();
+ el.innerHTML=`<div class="pvbar noprint"><button class="p" id="pv_go">Print or save as PDF</button><button id="pv_img">Download image</button>${canShare?`<button id="pv_share">Share image</button>`:""}<label for="pv_lang">Language</label><select id="pv_lang"><option value="vi" ${pv.lang==="vi"?"selected":""}>Tiếng Việt</option><option value="en" ${pv.lang==="en"?"selected":""}>English</option></select><label><input type="checkbox" id="pv_cm" ${pv.cm?"checked":""} style="width:auto"> Include the comment</label><button id="pv_x">Close</button><span class="sub">${PDF_HELP} ${IMG_HELP}</span></div><div class="sheet" id="pvsheet" style="background:#fff;padding:16px">${r.html}</div>`;
  const g=id=>document.getElementById(id);
  g("pv_x").onclick=()=>{pv=null;pvRender()};
- g("pv_lang").onchange=()=>{pv.lang=g("pv_lang").value;pvRender()};
+ g("pv_lang").onchange=()=>{pv.lang=g("pv_lang").value;setRepLang(pv.lang);pvRender()};
  g("pv_cm").onchange=()=>{pv.cm=g("pv_cm").checked;pvRender()};
  g("pv_go").onclick=()=>{const old=document.title;document.title=r.file.replace(/[\\/:*?"<>|]+/g," ");window.addEventListener("afterprint",()=>{document.title=old},{once:true});try{window.print()}catch(e){document.title=old;alert("Printing is blocked here. Open the site in a normal browser window and try again.")}};
- const img=async share=>{try{await loadH2C();const sh=g("pvsheet"),sc=Math.max(1,Math.min(2,Math.sqrt(12e6/(sh.offsetWidth*sh.offsetHeight))));const c=await window.html2canvas(sh,{scale:sc,backgroundColor:"#ffffff",useCORS:true,logging:false});const blob=await new Promise(k=>c.toBlob(k,"image/png"));if(!blob)throw new Error("The image could not be created.");const name=r.file.replace(/[^\p{L}\p{N}-]+/gu,"-")+".png";if(share){await navigator.share({files:[new File([blob],name,{type:"image/png"})],title:name});return}dlBlob(name,blob)}catch(e){if(e&&e.name==="AbortError")return;alert("Could not make the image: "+(e.message||e))}};
+ const img=share=>saveImg(g("pvsheet"),r.file,share);
  g("pv_img").onclick=()=>img(false);if(g("pv_share"))g("pv_share").onclick=()=>img(true);
  g("pv_go").focus();
 }
@@ -1312,8 +1332,8 @@ function bindLes(){
   try{await q(sb.from("lesson_sheets").upsert({student_id:les.sid,sheet_url:url,tab_prefix:prefix}));S.lsheet[les.sid]={url,prefix};les.read[les.sid]=false;toast("Sheet settings saved");render();if(url&&lesConn())lesRead(les.sid,false)}catch(e){alert("Could not save: "+(e.message||e))}};
  if(g("les_read"))g("les_read").onclick=()=>lesRead(les.sid,true);
  if(g("les_m"))g("les_m").onchange=()=>{les.month=g("les_m").value;lesKeep();render()};
- document.querySelectorAll("[data-lpr]").forEach(b=>b.onclick=()=>{pv={kind:"les",id:b.dataset.lpr,lang:pv&&pv.lang||"vi",cm:true};pvRender()});
- document.querySelectorAll("[data-lprm]").forEach(b=>b.onclick=()=>{pv={kind:"lesm",id:les.sid,ym:b.dataset.lprm,lang:"vi",cm:true};pvRender()});
+ document.querySelectorAll("[data-lpr]").forEach(b=>b.onclick=()=>{pv={kind:"les",id:b.dataset.lpr,lang:rx.lang,cm:true};pvRender()});
+ document.querySelectorAll("[data-lprm]").forEach(b=>b.onclick=()=>{pv={kind:"lesm",id:les.sid,ym:b.dataset.lprm,lang:rx.lang,cm:true};pvRender()});
  if(g("les_tidy"))g("les_tidy").onclick=()=>lesTidy([les.sid]);
  if(g("les_tidyall"))g("les_tidyall").onclick=()=>lesTidy(S.students.map(x=>x.id));
  if(g("les_add"))g("les_add").onclick=()=>{const last=lesOf(les.sid)[0];les.form={id:null,day:iso(Date.now()),start_t:last?last.start_t:"",end_t:last?last.end_t:"",content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
@@ -1874,7 +1894,7 @@ function textBlocksHTML(k){return `<h3 style="margin-top:18px">More content (opt
 const picsHTML=r=>((r.words&&r.words.pics)||[]).map(p=>`<img class="qpic" src="${p}" alt="Picture in ${esc(r.title)}" style="margin-top:8px">`).join("");
 Object.assign(RT.en,{stuans:"Student’s answer",att1:"Attempt",dt1:"Date:",exTitle:"Exercise results",first:"First try",final:"Final score",attempts:"Attempts",ok:"Correct",handed:"Handed in",latest:"Latest answer",writing:"Writing",nomist:"No mistakes in this exercise. Well done!",notchecked:"This exercise is not marked automatically."});
 Object.assign(RT.vi,{stuans:"Bài làm của học sinh",att1:"Lần",dt1:"Ngày:",exTitle:"Kết quả bài tập",first:"Lần làm đầu",final:"Điểm cuối",attempts:"Số lần làm",ok:"Đúng",handed:"Đã nộp lúc",latest:"Câu trả lời mới nhất",writing:"Bài viết",nomist:"Bài này con không có lỗi sai. Làm tốt lắm!",notchecked:"Bài này không được chấm tự động."});
-let repMode="sum",rx={sid:"",ids:[],mode:"mistakes",lang:"en",comment:"",show:false,sort:"due-new"};
+let repMode="sum",rx={sid:"",ids:[],mode:"mistakes",lang:repLangInit(),comment:"",show:false,sort:"due-new"};
 function dlBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function loadH2C(){return window.html2canvas?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";s.onload=res;s.onerror=()=>rej(new Error("Could not load the image tool. Check your internet connection."));document.head.appendChild(s)})}
 function exBlock(t,sid,T,lang,mode){
@@ -1918,7 +1938,7 @@ function exportHTML(){
   (stu&&rx.ids.length>1?`<div class="note" style="margin-top:12px"><b>Order in the report</b><div class="sub">Use ▲ ▼ to arrange the exercises. The report follows this order.</div><ol style="margin:8px 0 0;padding-left:22px">${rx.ids.map((id,k)=>{const t=S.tasks.find(x=>x.id===id);return t?`<li style="margin:4px 0">${esc(t.title)} <button data-rxmv="${k}|-1" ${k===0?"disabled":""} aria-label="Move ${esc(t.title)} up" title="Move up" style="padding:2px 9px;min-height:28px">▲</button><button data-rxmv="${k}|1" ${k===rx.ids.length-1?"disabled":""} aria-label="Move ${esc(t.title)} down" title="Move down" style="padding:2px 9px;min-height:28px">▼</button></li>`:""}).join("")}</ol></div>`:"")+
   `<label for="rx_m">Show</label><select id="rx_m"><option value="mistakes" ${rx.mode!=="all"?"selected":""}>Mistakes only</option><option value="all" ${rx.mode==="all"?"selected":""}>All questions</option></select>
   <label for="rx_c">Your comment (optional)</label><textarea id="rx_c" class="fmt" style="min-height:70px">${esc(rx.comment)}</textarea><p><button class="p" id="rx_go">Preview</button></p></div>`;
- const out=(rx.show&&stu&&rx.ids.length)?`<div class="panel rep" id="exrep" style="margin-top:16px">${exReport(stu)}</div><p class="noprint row"><button class="p" id="rx_pdf">Print / save as PDF</button><button id="rx_img">Download image</button><button id="rx_share" hidden>Share image</button></p><p class="sub noprint">For a PDF, choose “Save as PDF” as the printer. The image is one picture of the whole report, ready to send in a message.</p>`:"";
+ const out=(rx.show&&stu&&rx.ids.length)?`<div class="panel rep" id="exrep" style="margin-top:16px">${exReport(stu)}</div><p class="noprint row"><button class="p" id="rx_pdf">Print or save as PDF</button><button id="rx_img">Download image</button><button id="rx_share" hidden>Share image</button></p><p class="sub noprint">${PDF_HELP} ${IMG_HELP}</p>`:"";
  return form+out;
 }
 function repHTML(){
@@ -1940,7 +1960,7 @@ async function exportImage(share){
 function bind15(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
  $$("[data-rmode]").forEach(b=>b.onclick=()=>{repMode=b.dataset.rmode;render()});
- const read=()=>{if(!$("#rx_s"))return;rx.sid=$("#rx_s").value;rx.lang=$("#rx_l").value;rx.mode=$("#rx_m").value;rx.comment=$("#rx_c").value;rxSet([...$$(".rx_ex")].filter(c=>c.checked).map(c=>c.value))};
+ const read=()=>{if(!$("#rx_s"))return;rx.sid=$("#rx_s").value;setRepLang($("#rx_l").value);rx.mode=$("#rx_m").value;rx.comment=$("#rx_c").value;rxSet([...$$(".rx_ex")].filter(c=>c.checked).map(c=>c.value))};
  if($("#rx_s")){
   $("#rx_s").onchange=()=>{read();rx.ids=[];rx.manual=false;rx.show=false;render()};
   $("#rx_l").onchange=()=>{read();render()};$("#rx_m").onchange=()=>{read();render()};
