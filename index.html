@@ -161,6 +161,7 @@ table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:au
  #rx_tbl input[type=checkbox]{width:26px!important;height:26px!important}
  summary{padding-top:9px;padding-bottom:9px}
 }
+table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{vertical-align:top}table.lestbl td:nth-child(-n+2){white-space:normal!important}.lesact{flex-direction:column;align-items:stretch}.lesact button{width:100%}
 .lescard{border:1px solid var(--line);border-left:5px solid #3aa66a;border-radius:10px;padding:10px 14px;margin:10px 0}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
@@ -1182,7 +1183,7 @@ function lesHTML(){
   if(!list.length)h+=`<div class="empty">No lessons yet.${conn&&sh.url?" Press “Read again from the sheet” to bring in past lessons.":""}</div>`;
   else{const months=[...new Set(list.map(l=>l.day.slice(0,7)))];
    h+=months.map(ym=>{const ls=list.filter(l=>l.day.slice(0,7)===ym),tot=ls.reduce((n,l)=>n+lesDur(l.start_t,l.end_t),0);
-    return `<h3 style="margin:18px 0 6px">${lesMonthName(ym)} <span class="sub" style="font-weight:400">· ${ls.length} lesson${ls.length===1?"":"s"}${tot?" · "+lesHM(tot)+" hours":""}</span></h3><div class="scroll"><table><thead><tr><th>Date</th><th>Time</th><th>Lesson</th><th>Homework</th><th>Comment (parents only)</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${ls.map(l=>`<tr><td style="white-space:nowrap">${fmt(l.day)}</td><td style="white-space:nowrap">${esc(lesTime(l))}</td><td>${esc(l.content).replace(/\n/g,"<br>")}</td><td>${esc(lesHwText(l)).replace(/\n/g,"<br>")}</td><td>${esc((S.lcom||{})[l.id]||"").replace(/\n/g,"<br>")}</td><td><div class="rowact"><button data-led="${l.id}">Edit</button><button data-ldel="${l.id}">Delete</button></div></td></tr>`).join("")}</tbody></table></div>`}).join("")}
+    return `<h3 style="margin:18px 0 6px">${lesMonthName(ym)} <span class="sub" style="font-weight:400">· ${ls.length} lesson${ls.length===1?"":"s"}${tot?" · "+lesHM(tot)+" hours":""}</span></h3><div class="scroll"><table class="lestbl"><colgroup><col style="width:96px"><col style="width:110px"><col style="width:15%"><col style="width:19%"><col><col style="width:84px"></colgroup><thead><tr><th>Date</th><th>Time</th><th>Lesson</th><th>Homework</th><th>Comment (parents only)</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${ls.map(l=>`<tr><td>${fmt(l.day)}</td><td>${esc(lesTime(l))}</td><td>${esc(l.content).replace(/\n/g,"<br>")}</td><td>${esc(lesHwText(l)).replace(/\n/g,"<br>")}</td><td>${esc((S.lcom||{})[l.id]||"").replace(/\n/g,"<br>")}</td><td><div class="rowact lesact"><button data-led="${l.id}">Edit</button><button data-ldel="${l.id}">Delete</button></div></td></tr>`).join("")}</tbody></table></div>`}).join("")}
  }
  return h+`</div>`;
 }
