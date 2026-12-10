@@ -160,8 +160,10 @@ table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:au
  th button.lnk,#pv button.lnk{padding:9px 2px!important;min-height:38px!important}
  #rx_tbl input[type=checkbox]{width:26px!important;height:26px!important}
  summary{padding-top:9px;padding-bottom:9px}
+ summary a{display:inline-block;padding:10px 4px}
 }
 table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{vertical-align:top}table.lestbl td:nth-child(-n+2){white-space:normal!important}.lesact{flex-direction:column;align-items:stretch}.lesact button{width:100%}
+#pv table.lesrep td:nth-child(-n+2){white-space:nowrap}
 .lescard{border:1px solid var(--line);border-left:5px solid #3aa66a;border-radius:10px;padding:10px 14px;margin:10px 0}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
@@ -983,6 +985,7 @@ function pvResource(r,col){
 function pvRender(){
  let el=document.getElementById("pv");
  if(!pv){if(el)el.remove();document.body.classList.remove("pvon");return}
+ if(pv.kind==="les"||pv.kind==="lesm")return pvLesRender(el);
  const isEx=pv.kind==="ex",x=isEx?S.tasks.find(a=>a.id===pv.id):S.res.find(a=>a.id===pv.id);
  if(!x){pv=null;return pvRender()}
  if(!el){el=document.createElement("div");el.id="pv";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Print preview");document.body.appendChild(el)}
@@ -1181,9 +1184,11 @@ function lesHTML(){
   h+=`<p class="row" style="margin-top:12px"><button class="p" id="les_add" ${les.busy?"disabled":""}>Add a lesson</button><button id="les_read" ${les.busy||!conn||!sh.url?"disabled":""}>Read again from the sheet</button><button id="les_tidy" ${les.busy||!conn||!sh.url?"disabled":""}>Tidy up past months</button></p>`;
   if(les.form)h+=lesFormHTML(s);
   if(!list.length)h+=`<div class="empty">No lessons yet.${conn&&sh.url?" Press “Read again from the sheet” to bring in past lessons.":""}</div>`;
-  else{const months=[...new Set(list.map(l=>l.day.slice(0,7)))];
+  else{const allM=[...new Set(list.map(l=>l.day.slice(0,7)))];if(les.month&&!allM.includes(les.month))les.month="";
+   h+=`<div class="row" style="align-items:flex-end;margin-top:6px"><div><label for="les_m" style="margin-top:0">Month</label><select id="les_m" style="width:auto"><option value="">All months</option>${allM.map(ym=>`<option value="${ym}" ${les.month===ym?"selected":""}>${lesMonthName(ym)}</option>`).join("")}</select></div></div>`;
+   const months=les.month?[les.month]:allM;
    h+=months.map(ym=>{const ls=list.filter(l=>l.day.slice(0,7)===ym),tot=ls.reduce((n,l)=>n+lesDur(l.start_t,l.end_t),0);
-    return `<h3 style="margin:18px 0 6px">${lesMonthName(ym)} <span class="sub" style="font-weight:400">· ${ls.length} lesson${ls.length===1?"":"s"}${tot?" · "+lesHM(tot)+" hours":""}</span></h3><div class="scroll"><table class="lestbl"><colgroup><col style="width:96px"><col style="width:110px"><col style="width:15%"><col style="width:19%"><col><col style="width:84px"></colgroup><thead><tr><th>Date</th><th>Time</th><th>Lesson</th><th>Homework</th><th>Comment (parents only)</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${ls.map(l=>`<tr><td>${fmt(l.day)}</td><td>${esc(lesTime(l))}</td><td>${esc(l.content).replace(/\n/g,"<br>")}</td><td>${esc(lesHwText(l)).replace(/\n/g,"<br>")}</td><td>${esc((S.lcom||{})[l.id]||"").replace(/\n/g,"<br>")}</td><td><div class="rowact lesact"><button data-led="${l.id}">Edit</button><button data-ldel="${l.id}">Delete</button></div></td></tr>`).join("")}</tbody></table></div>`}).join("")}
+    return `<div class="row" style="justify-content:space-between;align-items:center;margin:18px 0 6px"><h3 style="margin:0">${lesMonthName(ym)} <span class="sub" style="font-weight:400">· ${ls.length} lesson${ls.length===1?"":"s"}${tot?" · "+lesHM(tot)+" hours":""}</span></h3><button data-lprm="${ym}">Print month report</button></div><div class="scroll"><table class="lestbl"><colgroup><col style="width:96px"><col style="width:110px"><col style="width:15%"><col style="width:19%"><col><col style="width:84px"></colgroup><thead><tr><th>Date</th><th>Time</th><th>Lesson</th><th>Homework</th><th>Comment (parents only)</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${ls.map(l=>`<tr><td>${fmt(l.day)}</td><td>${esc(lesTime(l))}</td><td>${esc(l.content).replace(/\n/g,"<br>")}</td><td>${esc(lesHwText(l)).replace(/\n/g,"<br>")}</td><td>${esc((S.lcom||{})[l.id]||"").replace(/\n/g,"<br>")}</td><td><div class="rowact lesact"><button data-led="${l.id}">Edit</button><button data-lpr="${l.id}">Print</button><button data-ldel="${l.id}">Delete</button></div></td></tr>`).join("")}</tbody></table></div>`}).join("")}
  }
  return h+`</div>`;
 }
@@ -1258,9 +1263,38 @@ async function lesTidy(sids){
  les.msg="Tidy up finished. "+out.join(" · ");les.busy=false;
  if(!les.sid&&list.length>1)alert(les.msg);render();
 }
+
+/* Lesson reports for parents: one lesson, or a whole month */
+const LT={vi:{one:"Báo cáo buổi học",month:"Báo cáo tháng",stu:"Học sinh",date:"Ngày học",time:"Giờ học",hrs:"Số giờ",content:"Nội dung",hw:"Bài tập",cm:"Nhận xét",tot:"Tổng",lessons:"buổi",hours:"giờ",none:"Không có buổi học nào."},
+ en:{one:"Lesson report",month:"Monthly report",stu:"Student",date:"Date",time:"Time",hrs:"Hours",content:"Lesson",hw:"Homework",cm:"Comment",tot:"Total",lessons:"lessons",hours:"hours",none:"No lessons."}};
+const lesDay=(d,lang)=>{const x=new Date(d+"T12:00:00");return lang==="vi"?x.toLocaleDateString("vi-VN",{weekday:"long",day:"numeric",month:"numeric",year:"numeric"}):fmtY(x)};
+const lesBr=t=>esc(t||"").replace(/\n/g,"<br>");
+function pvLesSheet(){
+ const L=LT[pv.lang]||LT.vi,cm=pv.cm;
+ if(pv.kind==="les"){const l=S.lessons.find(x=>x.id===pv.id);if(!l)return null;const s=S.students.find(x=>x.id===l.student_id)||{name:""},d=lesDur(l.start_t,l.end_t);
+  return {title:s.name+" "+l.day,file:(s.name+"-lesson-"+l.day),html:`<h1>${L.one}</h1><div class="pvmeta"><span>${L.stu}: ${esc(s.name)}</span><span>${L.date}: ${esc(lesDay(l.day,pv.lang))}</span>${lesTime(l)?`<span>${L.time}: ${esc(lesTime(l))}${d?" ("+lesHM(d)+")":""}</span>`:""}</div>
+   ${l.content?`<h3>${L.content}</h3><div class="pvdesc">${lesBr(l.content)}</div>`:""}${lesHwText(l)?`<h3>${L.hw}</h3><div class="pvdesc">${lesBr(lesHwText(l))}</div>`:""}${cm&&S.lcom[l.id]?`<h3>${L.cm}</h3><div class="pvdesc">${lesBr(S.lcom[l.id])}</div>`:""}`}}
+ const s=S.students.find(x=>x.id===pv.id);if(!s)return null;const ls=lesOf(s.id).filter(l=>l.day.slice(0,7)===pv.ym).reverse(),tot=ls.reduce((n,l)=>n+lesDur(l.start_t,l.end_t),0),[y,m]=pv.ym.split("-");
+ return {title:s.name+" "+pv.ym,file:(s.name+"-"+pv.ym),html:`<h1>${L.month} ${pv.lang==="vi"?(+m)+"/"+y:lesMonthName(pv.ym)}</h1><div class="pvmeta"><span>${L.stu}: ${esc(s.name)}</span><span>${L.tot}: ${ls.length} ${L.lessons}${tot?" · "+lesHM(tot)+" "+L.hours:""}</span></div>
+  ${ls.length?`<table class="lesrep"><colgroup><col style="width:13%"><col style="width:14%"><col style="width:${cm?"22%":"38%"}"><col style="width:${cm?"20%":"36%"}">${cm?`<col>`:""}</colgroup><thead><tr><th>${L.date}</th><th>${L.time}</th><th>${L.content}</th><th>${L.hw}</th>${cm?`<th>${L.cm}</th>`:""}</tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(pv.lang==="vi"?new Date(l.day+"T12:00:00").toLocaleDateString("vi-VN"):fmt(l.day))}</td><td>${esc(lesTime(l))}</td><td>${lesBr(l.content)}</td><td>${lesBr(lesHwText(l))}</td>${cm?`<td>${lesBr(S.lcom[l.id]||"")}</td>`:""}</tr>`).join("")}</tbody></table>`:`<p>${L.none}</p>`}`}}
+function pvLesRender(el){
+ const r=pvLesSheet();if(!r){pv=null;return pvRender()}
+ if(!el){el=document.createElement("div");el.id="pv";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Print preview");document.body.appendChild(el)}
+ document.body.classList.add("pvon");
+ let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[new File([""],"a.png",{type:"image/png"})]}))}catch(e){}
+ el.innerHTML=`<div class="pvbar noprint"><button class="p" id="pv_go">Print or save as PDF</button><button id="pv_img">Download image</button>${canShare?`<button id="pv_share">Share image</button>`:""}<label for="pv_lang">Language</label><select id="pv_lang"><option value="vi" ${pv.lang==="vi"?"selected":""}>Tiếng Việt</option><option value="en" ${pv.lang==="en"?"selected":""}>English</option></select><label><input type="checkbox" id="pv_cm" ${pv.cm?"checked":""} style="width:auto"> Include the comment</label><button id="pv_x">Close</button><span class="sub">To make a PDF, choose “Save as PDF” as the printer in the print window.</span></div><div class="sheet" id="pvsheet" style="background:#fff;padding:16px">${r.html}</div>`;
+ const g=id=>document.getElementById(id);
+ g("pv_x").onclick=()=>{pv=null;pvRender()};
+ g("pv_lang").onchange=()=>{pv.lang=g("pv_lang").value;pvRender()};
+ g("pv_cm").onchange=()=>{pv.cm=g("pv_cm").checked;pvRender()};
+ g("pv_go").onclick=()=>{const old=document.title;document.title=r.file.replace(/[\\/:*?"<>|]+/g," ");window.addEventListener("afterprint",()=>{document.title=old},{once:true});try{window.print()}catch(e){document.title=old;alert("Printing is blocked here. Open the site in a normal browser window and try again.")}};
+ const img=async share=>{try{await loadH2C();const sh=g("pvsheet"),sc=Math.max(1,Math.min(2,Math.sqrt(12e6/(sh.offsetWidth*sh.offsetHeight))));const c=await window.html2canvas(sh,{scale:sc,backgroundColor:"#ffffff",useCORS:true,logging:false});const blob=await new Promise(k=>c.toBlob(k,"image/png"));if(!blob)throw new Error("The image could not be created.");const name=r.file.replace(/[^\p{L}\p{N}-]+/gu,"-")+".png";if(share){await navigator.share({files:[new File([blob],name,{type:"image/png"})],title:name});return}dlBlob(name,blob)}catch(e){if(e&&e.name==="AbortError")return;alert("Could not make the image: "+(e.message||e))}};
+ g("pv_img").onclick=()=>img(false);if(g("pv_share"))g("pv_share").onclick=()=>img(true);
+ g("pv_go").focus();
+}
 function bindLes(){
  if(!user||user.role!=="teacher"||tab!=="les")return;const g=id=>document.getElementById(id);
- if(g("les_s"))g("les_s").onchange=()=>{les.sid=g("les_s").value;les.form=null;les.msg="";render();if(les.sid&&!les.read[les.sid])lesRead(les.sid,false)};
+ if(g("les_s"))g("les_s").onchange=()=>{les.sid=g("les_s").value;les.form=null;les.msg="";les.month="";render();if(les.sid&&!les.read[les.sid])lesRead(les.sid,false)};
  if(g("les_key"))g("les_key").onclick=async()=>{
   try{if(!(S.lcfg&&S.lcfg.script_key)){const a=new Uint8Array(18);crypto.getRandomValues(a);const key=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
     await q(sb.from("lesson_config").upsert({id:1,script_url:(S.lcfg&&S.lcfg.script_url)||"",script_key:key}));S.lcfg=Object.assign({},S.lcfg||{},{id:1,script_key:key})}}
@@ -1276,6 +1310,9 @@ function bindLes(){
   if(url&&!/^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(url))return alert("Paste the link of the Google Sheet file. It starts with https://docs.google.com/spreadsheets/d/");
   try{await q(sb.from("lesson_sheets").upsert({student_id:les.sid,sheet_url:url,tab_prefix:prefix}));S.lsheet[les.sid]={url,prefix};les.read[les.sid]=false;toast("Sheet settings saved");render();if(url&&lesConn())lesRead(les.sid,false)}catch(e){alert("Could not save: "+(e.message||e))}};
  if(g("les_read"))g("les_read").onclick=()=>lesRead(les.sid,true);
+ if(g("les_m"))g("les_m").onchange=()=>{les.month=g("les_m").value;lesKeep();render()};
+ document.querySelectorAll("[data-lpr]").forEach(b=>b.onclick=()=>{pv={kind:"les",id:b.dataset.lpr,lang:pv&&pv.lang||"vi",cm:true};pvRender()});
+ document.querySelectorAll("[data-lprm]").forEach(b=>b.onclick=()=>{pv={kind:"lesm",id:les.sid,ym:b.dataset.lprm,lang:"vi",cm:true};pvRender()});
  if(g("les_tidy"))g("les_tidy").onclick=()=>lesTidy([les.sid]);
  if(g("les_tidyall"))g("les_tidyall").onclick=()=>lesTidy(S.students.map(x=>x.id));
  if(g("les_add"))g("les_add").onclick=()=>{const last=lesOf(les.sid)[0];les.form={id:null,day:iso(Date.now()),start_t:last?last.start_t:"",end_t:last?last.end_t:"",content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
@@ -2062,7 +2099,7 @@ function bind18(){
   }catch(e){alert("Could not save feedback: "+(e.message||e)+"\n\nIf this says the table does not exist, run update-13.sql in Supabase first.")}
  });
 }
-const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback"];
+const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","lessons","lesson_comments","lesson_sheets","lesson_config"];
 function backupNote(){
  let last=null;try{last=localStorage.getItem("bk_last")}catch(e){}
  const days=last?Math.floor((Date.now()-Date.parse(last))/864e5):null;
@@ -2126,6 +2163,11 @@ async function rsRun(){
  await doTab("answer set(s)","submissions",mapRows(T.submissions||[],"exercise_id",haveEx,R.pickEx),"exercise_id,student_id");
  await doTab("feedback note(s)","feedback",mapRows(T.feedback||[],"exercise_id",haveEx,R.pickEx),"exercise_id,student_id,item");
  await doTab("resource access row(s)","resource_access",mapRows(T.resource_access||[],"resource_id",haveRes,R.pickRes),"resource_id,student_id");
+ await doTab("label(s)","item_labels",(T.item_labels||[]).filter(r=>r.kind==="ex"?haveEx.has(r.item_id):haveRes.has(r.item_id)),"kind,item_id,label");
+ await doTab("lesson(s)","lessons",(T.lessons||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id,day");
+ if((T.lesson_comments||[]).length){try{const have=new Set((await q(sb.from("lessons").select("id"))).map(x=>x.id));await doTab("lesson comment(s)","lesson_comments",T.lesson_comments.filter(r=>have.has(r.lesson_id)),"lesson_id")}catch(e){log.push("Lesson comments could not be restored: "+(e.message||e))}}
+ await doTab("Google Sheet link(s)","lesson_sheets",(T.lesson_sheets||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id");
+ await doTab("Google Sheets connection","lesson_config",T.lesson_config||[],"id");
  try{await loadAll(user.id,true)}catch(e){log.push("Restored, but the page could not refresh itself. Press Refresh.")}
  return log.length?log:["Nothing needed restoring."];
 }
