@@ -1166,7 +1166,7 @@ function lesHTML(){
   <li>Google asks for permission: press <b>Authorize access</b>, choose your account, then <b>Advanced → Go to Homework Portal lessons (unsafe) → Allow</b>. Google says “unsafe” only because you made the script yourself. It works only with your sheets, and only with the secret key.</li>
   <li>Copy the <b>Web app</b> address (it ends with <b>/exec</b>), paste it below, press <b>Save</b>, then <b>Test the connection</b>.</li></ol>
   <p class="sub">If you copy the script again later: in Google, press Deploy → Manage deployments → ✏️ → Version: New version → Deploy. The address stays the same.</p>`;
- let h=`<details class="panel" id="les_conn" ${conn&&!les.connOpen?"":"open"}><summary><b>Google Sheets connection</b> · ${conn?"connected":"not set up yet"}</summary>${steps}
+ let h=`<details class="panel" id="les_conn" style="margin-bottom:18px" ${conn&&!les.connOpen?"":"open"}><summary><b>Google Sheets connection</b> · ${conn?"connected":"not set up yet"}</summary>${steps}
   <p class="row"><button id="les_key">${c.script_key?"Copy the script again":"Make my secret key and copy the script"}</button></p>
   ${les.showCode?`<label for="les_code">The script (already copied, or select it all and copy)</label><textarea id="les_code" readonly style="min-height:120px;font-family:monospace;font-size:12px">${esc(lesCode())}</textarea>`:""}
   <label for="les_url">Web app address</label><input id="les_url" value="${esc(c.script_url||"")}" placeholder="https://script.google.com/macros/s/…/exec">
