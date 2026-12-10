@@ -147,6 +147,20 @@ table.stk th,table.stk td{overflow-wrap:anywhere}table.stk.vauto{table-layout:au
 #dupx .dlist{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:8px 0}
 #dupx .dw{padding:6px 0;border-bottom:1px solid var(--line)}#dupx .dw:last-child{border-bottom:0}
 #dupx .dbtns{display:flex;flex-direction:column;gap:8px;margin-top:12px}#dupx .dbtns button{text-align:left}
+/* Touch screens (iPad, phones): bigger tap areas, and 16px text in boxes so iPad does not zoom in */
+@media (pointer:coarse){
+ input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:max(16px,1em)}
+ button:not(.wfw):not(.lnk){min-height:38px}
+ .rowact{gap:6px}.rowact button{padding:6px 12px;font-size:.85rem}.nb{padding:6px 10px;font-size:.85rem}
+ .q label.o{min-height:44px;align-items:center;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:10px}
+ .q label.o input{width:22px;height:22px;flex:none}
+ input[type=checkbox],input[type=radio]{width:22px;height:22px}
+ .wfw{padding:9px 4px}
+ .wkit{padding:9px 6px}
+ th button.lnk,#pv button.lnk{padding:9px 2px!important;min-height:38px!important}
+ #rx_tbl input[type=checkbox]{width:26px!important;height:26px!important}
+ summary{padding-top:9px;padding-bottom:9px}
+}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
 table.stk thead th{position:sticky;top:0;z-index:2;background:#eaf4fd;box-shadow:0 1px 0 var(--line)}
