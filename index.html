@@ -169,6 +169,8 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 #pv h3.lesh{background:#fff4c2;border-left:5px solid #f2b705;border-radius:6px;padding:6px 12px;margin:16px 0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .lesact button.sentbtn{background:#e3f6e8;border-color:#8fd19e;color:#1b5e20;font-weight:700}
 .hwcard{border-left:5px solid #3aa66a}
+mark.hl{background:#ffe066;color:inherit;border-radius:3px;padding:0 1px}
+.lpk{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:14px 0 4px}
 .lescard{border:1px solid var(--line);border-left:5px solid #3aa66a;border-radius:10px;padding:10px 14px;margin:10px 0}
 #saybox{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:3000;width:min(580px,94vw);display:flex;flex-direction:column;gap:8px;pointer-events:none}.sayitem{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;background:#fff8e1;color:var(--ink);border:1px solid #f2d27a;border-left:6px solid #f2b705;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:.97rem}.sayitem .saytxt{flex:1;white-space:pre-line;overflow-wrap:anywhere}.sayitem button{min-height:30px;padding:2px 10px}@media print{#saybox{display:none}}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
@@ -364,7 +366,7 @@ function qbHTML(){
  <label for="qt">Title</label><input id="qt" value="${esc(qb.title)}"><label for="qd">Instructions</label><textarea id="qd" class="fmt" style="min-height:70px">${esc(qb.desc)}</textarea>
  ${qb.kind==="link"?"":`<label for="qr">Retries allowed after the first attempt (0 = none)</label><input id="qr" type="number" min="0" max="10" value="${qb.retries}"><label class="pick" style="margin-top:12px"><input type="checkbox" id="qshq" ${qb.shq?"checked":""}>Show the questions in a different order to each student</label><label class="pick"><input type="checkbox" id="qsho" ${qb.sho?"checked":""}>Shuffle the answer options of multiple choice questions</label><div class="sub">Each student always sees the same order. Content blocks (text, pictures, audio, video) stay in place, and questions are shuffled only between them.</div><label class="pick" style="margin-top:12px"><input type="checkbox" id="qlk" ${qb.lk?"checked":""}>Lock word search and Resources from the moment a student opens the exercise until they submit (for spelling tests)</label>`}<div class="sub" style="margin-top:12px">Exercises you create or import appear in <b>Exercises → Manage</b> automatically. Tick the box under a student’s name to give them the exercise. The due date above is the starting date. You can set a different date for each student there.</div>
  ${qb.kind==="link"?`<label for="qurl">Link to the game or activity</label><input id="qurl" placeholder="https://" value="${esc(qb.url||"")}"><div class="sub">For example a Wordwall, Quizlet, Kahoot, Blooket or Google Forms link. Students open it from their to-do list and click “I’ve finished” when they are done. Put what they should do in the instructions above.</div>`:`<h3 style="margin-top:20px">Questions</h3>${qb.qs.map(qItem).join("")}
- <p class="row"><button id="qaddmc">Add multiple choice</button><button id="qaddfill">Add fill in the blank</button><button id="qaddrw">Add rewrite</button><button id="qaddopen">Add open writing</button><button id="qaddblk">Add text, picture, audio or video</button></p>${qlistGenHTML()}`}<p class="row"><button class="p" id="qsave">${qb.editId?"Save changes":"Create exercise"}</button>${qb.editId?`<button id="qsavecopy">Save as a new exercise</button><button id="qcancel">Cancel</button>`:""}</p></div>
+ <p class="row"><button id="qaddmc">Add multiple choice</button><button id="qaddfill">Add fill in the blank</button><button id="qaddrw">Add rewrite</button><button id="qaddopen">Add open writing</button><button id="qaddblk">Add text, picture, audio or video</button></p>${qlistGenHTML()}`}${lblPickHTML("qb")}<p class="row"><button class="p" id="qsave">${qb.editId?"Save changes":"Create exercise"}</button>${qb.editId?`<button id="qsavecopy">Save as a new exercise</button><button id="qcancel">Cancel</button>`:""}</p></div>
  ${livePrevHTML("ex")}${qb.editId||qb.kind==="link"?"":`<div class="panel" style="margin-top:16px"><h2>Or upload a file</h2><p class="sub">Uses the title, instructions and due date above. Nobody is assigned, so you can give it out from the Library.</p>
  <label for="uf">File (.csv or .html)</label><input id="uf" type="file" accept=".csv,.html,.htm"><p><button class="p" id="qup">Upload and create</button></p>
  <div class="note"><b>CSV format</b> (one question per row): type, question, answer, option1, option2, option3, option4<br>For multiple choice (<code>mc</code>) the answer is the correct option’s text or its number. For fill in the blank (<code>fill</code>) and rewrite (<code>rewrite</code>) the answer can list alternatives with |. For open writing (<code>open</code>) leave the answer empty.<pre style="white-space:pre-wrap;margin:8px 0 0">mc,She ___ to school every day.,goes,go,goes,going
@@ -424,7 +426,7 @@ function bind2(){
    if(qb.editId&&!asCopy){const t=S.tasks.find(x=>x.id===qb.editId);Object.assign(t,{title:qb.title.trim(),desc:qb.desc,due:qb.due,maxRetries:qb.retries,quiz,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk});save();resetQb();tab="ex";exSub="manage";render();toast("Exercise updated");return}
    if(qb.editId){S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:[],lib:true,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk});save();resetQb();tab="ex";exSub="manage";render();toast("Saved as a new exercise");return}
    S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:qb.as,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk});save();{resetQb();tab="ex";exSub="manage"}render();toast("Saved. Open Manage and tick the students who should get it.")};
-  $("#qsave").onclick=()=>doSave(false);if($("#qsavecopy"))$("#qsavecopy").onclick=()=>doSave(true);if($("#qcancel"))$("#qcancel").onclick=()=>{resetQb();tab="ex";exSub="manage";render()};
+  $("#qsave").onclick=()=>withLabels("ex","qb",()=>doSave(false));if($("#qsavecopy"))$("#qsavecopy").onclick=()=>withLabels("ex","qb",()=>doSave(true));if($("#qcancel"))$("#qcancel").onclick=()=>{resetQb();tab="ex";exSub="manage";render()};
   if($("#qup"))$("#qup").onclick=()=>{const m=meta();if(m)return say(m);const f=$("#uf").files[0];if(!f)return say("Choose a .csv or .html file first.");
    const fr=new FileReader();fr.onload=()=>{const txt=String(fr.result).replace(/^\uFEFF/,"");const task={id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,assigned:qb.as};
     if(/\.html?$/i.test(f.name)){task.kind="html";task.html=txt}
@@ -695,7 +697,7 @@ function resTeacher(){
  `<label for="ra_desc">${f.type==="text"?"Text":f.type==="grammar"?"Short description (optional, shown above the lesson)":"Description (optional)"}</label><textarea id="ra_desc" class="fmt" style="min-height:90px">${esc(f.desc||"")}</textarea>${f.type==="text"?textBlocksHTML("create")+`<label class="pick" style="margin-top:14px"><input type="checkbox" id="ra_fold" ${f.fold?"checked":""}>Fold the content under “Open the lesson” (for long lessons: students see only the title until they open it)</label>`:""}
  <label for="ra_to">Who can see this</label><select id="ra_to"><option value="all" ${f.to==="all"?"selected":""}>Everyone</option><option value="chosen" ${f.to==="chosen"?"selected":""}>Chosen students</option><option value="none" ${f.to==="none"?"selected":""}>Not shared with anyone (share it later)</option></select>`+
  (f.to==="chosen"?`<div style="margin-top:8px">${S.students.map(s=>`<div class="row" style="margin:4px 0"><label class="pick" style="min-width:110px"><input type="checkbox" class="ra_sel" value="${s.id}" ${f.sel.includes(s.id)?"checked":""}>${esc(s.name)}</label><input class="ra_note" data-sid="${s.id}" placeholder="Note for ${esc(s.name)} (optional), e.g. username and password" value="${esc(f.notes[s.id]||"")}" aria-label="Note for ${esc(s.name)}" style="flex:1;min-width:200px"></div>`).join("")}</div>`:"")+
- `<p><button class="p" id="ra_add">Add resource</button></p></div>`;
+ lblPickHTML("rf2")+`<p><button class="p" id="ra_add">Add resource</button></p></div>`;
  return rscSub==="create"?form+livePrevHTML("rnew"):rscMatrixHTML()+resViewHTML()+noteEditor()+resEditorHTML()+(resDraft?livePrevHTML("redit"):"");
 }
 function noteEditor(){
@@ -709,7 +711,7 @@ function bind4(){
  $$("[data-nb]").forEach(b=>b.onclick=()=>{const [rid,sid]=b.dataset.nb.split("|");nedit={rid,sid};render();const x=document.querySelector("#nbox");if(x)x.scrollIntoView({behavior:"smooth",block:"center"})});
  if($("#nt_save"))$("#nt_save").onclick=()=>{const r=S.res.find(x=>x.id===nedit.rid);r.notes=r.notes||{};const v=$("#nt_txt").value.trim();if(v)r.notes[nedit.sid]=v;else delete r.notes[nedit.sid];save();nedit=null;render()};
  if($("#nt_close"))$("#nt_close").onclick=()=>{nedit=null;render()};
- if($("#ra_add")){
+ if($("#ra_add")){setTimeout(()=>{const b=$("#ra_add");if(b&&b.onclick&&!b.onclick.lp){const o=b.onclick,w=()=>withLabels("res","rf2",o);w.lp=1;b.onclick=w}},0);
   const rd=()=>{rf2.type=$("#ra_type").value;rf2.title=$("#ra_title").value;rf2.to=$("#ra_to").value;rf2.desc=$("#ra_desc")?$("#ra_desc").value:rf2.desc;if($("#ra_url"))rf2.url=$("#ra_url").value;if($("#ra_words"))rf2.words=$("#ra_words").value;if($("#ra_wf"))rf2.wf=$("#ra_wf").value;if($("#ra_fold"))rf2.fold=$("#ra_fold").checked;rf2.sel=[...$$(".ra_sel")].filter(c=>c.checked).map(c=>c.value);rf2.notes={};$$(".ra_note").forEach(i=>{if(i.value.trim())rf2.notes[i.dataset.sid]=i.value})};
   gbSync=rd;
   $("#ra_type").onchange=()=>{rd();render()};
@@ -868,6 +870,31 @@ function libSummary(t){
 let mf={ex:{q:"",student:"",show:"all",days:90,limit:20,label:""},rsc:{q:"",student:"",show:"all",type:"",limit:20,label:""}};
 const mxOpt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`).join("");
 const lblOf=(kind,id)=>((S.labels||{})[kind+"|"+id]||[]).slice().sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
+const lpHold=k=>k==="qb"?qb:k==="rf2"?rf2:k==="red"?resDraft:null;
+function lpInit(k){const h=lpHold(k);if(!h)return[];if(!Array.isArray(h.lbl))h.lbl=k==="qb"&&qb.editId?lblOf("ex",qb.editId):k==="red"?lblOf("res",h.id):[];return h.lbl}
+function lblPickHTML(k){if(!S.labelsOk)return"";const sel=lpInit(k),L=[...new Set(allLabels().concat(sel))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
+ return `<fieldset class="lpk" data-lp="${k}"><legend><b>Labels</b> <span class="sub">(only you see these)</span></legend><div class="sub lpnone" ${sel.length?"hidden":""}>No label. Tick one or more labels, or make a new one.</div>
+ <div class="row lplist" style="margin:6px 0">${L.map(x=>`<label class="pick" style="margin:0"><input type="checkbox" class="lpk_c" value="${esc(x)}" ${sel.includes(x)?"checked":""}><span>${esc(x)}</span></label>`).join("")}</div>
+ <div class="row" style="margin:0;align-items:center"><input class="lpk_new" maxlength="40" placeholder="New label, e.g. Grade 6, Unit 3" aria-label="New label" style="flex:1;min-width:180px"><button type="button" class="lpk_add">Add label</button></div></fieldset>`}
+function lpSync(fs){const h=lpHold(fs.dataset.lp);if(!h)return;h.lbl=[...fs.querySelectorAll(".lpk_c")].filter(c=>c.checked).map(c=>c.value);const n=fs.querySelector(".lpnone");if(n)n.hidden=!!h.lbl.length}
+document.addEventListener("change",e=>{const c=e.target;if(c&&c.classList&&c.classList.contains("lpk_c"))lpSync(c.closest(".lpk"))});
+function lpAdd(fs){const inp=fs.querySelector(".lpk_new"),v=inp.value.trim().replace(/\s+/g," ");if(!v)return;if(v.length>40)return say("A label can have up to 40 characters.");
+ const boxes=[...fs.querySelectorAll(".lpk_c")],same=boxes.find(c=>c.value.toLowerCase()===v.toLowerCase());
+ if(same)same.checked=true;else{const l=document.createElement("label");l.className="pick";l.style.margin="0";l.innerHTML='<input type="checkbox" class="lpk_c" checked><span></span>';l.querySelector("input").value=v;l.querySelector("span").textContent=v;fs.querySelector(".lplist").appendChild(l)}
+ inp.value="";lpSync(fs);inp.focus()}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest(".lpk_add"):null;if(b)lpAdd(b.closest(".lpk"))});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target&&e.target.classList&&e.target.classList.contains("lpk_new")){e.preventDefault();lpAdd(e.target.closest(".lpk"))}});
+async function lblSetItem(kind,id,now){if(!S.labelsOk||!id)return;const before=lblOf(kind,id),addL=now.filter(x=>!before.includes(x)),delL=before.filter(x=>!now.includes(x));if(!addL.length&&!delL.length)return;
+ try{if(addL.length)await q(sb.from("item_labels").upsert(addL.map(label=>({kind,item_id:id,label})),{onConflict:"kind,item_id,label",ignoreDuplicates:true}));
+  for(const label of delL)await q(sb.from("item_labels").delete().eq("kind",kind).eq("item_id",id).eq("label",label));
+  S.labels[kind+"|"+id]=now.slice();if(!now.length)delete S.labels[kind+"|"+id];render()}catch(e){say("The item was saved, but its labels were not: "+(e.message||e)+" Use the Labels button to try again.")}}
+async function withLabels(kind,hk,fn){const h=lpHold(hk),picks=h&&Array.isArray(h.lbl)?h.lbl.slice():null,editId=hk==="qb"?qb.editId:hk==="red"?resDraft&&resDraft.id:null;
+ const list=()=>kind==="ex"?S.tasks:S.res,before=new Set(list().map(x=>x.id));
+ await fn();
+ const fresh=list().filter(x=>!before.has(x.id)),done=hk==="qb"?qb!==h:hk==="red"?resDraft!==h:rf2!==h;
+ if(picks===null)return;
+ if(fresh.length)for(const it of fresh)await lblSetItem(kind,it.id,picks);
+ else if(editId&&done)await lblSetItem(kind,editId,picks)}
 const allLabels=()=>[...new Set(Object.values(S.labels||{}).flat())].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
 const lblPass=(kind,id,want)=>!want?true:want==="__nolabel__"?!lblOf(kind,id).length:lblOf(kind,id).includes(want);
 const lblChips=(kind,id)=>{const l=lblOf(kind,id);return l.length?`<div class="lbls">${l.map(x=>`<span class="lbl">${esc(x)}</span>`).join("")}</div>`:""};
@@ -955,10 +982,10 @@ function modal(){
  else{
   const subm=b.status==="submitted";
   const hist=(b.history&&b.history.length)?b.history:(subm?[{attempt:b.attempts||1,at:b.at,ans:b.ans||[],wrong:b.wrong||[],score:b.score}]:[]);
-  const block=(h,title,mark,last)=>`<div class="panel" style="margin:10px 0;box-shadow:none"><h3>${title}</h3>`+t.quiz.map((q,i)=>{if(q.t==="block")return"";const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);
-   return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div><div>Answer: <b>${esc(ansText(q,a))}</b> ${mark&&q.t!=="open"?(bad?`<span class="wrong">Incorrect</span>${last&&subm&&!b.retry&&t.kind==="quiz"&&q.t!=="block"?` <button data-markok="${tid}|${sid}|${i}" style="margin-left:6px">Mark correct</button>`:""}`:`<span class="right">Correct</span>${last&&subm&&!b.retry&&t.kind==="quiz"&&Object.prototype.hasOwnProperty.call(b.manual||{},i)?` <span class="sub">(accepted by you)</span> <button data-unmark="${tid}|${sid}|${i}" style="margin-left:6px">Undo mark</button>`:""}`):""}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${esc(keyText(q))}</div>`:""}</div>`}).join("")+`</div>`;
+  const block=(h,title,mark,last,hi)=>`<div class="panel" style="margin:10px 0;box-shadow:none"><h3>${title}</h3>`+t.quiz.map((q,i)=>{if(q.t==="block")return"";const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);
+   return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div><div>Answer: <b>${esc(ansText(q,a))}</b> ${mark&&q.t!=="open"?(bad?`<span class="wrong">Incorrect</span>${t.kind!=="quiz"?"":last&&subm&&!b.retry?` <button data-markok="${tid}|${sid}|${i}" style="margin-left:6px">Mark correct</button>`:hi!=null&&(b.history||[]).length?` <button data-markat="${tid}|${sid}|${hi}|${i}" style="margin-left:6px">Mark correct</button>`:""}`:`<span class="right">Correct</span>${t.kind!=="quiz"?"":last&&subm&&!b.retry&&Object.prototype.hasOwnProperty.call(b.manual||{},i)?` <span class="sub">(accepted by you)</span> <button data-unmark="${tid}|${sid}|${i}" style="margin-left:6px">Undo mark</button>`:hi!=null&&(h.ok||[]).includes(i)?` <span class="sub">(accepted by you)</span> <button data-unmarkat="${tid}|${sid}|${hi}|${i}" style="margin-left:6px">Undo mark</button>`:""}`):""}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${esc(keyText(q))}</div>`:""}</div>`}).join("")+`</div>`;
   body=(subm?`<p><b>Attempts: ${(b.history&&b.history.length)||b.attempts||1}</b> · Retries this round: ${roundRetries(b)} of ${t.maxRetries??3}${b.retry?" · <span class='s-draft'>Retry in progress</span>":""}</p>`:"")+
-   hist.map((h,hi)=>block(h,`Attempt ${h.attempt}${autoN(t)?` · Score ${h.score} / ${autoN(t)}`:""}${h.at?" · "+fmtDT(h.at):""}`,true,hi===hist.length-1)).join("")+
+   hist.map((h,hi)=>block(h,`Attempt ${h.attempt}${autoN(t)?` · Score ${h.score} / ${autoN(t)}`:""}${h.at?" · "+fmtDT(h.at):""}`,true,hi===hist.length-1,hi)).join("")+
    (subm&&!b.retry?"":block({ans:b.ans||[],wrong:[]},subm?"Retry answers so far":"Draft in progress (not submitted)",false));
  }
  return `<div class="panel" style="margin-top:16px;border:2px solid var(--acc)" id="nbox2" role="region" aria-label="Student work"><div class="row" style="justify-content:space-between"><h2>${esc(s.name)}: ${esc(t.title)}</h2><div class="row">${b.status==="submitted"&&!b.retry&&(b.wrong||[]).length?`<button data-redom="${tid}|${sid}">Let ${esc(s.name)} redo only the mistakes (${b.wrong.length})</button>`:""}${b.status==="submitted"&&b.retry&&t.kind==="quiz"&&(b.history||[]).length?`<button data-undoredo="${tid}|${sid}">Undo the redo</button>`:""}${b.status==="submitted"?`<button data-redo="${tid}|${sid}">Let ${esc(s.name)} redo all questions</button>`:""}${awayOf(t,sid)?"":`<button data-away="${tid}|${sid}">Put away for ${esc(s.name)}</button>`}<button id="close">Close</button></div></div><p>${badge(st)} <span class="sub">Due ${fmt(dueOf(t,sid))}${b.at?" · first handed in "+fmtDT(b.at):""}</span></p>${awayOf(t,sid)?`<div class="note" style="margin:8px 0;border-left:4px solid var(--acc)"><b>Put away.</b> ${esc(s.name)} cannot see this exercise now. Their work, due date and reports are kept.<div class="row" style="margin-top:8px"><button class="p" data-bring="${tid}|${sid}|show">Bring back as it was</button>${b.status==="submitted"?`<button data-bring="${tid}|${sid}|all">Bring back and let ${esc(s.name)} redo all questions</button>`:""}${b.status==="submitted"&&!b.retry&&(b.wrong||[]).length?`<button data-bring="${tid}|${sid}|mist">Bring back and let ${esc(s.name)} redo only the mistakes (${b.wrong.length})</button>`:""}</div></div>`:""}${body}${fbEditor(t,b,tid,sid)}</div>`}
@@ -1477,13 +1504,22 @@ const vTopicOf=x=>String(x==null?"":x).trim()||"(No topic)";
 function vTopicSel(id,V,tc){const seen=[];V.rows.forEach(r=>{const t=vTopicOf(r[tc]);if(!seen.includes(t))seen.push(t)});
  return `<select class="vtopic" data-vt="${id}" aria-label="Choose a topic"><option value="">${esc(V.cols[tc])}: choose one…</option>${seen.length>1?`<option value="*">All topics</option>`:""}${seen.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join("")}</select>`}
 function vApply(id){const d=document.querySelector('[data-vd="'+id+'"]');if(!d)return;const inp=document.querySelector('[data-vs="'+id+'"]'),sel=d.querySelector(".vtopic"),v=nrmS(inp?inp.value.trim():""),tp=sel?sel.value:"",has=!!sel;let n=0;
- d.querySelectorAll("tbody tr").forEach(tr=>{let m;if(v)m=nrmS(tr.textContent).includes(v);else if(has)m=tp==="*"||(tp!==""&&tr.dataset.tp===tp);else m=true;tr.style.display=m?"":"none";if(m)n++});
+ d.querySelectorAll("tbody tr").forEach(tr=>{let m;if(v)m=nrmS(tr.textContent).includes(v);else if(has)m=tp==="*"||(tp!==""&&tr.dataset.tp===tp);else m=true;tr.style.display=m?"":"none";if(m)n++;hlMark(tr,v&&m?v:"")});
  if(v)d.open=true;const nn=d.querySelector(".vnone");if(nn)nn.hidden=!(v&&n===0);const h=d.querySelector(".vhint");if(h)h.hidden=!!(v||tp)}
 const vocabTable=r=>Array.isArray(r.words)?{cols:["Word","Meaning"],rows:r.words.map(v=>[v.w,v.m])}:(r.words||{cols:[],rows:[]});
 const nrmS=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+function hlClear(el){el.querySelectorAll("mark.hl").forEach(m=>{const t=document.createTextNode(m.textContent);m.replaceWith(t)});el.normalize()}
+function hlMark(el,v){try{hlMark0(el,v)}catch(e){}}
+function hlIn(el,sel,v){try{el.querySelectorAll(sel).forEach(x=>hlMark(x,v))}catch(e){}}
+function hlMark0(el,v){hlClear(el);if(!v)return;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];let n;while(n=w.nextNode()){if(n.parentNode.closest&&n.parentNode.closest("select,option,textarea,script,style"))continue;nodes.push(n)}
+ for(const node of nodes){const t=node.nodeValue;let norm="",map=[];for(let i=0;i<t.length;i++){const c=nrmS(t[i]);for(let k=0;k<c.length;k++){norm+=c[k];map.push(i)}}
+  const hits=[];let from=0,at;while((at=norm.indexOf(v,from))>=0){hits.push([map[at],map[at+v.length-1]+1]);from=at+v.length}
+  if(!hits.length)continue;const frag=document.createDocumentFragment();let last=0;
+  for(const[a,b]of hits){if(a<last)continue;frag.appendChild(document.createTextNode(t.slice(last,a)));const m=document.createElement("mark");m.className="hl";m.textContent=t.slice(a,b);frag.appendChild(m);last=b}
+  frag.appendChild(document.createTextNode(t.slice(last)));node.replaceWith(frag)}}
 function bindWF(){document.querySelectorAll("[data-ws]").forEach(inp=>inp.oninput=()=>{
  const d=document.querySelector('[data-wd="'+inp.dataset.ws+'"]');if(!d)return;const v=nrmS(inp.value.trim());let n=0;
- d.querySelectorAll("tbody tr").forEach(tr=>{const m=!v||nrmS(tr.dataset.s||tr.textContent).includes(v);tr.style.display=m?"":"none";if(m)n++});
+ d.querySelectorAll("tbody tr").forEach(tr=>{const m=!v||nrmS(tr.dataset.s||tr.textContent).includes(v);tr.style.display=m?"":"none";if(m)n++;hlMark(tr,m?v:"")});
  if(v)d.open=true;const nn=d.querySelector(".wfnone");if(nn)nn.hidden=!v||n>0})}
 function bindRS(){const inp=document.getElementById("rq");if(!inp)return;
  const me=S.students.find(x=>x.id===user.id)||user;
@@ -1494,7 +1530,7 @@ function bindRS(){const inp=document.getElementById("rq");if(!inp)return;
    const hit=resLines(r).filter(l=>nrmS(plainFmt(l)).includes(v));if(!hit.length)return;n++;
    const ty=RTY[r.type]||RTY.text,cut=l=>{l=String(l).replace(/^\s*•\s*/,"");const p=plainFmt(l);return p.length>150?esc(p.slice(0,150)+"…"):fmtText(l)};
    html+=`<div class="rhit"><div class="row" style="justify-content:space-between"><div><b>${esc(r.title)}</b> <span class="rchip" style="background:${ty[2]}">${ty[1]}</span></div><button data-rgo="${esc(r.id)}">Show it</button></div><ul>${hit.slice(0,3).map(l=>`<li>${cut(l)}</li>`).join("")}</ul>${hit.length>3?`<div class="sub">${hit.length-3} more matches inside.</div>`:""}</div>`});
-  out.innerHTML=html||`<div class="sub" style="margin-top:8px">Nothing found. Try a shorter word.</div>`}}
+  out.innerHTML=html||`<div class="sub" style="margin-top:8px">Nothing found. Try a shorter word.</div>`;hlIn(out,"ul",v)}}
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-rgo]"):null;if(!b)return;
  const card=document.getElementById("rc-"+b.dataset.rgo);if(!card)return;
  const d=card.querySelector("details[data-vd],details.gdet");if(d)d.open=true;
@@ -1659,7 +1695,7 @@ function bind10(){const inp=document.getElementById("wq");if(!inp)return;
   S.res.filter(r=>r.type==="vocab"&&canSee(r,me)).forEach(r=>{const V=vocabTable(r),cols=V.cols.slice(0,4),hits=V.rows.filter(row=>nrmS(row.join(" ")).includes(v));
    if(!hits.length)return;
    html+=`<div style="margin-top:10px"><b>${esc(r.title)}</b><div class="scroll"><table class="vocab"><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${hits.slice(0,6).map(row=>`<tr>${row.slice(0,4).map(c=>`<td>${fmtText(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${hits.length>6?`<div class="sub">${hits.length-6} more. Open Resources to see them all.</div>`:""}</div>`});
-  out.innerHTML=html||`<div class="sub" style="margin-top:8px">No matching words.</div>`}}
+  out.innerHTML=html||`<div class="sub" style="margin-top:8px">No matching words.</div>`;hlIn(out,"tbody",v)}}
 let resDraft=null;
 function openResEditor(id){
  const r=S.res.find(x=>x.id===id);if(!r)return;
@@ -1713,7 +1749,7 @@ function resEditorHTML(){
  return `<div class="panel" id="reseditor" style="margin-top:14px;border:2px solid var(--acc)" role="region" aria-label="Edit resource"><div class="row" style="justify-content:space-between"><h2>Edit: ${esc(d.orig)}</h2><button id="re_close">Close</button></div>
  <label for="re_title">Title</label><input id="re_title" value="${esc(d.title)}">
  <label for="re_desc">${d.type==="text"?"Text":"Description (optional)"}</label><textarea id="re_desc" class="fmt" style="min-height:90px">${esc(d.desc||"")}</textarea>${d.type==="text"?textBlocksHTML("edit")+`<label class="pick" style="margin-top:14px"><input type="checkbox" id="re_fold" ${d.fold?"checked":""}>Fold the content under “Open the lesson” (for long lessons: students see only the title until they open it)</label>`:""}${body}
- <p class="row" style="margin-top:16px"><button class="p" id="re_save">Save changes</button><button id="re_close2">Cancel</button></p><div class="sub">Nothing changes for students until you click Save changes.</div></div>`;
+ ${lblPickHTML("red")}<p class="row" style="margin-top:16px"><button class="p" id="re_save">Save changes</button><button id="re_close2">Cancel</button></p><div class="sub">Nothing changes for students until you click Save changes.</div></div>`;
 }
 function bind11(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
@@ -1740,7 +1776,7 @@ function bind11(){
  if($("#re_close2"))$("#re_close2").onclick=close;
  if($("#re_wffile"))$("#re_wffile").onchange=async()=>{const f=$("#re_wffile").files[0];if(!f)return;if(f.size>1500000)return say("This file is too big. Keep it under 1.5 MB.");resDraft.wf=(await f.text()).replace(/^\uFEFF/,"");resDraft.wfDirty=true;render()};
  if($("#re_wfsample"))$("#re_wfsample").onclick=()=>dlBlob("word-forms-sample.csv",new Blob(["\uFEFF"+WF_SAMPLE],{type:"text/csv"}));
- if($("#re_save"))$("#re_save").onclick=()=>{const e=applyDraft();if(e)return say(e);resDraft=null;save();render();toast("Resource updated")};
+ if($("#re_save"))$("#re_save").onclick=()=>withLabels("res","red",()=>{const e=applyDraft();if(e)return say(e);resDraft=null;save();render();toast("Resource updated")});
  if($("#re_pic"))$("#re_pic").onchange=async e=>{try{for(const f of [...e.target.files]){if(resDraft.pics.length>=8)break;resDraft.pics.push(await shrinkImage(f))}}catch(err){say(err.message)}render()};
  $$("[data-re_picdel]").forEach(b=>b.onclick=()=>{resDraft.pics.splice(+b.dataset.re_picdel,1);render()});
  $$("[data-re_del]").forEach(b=>b.onclick=()=>{resDraft.rows.splice(+b.dataset.re_del,1);render()});
@@ -1855,6 +1891,14 @@ function bind14(){
   const[tid,sid,item]=b.dataset.unmark.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   if(!confirm("Undo your mark on question "+qNum(t,+item)+" for "+s.name+"? The answer counts as wrong again and their score goes down by one."))return;
   try{await q(sb.rpc("unmark_correct",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Mark undone for "+s.name)}catch(e){say("Could not undo the mark: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-23.sql in Supabase first.")}});
+ document.querySelectorAll("[data-markat]").forEach(b=>b.onclick=async()=>{
+  const[tid,sid,hi,item]=b.dataset.markat.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid),h=(sub(tid,sid).history||[])[+hi]||{};
+  if(!confirm("Mark question "+qNum(t,+item)+" correct in attempt "+(h.attempt||+hi+1)+" for "+s.name+"? That attempt’s score goes up by one and the reports show a ✓ for it."))return;
+  try{await q(sb.rpc("mark_attempt_correct",{p_ex:tid,p_student:sid,p_idx:+hi,p_item:+item}));await loadAll(user.id,true);toast("Marked correct in attempt "+(h.attempt||+hi+1))}catch(e){say("Could not mark it correct: "+(e.message||e)+(/mark_attempt_correct/.test(String(e.message||e))?"\n\nRun update-29.sql in Supabase first.":""))}});
+ document.querySelectorAll("[data-unmarkat]").forEach(b=>b.onclick=async()=>{
+  const[tid,sid,hi,item]=b.dataset.unmarkat.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid),h=(sub(tid,sid).history||[])[+hi]||{};
+  if(!confirm("Undo the mark on question "+qNum(t,+item)+" in attempt "+(h.attempt||+hi+1)+" for "+s.name+"? It counts as a mistake again."))return;
+  try{await q(sb.rpc("unmark_attempt_correct",{p_ex:tid,p_student:sid,p_idx:+hi,p_item:+item}));await loadAll(user.id,true);toast("Mark undone")}catch(e){say("Could not undo the mark: "+(e.message||e)+(/unmark_attempt_correct/.test(String(e.message||e))?"\n\nRun update-29.sql in Supabase first.":""))}});
  document.querySelectorAll("[data-markok]").forEach(b=>b.onclick=async()=>{
   const[tid,sid,item]=b.dataset.markok.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   if(!confirm("Mark question "+qNum(t,+item)+" correct for "+s.name+"? Their score goes up by one, the question no longer counts as a mistake, and the reports show a ✓."))return;
