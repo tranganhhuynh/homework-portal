@@ -1027,10 +1027,11 @@ function lbxRender(){
   const add=()=>{keep();const v=el.querySelector("#lbx_new").value.trim().replace(/\s+/g," ");if(!v)return;if(v.length>40)return say("A label can have up to 40 characters.");const ex=L.find(x=>x.toLowerCase()===v.toLowerCase())||v;if(!lbx.sel.includes(ex))lbx.sel.push(ex);lbxRender();const n=el.querySelector("#lbx_new");if(n)n.focus()};
   el.querySelector("#lbx_add").onclick=add;el.querySelector("#lbx_new").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}};
   el.querySelector("#lbx_x").onclick=()=>{lbx=null;lbxRender()};
-  el.querySelector("#lbx_save").onclick=async()=>{keep();const before=lblOf(lbx.kind,lbx.id),now=lbx.sel,addL=now.filter(x=>!before.includes(x)),delL=before.filter(x=>!now.includes(x));
-   try{if(addL.length)await q(sb.from("item_labels").insert(addL.map(label=>({kind:lbx.kind,item_id:lbx.id,label}))));
+  el.querySelector("#lbx_save").onclick=async()=>{const btn=el.querySelector("#lbx_save");if(btn.disabled)return;keep();const before=lblOf(lbx.kind,lbx.id),now=lbx.sel,addL=now.filter(x=>!before.includes(x)),delL=before.filter(x=>!now.includes(x));
+   btn.disabled=true;btn.textContent="Saving…";
+   try{if(addL.length)await q(sb.from("item_labels").upsert(addL.map(label=>({kind:lbx.kind,item_id:lbx.id,label})),{onConflict:"kind,item_id,label",ignoreDuplicates:true}));
     for(const label of delL)await q(sb.from("item_labels").delete().eq("kind",lbx.kind).eq("item_id",lbx.id).eq("label",label));
-    S.labels[lbx.kind+"|"+lbx.id]=now.slice();lbx=null;lbxRender();render();toast("Labels saved")}catch(e){say("Could not save the labels: "+(e.message||e))}};
+    S.labels[lbx.kind+"|"+lbx.id]=now.slice();lbx=null;lbxRender();render();toast("Labels saved")}catch(e){btn.disabled=false;btn.textContent="Save";say("Could not save the labels: "+(e.message||e))}};
  }else{
   el.setAttribute("aria-label","Manage labels");
   const cnt=x=>Object.entries(S.labels).filter(([k,v])=>v.includes(x)).length;
