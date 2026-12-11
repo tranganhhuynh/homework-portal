@@ -1392,7 +1392,7 @@ function lesHwCard(id){
  if(!S.lesOk)return"";const l=(S.lessons||[]).filter(x=>x.student_id===id).sort((a,b)=>b.day.localeCompare(a.day))[0];
  if(!l||!(l.homework||(l.hw_ex||[]).length))return"";
  const ex=(l.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(Boolean);
- return `<div class="panel hwcard"><h2 style="margin-top:0">📒 Homework from your lesson on ${fmt(l.day)}</h2>${l.homework?`<div>${fmtText(l.homework)}</div>`:""}${ex.length?`<div class="row" style="margin-top:8px">${ex.map(t=>t.assigned.includes(id)&&!t.archived?`<button data-open="${t.id}">📝 ${esc(t.title)} <span class="sub">· ${esc(status(t,id)[1])}</span></button>`:`<span class="sub">📝 ${esc(t.title)}</span>`).join("")}</div>`:""}</div>`;
+ return `<div class="panel hwcard" style="margin-bottom:14px"><h3 style="margin:0 0 10px">📒 Homework from your lesson on ${fmt(l.day)}</h3>${l.homework?`<div style="line-height:1.55">${fmtText(l.homework)}</div>`:""}${ex.length?`<div class="row" style="margin-top:12px">${ex.map(t=>t.assigned.includes(id)&&!t.archived?`<button data-open="${t.id}">📝 ${esc(t.title)} <span class="sub">· ${esc(status(t,id)[1])}</span></button>`:`<span class="sub">📝 ${esc(t.title)}</span>`).join("")}</div>`:""}</div>`;
 }
 function bkRemindHTML(){
  let last=null;try{last=localStorage.getItem("bk_last")}catch(e){}
