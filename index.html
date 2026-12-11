@@ -84,7 +84,9 @@ a.btn{display:inline-block;padding:10px 20px;border-radius:10px;background:var(-
 .fmtbar{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}.fmtwrap{position:relative;display:inline-block}.fmtpop{position:absolute;top:100%;left:0;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px;display:flex;gap:4px;margin-top:4px}.fmtpop[hidden]{display:none}.fmtpop button{min-width:34px;padding:2px 6px}.fmtbar button{padding:2px 10px;min-width:36px}
 .fmtprev{border:1px dashed var(--line);border-radius:8px;padding:6px 12px;margin-top:4px;background:var(--surf)}
 .blk h3{margin:0 0 8px}#totop{width:44px;height:44px;padding:0!important;font-size:20px;line-height:1;position:fixed;right:14px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:40;border-radius:99px;padding:10px 16px;background:var(--acc);color:var(--acc-ink);border:1px solid #f2a900;box-shadow:0 3px 0 #f2a900;font-weight:700}#totop[hidden]{display:none}#tobot{width:44px;height:44px;padding:0!important;font-size:20px;line-height:1;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;border-radius:99px;padding:10px 16px;background:var(--acc);color:var(--acc-ink);border:1px solid #f2a900;box-shadow:0 3px 0 #f2a900;font-weight:700}#tobot[hidden]{display:none}
-@media print{#totop,#tobot{display:none!important}}
+#toback{width:44px;height:44px;padding:0!important;font-size:20px;line-height:1;position:fixed;right:14px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:40;border-radius:99px;background:#fff;color:var(--acc-ink);border:2px solid #f2a900;box-shadow:0 3px 0 #f2a900;font-weight:700}
+#toback[hidden]{display:none}
+@media print{#totop,#tobot,#toback{display:none!important}}
 .rdesc{margin-top:6px}
 .prevans{background:#fff4f2;border:1px solid var(--late);border-radius:10px;padding:6px 12px;margin:0 0 10px}
 .row>*{min-width:0}
@@ -2005,11 +2007,18 @@ function qItem(q,i,arr){
  const num=arr.slice(0,i+1).filter(x=>x.t!=="block").length;
  return qItemQ(q,i,num).replace('<button data-qdel="'+i+'">',mv);
 }
+let jumpY=null;function jumpMark(){jumpY=window.scrollY;setTimeout(()=>window.jumpUpd&&window.jumpUpd(),50)}
+document.addEventListener("click",e=>{const t=e.target&&e.target.closest?e.target.closest("[data-gj],[data-rgo],[data-tab]"):null;if(!t)return;if(t.dataset.tab!==undefined){jumpY=null;return}jumpMark()},true);
 (function(){const b=document.createElement("button");b.id="totop";b.type="button";b.textContent="↑";b.setAttribute("aria-label","Back to top");b.hidden=true;
- b.onclick=()=>window.scrollTo({top:0,behavior:"smooth"});document.body.appendChild(b);
+ b.onclick=()=>{jumpMark();window.scrollTo({top:0,behavior:"smooth"})};document.body.appendChild(b);
+ const k=document.createElement("button");k.id="toback";k.type="button";k.textContent="↩";k.setAttribute("aria-label","Back to where you were");k.title="Back to where you were";k.hidden=true;
+ k.onclick=()=>{if(jumpY==null)return;const y=jumpY;jumpY=window.scrollY;window.scrollTo({top:y,behavior:"smooth"})};document.body.appendChild(k);
  const d=document.createElement("button");d.id="tobot";d.type="button";d.textContent="↓";d.setAttribute("aria-label","Go to the bottom");d.hidden=true;
- d.onclick=()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"});document.body.appendChild(d);
- const upd=()=>{const h=document.documentElement.scrollHeight;b.hidden=window.scrollY<400;d.hidden=h-(window.scrollY+window.innerHeight)<400};
+ d.onclick=()=>{jumpMark();window.scrollTo({top:document.documentElement.scrollHeight,behavior:"smooth"})};document.body.appendChild(d);
+ const upd=()=>{const h=document.documentElement.scrollHeight,y=window.scrollY;b.hidden=y<400;d.hidden=h-(y+window.innerHeight)<400;
+  if(jumpY!=null&&jumpY>h)jumpY=null;k.hidden=jumpY==null||Math.abs(jumpY-y)<300;
+  const sp=(n)=>"calc("+(14+52*n)+"px + env(safe-area-inset-bottom,0px))";let n=d.hidden?0:1;k.style.bottom=sp(n);if(!k.hidden)n++;b.style.bottom=sp(n)};
+ window.jumpUpd=upd;
  window.addEventListener("scroll",upd,{passive:true});window.addEventListener("resize",upd);setInterval(upd,1500);})();
 const textBlocks=r=>(r.type==="text"&&r.words&&Array.isArray(r.words.blocks))?r.words.blocks:[];
 const textBlocksView=r=>{const b=textBlocks(r);return b.length?`<div class="gbody" style="margin-top:8px">${gbView(b,r.id)}</div>`:""};
