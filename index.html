@@ -166,7 +166,10 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 #pv table.lesrep td:nth-child(-n+2){white-space:nowrap}
 #pv .lesex{margin-top:26px;border-top:2px solid #ddd;padding-top:10px}
 #pv h3.lesh{background:#fff4c2;border-left:5px solid #f2b705;border-radius:6px;padding:6px 12px;margin:16px 0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lesact button.sentbtn{background:#e3f6e8;border-color:#8fd19e;color:#1b5e20;font-weight:700}
+.hwcard{border-left:5px solid #3aa66a}
 .lescard{border:1px solid var(--line);border-left:5px solid #3aa66a;border-radius:10px;padding:10px 14px;margin:10px 0}
+#saybox{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:3000;width:min(580px,94vw);display:flex;flex-direction:column;gap:8px;pointer-events:none}.sayitem{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;background:#fff8e1;color:var(--ink);border:1px solid #f2d27a;border-left:6px solid #f2b705;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:.97rem}.sayitem .saytxt{flex:1;white-space:pre-line;overflow-wrap:anywhere}.sayitem button{min-height:30px;padding:2px 10px}@media print{#saybox{display:none}}
 .vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
 table.stk thead th{position:sticky;top:0;z-index:2;background:#eaf4fd;box-shadow:0 1px 0 var(--line)}
@@ -253,7 +256,7 @@ function studentHTML(){
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
  const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}${t.lockS&&!doneSt(t)?` <span class="lockchip" title="Resources and word search are switched off from the moment you open this exercise until you submit it">🔒 Closed book</span>`:""}</div></div>${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}${fbNew(t.id,id)?`<span class="badge s-submitted" style="margin-left:6px">New feedback</span>`:""}</div>`).join(""):`<div class="empty">Nothing here.</div>`;
  return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}<button data-tab="les" class="${tab==="les"?"on":""}">My lessons</button>${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
- (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
+ (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+lesHwCard(id)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
 }
 
 /* ===== Teacher screens ===== */
@@ -261,7 +264,7 @@ function teacherHTML(){
  const tabs=[["ov","Overview"],["ex","Exercises"],["rsc","Resources"],["les","Lessons"],["stu","Students"],["prog","Progress"],["rep","Parent reports"],["set","Settings"]];
  let h=`<div class="tabs">${tabs.map(([k,l])=>`<button data-tab="${k}" class="${tab===k?"on":""}">${l}</button>`).join("")}</div>`;
  if(tab==="ov"||tab==="todo"){
-  h+=activeHTML()+overviewHTML();
+  h+=bkRemindHTML()+activeHTML()+overviewHTML();
  }else if(tab==="stu"){
   h+=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>Students</h2>${sortSel("srt_stu","stu",SA)}</div><div class="scroll"><table><thead><tr><th>Name</th><th>PIN</th><th>Status</th><th>Open tasks</th><th>Late or overdue</th><th></th></tr></thead><tbody>`+S.students.map(s=>{const m=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived);return `<tr><td>${esc(s.name)}</td>${pinCell(s)}<td data-st="${s.id}">${statusInner(s)}</td><td>${m.filter(t=>!["submitted","late"].includes(status(t,s.id)[0])).length}</td><td>${m.filter(t=>["late","overdue"].includes(status(t,s.id)[0])).length}</td><td><button data-spin="${s.id}">Change PIN</button> <button data-sdel="${s.id}">Remove</button></td></tr>`}).join("")+`</tbody></table></div>
   <h3 style="margin-top:18px">Add a student</h3><div class="grid2"><div><label for="stn">Name</label><input id="stn"></div><div><label for="stp">PIN (at least 6 characters)</label><input id="stp" autocomplete="off"></div></div><p><button class="p" id="addst">Add student</button></p></div>`;
@@ -371,7 +374,7 @@ function bind2(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
  const rd=()=>{if($("#rs2")){rep.sid=$("#rs2").value;rep.from=$("#rf2").value;rep.to=$("#rt2").value;if($("#rlang"))setRepLang($("#rlang").value);if($("#rmist"))rep.mist=$("#rmist").checked;rep.comments=rep.comments||{};$$("[data-rc]").forEach(e=>rep.comments[e.dataset.rc]=e.value)}};
  if($("#rg2")){
-  $("#rg2").onclick=()=>{rd();if(!rep.sid){alert("Choose a student or All students first.");return}if(rep.from>rep.to){alert("The start date must be before the end date.");return}rep.show=true;render()};
+  $("#rg2").onclick=()=>{rd();if(!rep.sid){say("Choose a student or All students first.");return}if(rep.from>rep.to){say("The start date must be before the end date.");return}rep.show=true;render()};
   $("#rs2").onchange=()=>{rd();rep.show=false;render()};
   if($("#rlang"))$("#rlang").onchange=()=>{rd();render()};
   if($("#rmist"))$("#rmist").onchange=()=>{rd();render()};
@@ -379,7 +382,7 @@ function bind2(){
  const rpName=()=>{const st=S.students.find(x=>x.id===rep.sid);return "report-"+(st?st.name:"all-students")+"-"+iso(Date.now())};
  if($("#rp_img"))$("#rp_img").onclick=()=>{rd();saveImg(document.getElementById("repall"),rpName(),false)};
  if($("#rp_share"))$("#rp_share").onclick=()=>{rd();saveImg(document.getElementById("repall"),rpName(),true)};
- if($("#rp2"))$("#rp2").onclick=()=>{rd();try{window.print()}catch(e){alert("Printing is blocked here. Use Download report file instead.")}};
+ if($("#rp2"))$("#rp2").onclick=()=>{rd();try{window.print()}catch(e){say("Printing is blocked here. Use Download report file instead.")}};
  if($("#rd2"))$("#rd2").onclick=async()=>{rd();try{const d={save:async({filename,data})=>dlBlob(filename,new Blob([data],{type:"text/html"}))};
   const L=rep.sid==="all"?S.students:S.students.filter(s=>s.id===rep.sid);
   const html=`<!DOCTYPE html><html lang="${rep.lang==="vi"?"vi":"en"}"><head><meta charset="utf-8"><title>${RTX().title}</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:30px auto;padding:0 16px;color:#111}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:8px;text-align:left}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.stat{border:1px solid #ccc;border-radius:8px;padding:8px 12px}.stat b{display:block;font-size:1.4rem}.cm{border-left:4px solid #3b4cca;padding:4px 14px;margin-top:16px;white-space:pre-wrap}.sub{color:#555}</style></head><body>${L.map(s=>`<div style="page-break-after:always">${repBody(s.id)}</div>`).join("")}</body></html>`;
@@ -394,9 +397,9 @@ function bind2(){
   if($("#qg_res"))$("#qg_res").onchange=()=>{qbRead();const id=$("#qg_res").value;qg.rid=id;qg.topics=null;if(id){const d=vpDefaults(S.res.find(x=>x.id===id));qg.from=d.from;qg.to=d.to}render()};
   if($("#qg_add"))$("#qg_add").onclick=()=>{qbRead();const r=S.res.find(x=>x.id===qg.rid);if(!r)return;
    qg.from=+$("#qg_from").value;qg.to=+$("#qg_to").value;qg.n=+$("#qg_n").value;
-   if(qg.from===qg.to)return alert("Choose two different columns.");
-   if(document.querySelectorAll(".qg_tp").length&&!document.querySelectorAll(".qg_tp:checked").length)return alert("Tick at least one topic.");
-   const qs=qlistGen(r,qg.from,qg.to,qg.n,qg.topics);if(!qs.length)return alert("This list has no words for those columns.");
+   if(qg.from===qg.to)return say("Choose two different columns.");
+   if(document.querySelectorAll(".qg_tp").length&&!document.querySelectorAll(".qg_tp:checked").length)return say("Tick at least one topic.");
+   const qs=qlistGen(r,qg.from,qg.to,qg.n,qg.topics);if(!qs.length)return say("This list has no words for those columns.");
    const blank=q=>!String(q.q||"").trim()&&!String(q.a||"").trim()&&!(q.o||[]).some(x=>String(x).trim());
    qb.qs=qb.qs.filter(q=>!blank(q));qb.qs.push(...qs);if(!String(qb.title||"").trim())qb.title="Practice: "+r.title+(qg.topics&&qg.topics.length===1?" – "+qg.topics[0]:"");
    render();toast(qs.length+" questions added")};
@@ -405,30 +408,30 @@ function bind2(){
   if($("#qaddrw"))$("#qaddrw").onclick=()=>{qbRead();qb.qs.push({t:"rewrite",q:"",a:""});render()};
   if($("#qaddopen"))$("#qaddopen").onclick=()=>{qbRead();qb.qs.push({t:"open",q:""});render()};
   $$("[data-qdel]").forEach(b=>b.onclick=()=>{qbRead();qb.qs.splice(+b.dataset.qdel,1);render()});
-  const doSave=asCopy=>{const m=meta();if(m)return alert(m);
-   if(qb.kind==="link"){const url=(qb.url||"").trim();if(!/^https?:\/\/\S+$/i.test(url))return alert("Enter the link, starting with https://");
+  const doSave=asCopy=>{const m=meta();if(m)return say(m);
+   if(qb.kind==="link"){const url=(qb.url||"").trim();if(!/^https?:\/\/\S+$/i.test(url))return say("Enter the link, starting with https://");
     if(qb.editId&&!asCopy){Object.assign(S.tasks.find(x=>x.id===qb.editId),{title:qb.title.trim(),desc:qb.desc,due:qb.due,url});save();resetQb();tab="ex";exSub="manage";render();toast("Exercise updated");return}
     const qb0=!!qb.editId;S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"link",url,assigned:[],lib:true});save();{resetQb();tab="ex";exSub="manage"}render();toast(qb0?"Saved as a new exercise":"Saved. Open Manage and tick the students who should get it.");return}
    const quiz=[];
-   for(const [i,q] of qb.qs.entries()){if(q.t==="block"){if(!(q.q.trim()||(q.txt||"").trim()||q.img||(q.aud||"").trim()||(q.vid||"").trim()))return alert("Content block "+(i+1)+" is empty.");quiz.push({t:"block",q:q.q.trim()});continue}
-    if(!q.q.trim())return alert("Question "+(i+1)+" needs text.");
-    if(q.t==="mc"){const o=q.o.map((x,j)=>[x.trim(),j]).filter(x=>x[0]);const a=o.findIndex(x=>x[1]===q.a);if(o.length<2||a<0)return alert("Question "+(i+1)+" needs at least two options and a correct option selected.");quiz.push({t:"mc",q:q.q.trim(),o:o.map(x=>x[0]),a})}
-    else if(q.t==="open")quiz.push({t:"open",q:q.q.trim()});else{if(!String(q.a).trim())return alert("Question "+(i+1)+" needs a correct answer.");quiz.push({t:q.t,q:q.q.trim(),a:String(q.a).trim()})}}
-   for(const[i,q]of qb.qs.entries()){if(q.aud&&q.aud.trim()&&!audioInfo(q.aud))return alert("Item "+(i+1)+": the audio is not a valid file name or link.");if(q.vid&&q.vid.trim()&&!videoInfo(q.vid))return alert("Item "+(i+1)+": the video must be a YouTube or Google Drive link, or a .mp4 file.")}
+   for(const [i,q] of qb.qs.entries()){if(q.t==="block"){if(!(q.q.trim()||(q.txt||"").trim()||q.img||(q.aud||"").trim()||(q.vid||"").trim()))return say("Content block "+(i+1)+" is empty.");quiz.push({t:"block",q:q.q.trim()});continue}
+    if(!q.q.trim())return say("Question "+(i+1)+" needs text.");
+    if(q.t==="mc"){const o=q.o.map((x,j)=>[x.trim(),j]).filter(x=>x[0]);const a=o.findIndex(x=>x[1]===q.a);if(o.length<2||a<0)return say("Question "+(i+1)+" needs at least two options and a correct option selected.");quiz.push({t:"mc",q:q.q.trim(),o:o.map(x=>x[0]),a})}
+    else if(q.t==="open")quiz.push({t:"open",q:q.q.trim()});else{if(!String(q.a).trim())return say("Question "+(i+1)+" needs a correct answer.");quiz.push({t:q.t,q:q.q.trim(),a:String(q.a).trim()})}}
+   for(const[i,q]of qb.qs.entries()){if(q.aud&&q.aud.trim()&&!audioInfo(q.aud))return say("Item "+(i+1)+": the audio is not a valid file name or link.");if(q.vid&&q.vid.trim()&&!videoInfo(q.vid))return say("Item "+(i+1)+": the video must be a YouTube or Google Drive link, or a .mp4 file.")}
    qb.qs.forEach((q,i)=>{if(q.txt&&q.txt.trim())quiz[i].txt=q.txt.trim();if(q.img)quiz[i].img=q.img;if(q.aud&&q.aud.trim())quiz[i].aud=q.aud.trim();if(q.vid&&q.vid.trim())quiz[i].vid=q.vid.trim()});
-   if(!quiz.some(x=>x.t!=="block"))return alert("Add at least one question.");
+   if(!quiz.some(x=>x.t!=="block"))return say("Add at least one question.");
    if(qb.editId&&!asCopy){const t=S.tasks.find(x=>x.id===qb.editId);Object.assign(t,{title:qb.title.trim(),desc:qb.desc,due:qb.due,maxRetries:qb.retries,quiz,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk});save();resetQb();tab="ex";exSub="manage";render();toast("Exercise updated");return}
    if(qb.editId){S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:[],lib:true,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk});save();resetQb();tab="ex";exSub="manage";render();toast("Saved as a new exercise");return}
    S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:qb.as,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk});save();{resetQb();tab="ex";exSub="manage"}render();toast("Saved. Open Manage and tick the students who should get it.")};
   $("#qsave").onclick=()=>doSave(false);if($("#qsavecopy"))$("#qsavecopy").onclick=()=>doSave(true);if($("#qcancel"))$("#qcancel").onclick=()=>{resetQb();tab="ex";exSub="manage";render()};
-  if($("#qup"))$("#qup").onclick=()=>{const m=meta();if(m)return alert(m);const f=$("#uf").files[0];if(!f)return alert("Choose a .csv or .html file first.");
+  if($("#qup"))$("#qup").onclick=()=>{const m=meta();if(m)return say(m);const f=$("#uf").files[0];if(!f)return say("Choose a .csv or .html file first.");
    const fr=new FileReader();fr.onload=()=>{const txt=String(fr.result).replace(/^\uFEFF/,"");const task={id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,assigned:qb.as};
     if(/\.html?$/i.test(f.name)){task.kind="html";task.html=txt}
     else{const rows=parseCSV(txt);if(/^type$/i.test(((rows[0]||[])[0]||"").trim()))rows.shift();const quiz=[];
      for(const r of rows){const ty=(r[0]||"").trim().toLowerCase(),q=(r[1]||"").trim(),ans=(r[2]||"").trim();
       if((ty==="fill"||ty==="rewrite")&&q&&ans)quiz.push({t:ty,q,a:plainFmt(ans)});else if(ty==="open"&&q)quiz.push({t:"open",q})
       else if(ty==="mc"){const o=r.slice(3).map(x=>x.trim()).filter(Boolean);let a=o.findIndex(x=>plainFmt(x).trim().toLowerCase()===plainFmt(ans).trim().toLowerCase());if(a<0&&/^\d+$/.test(ans))a=+ans-1;if(q&&o.length>=2&&a>=0&&a<o.length)quiz.push({t:"mc",q,o,a})}}
-     if(!quiz.length)return alert("No valid questions found. Check the CSV format shown below the upload box.");task.kind="quiz";task.quiz=quiz;task.maxRetries=qb.retries}
+     if(!quiz.length)return say("No valid questions found. Check the CSV format shown below the upload box.");task.kind="quiz";task.quiz=quiz;task.maxRetries=qb.retries}
     S.tasks.push(task);save();{resetQb();tab="ex";exSub="manage"}render();toast("Saved. Open Manage and tick the students who should get it.")};fr.readAsText(f)};
  }
 }
@@ -673,13 +676,13 @@ function bindGB(){
    else if(a==="addcol"&&b.cols.length<8){b.cols.push("");b.rows.forEach(r=>r.push(""));redraw()}
    else if(a==="delrow"){b.rows.splice(+t.dataset.r,1);redraw()}
    else if(a==="delcol"&&b.cols.length>1){const j=+t.dataset.j;b.cols.splice(j,1);b.rows.forEach(r=>r.splice(j,1));redraw()}
-   else if(a==="paste"){const ta=w.querySelectorAll(".gbb")[i].querySelector(".gbpaste");try{m[i]=gbTableFrom(ta.value);redraw()}catch(err){alert(err.message)}}};
+   else if(a==="paste"){const ta=w.querySelectorAll(".gbb")[i].querySelector(".gbpaste");try{m[i]=gbTableFrom(ta.value);redraw()}catch(err){say(err.message)}}};
   w.onchange=async e=>{const t=e.target;
-   if(t.classList&&t.classList.contains("gbimp")){const f=t.files&&t.files[0];if(!f)return;if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");
-    try{const add=gbFromCSV(await f.text());t.value="";gbImportAsk(gbModel(k),add,()=>redraw(true))}catch(err){alert(err.message);t.value=""}return}
+   if(t.classList&&t.classList.contains("gbimp")){const f=t.files&&t.files[0];if(!f)return;if(f.size>1500000)return say("This file is too big. Keep it under 1.5 MB.");
+    try{const add=gbFromCSV(await f.text());t.value="";gbImportAsk(gbModel(k),add,()=>redraw(true))}catch(err){say(err.message);t.value=""}return}
    const i=blk(t);if(i<0||!t.files||!t.files[0])return;const m=gbModel(k),f=t.files[0];
-   if(t.classList.contains("gbfile")){try{m[i].src=await shrinkImage(f);redraw()}catch(err){alert(err.message)}}
-   else if(t.classList.contains("gbcsv")){if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");try{m[i]=gbTableFrom(await f.text());redraw()}catch(err){alert(err.message)}}};
+   if(t.classList.contains("gbfile")){try{m[i].src=await shrinkImage(f);redraw()}catch(err){say(err.message)}}
+   else if(t.classList.contains("gbcsv")){if(f.size>1500000)return say("This file is too big. Keep it under 1.5 MB.");try{m[i]=gbTableFrom(await f.text());redraw()}catch(err){say(err.message)}}};
   w.querySelectorAll("details.gprev").forEach(d=>d.ontoggle=()=>{if(d.open)d.querySelector(".gprevb").innerHTML=gbView(gbClean(gbModel(k)),"pv"+k)||`<div class="sub">Nothing to show yet.</div>`});
  });
 }
@@ -709,34 +712,34 @@ function bind4(){
   const rd=()=>{rf2.type=$("#ra_type").value;rf2.title=$("#ra_title").value;rf2.to=$("#ra_to").value;rf2.desc=$("#ra_desc")?$("#ra_desc").value:rf2.desc;if($("#ra_url"))rf2.url=$("#ra_url").value;if($("#ra_words"))rf2.words=$("#ra_words").value;if($("#ra_wf"))rf2.wf=$("#ra_wf").value;if($("#ra_fold"))rf2.fold=$("#ra_fold").checked;rf2.sel=[...$$(".ra_sel")].filter(c=>c.checked).map(c=>c.value);rf2.notes={};$$(".ra_note").forEach(i=>{if(i.value.trim())rf2.notes[i.dataset.sid]=i.value})};
   gbSync=rd;
   $("#ra_type").onchange=()=>{rd();render()};
-  if($("#ra_wffile"))$("#ra_wffile").onchange=async()=>{const f=$("#ra_wffile").files[0];if(!f)return;if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");rd();rf2.wf=(await f.text()).replace(/^\uFEFF/,"");render()};
+  if($("#ra_wffile"))$("#ra_wffile").onchange=async()=>{const f=$("#ra_wffile").files[0];if(!f)return;if(f.size>1500000)return say("This file is too big. Keep it under 1.5 MB.");rd();rf2.wf=(await f.text()).replace(/^\uFEFF/,"");render()};
   if($("#ra_wfsample"))$("#ra_wfsample").onclick=()=>dlBlob("word-forms-sample.csv",new Blob(["\uFEFF"+WF_SAMPLE],{type:"text/csv"}));
-  if($("#ra_vfile"))$("#ra_vfile").onchange=async()=>{const f=$("#ra_vfile").files[0];if(!f)return;if(f.size>1500000){$("#ra_vfile").value="";return alert("This file is too big. Keep it under 1.5 MB.")}rd();rf2.vf={name:f.name,text:await f.text()};render()};
+  if($("#ra_vfile"))$("#ra_vfile").onchange=async()=>{const f=$("#ra_vfile").files[0];if(!f)return;if(f.size>1500000){$("#ra_vfile").value="";return say("This file is too big. Keep it under 1.5 MB.")}rd();rf2.vf={name:f.name,text:await f.text()};render()};
   if($("#ra_vfdel"))$("#ra_vfdel").onclick=()=>{rd();rf2.vf=null;render()};
-  if($("#ra_pics"))$("#ra_pics").onchange=async e=>{rd();try{for(const f of [...e.target.files]){if(rf2.pics.length>=8)break;rf2.pics.push(await shrinkImage(f))}}catch(err){alert(err.message)}render()};
+  if($("#ra_pics"))$("#ra_pics").onchange=async e=>{rd();try{for(const f of [...e.target.files]){if(rf2.pics.length>=8)break;rf2.pics.push(await shrinkImage(f))}}catch(err){say(err.message)}render()};
   $$("[data-rapicdel]").forEach(b=>b.onclick=()=>{rd();rf2.pics.splice(+b.dataset.rapicdel,1);render()});$("#ra_to").onchange=()=>{rd();render()};
-  $("#ra_add").onclick=async()=>{rd();const title=rf2.title.trim();if(!title)return alert("Add a title.");
-   if(rf2.to==="chosen"&&!rf2.sel.length)return alert("Tick at least one student.");
+  $("#ra_add").onclick=async()=>{rd();const title=rf2.title.trim();if(!title)return say("Add a title.");
+   if(rf2.to==="chosen"&&!rf2.sel.length)return say("Tick at least one student.");
    const r={id:"r"+Date.now(),type:rf2.type,title,to:rf2.to==="chosen"?rf2.sel.slice():rf2.to==="none"?[]:"all"};
    r.description=(rf2.desc||"").trim();
    if(rf2.to==="chosen"){r.notes={};rf2.sel.forEach(id=>{if((rf2.notes[id]||"").trim())r.notes[id]=rf2.notes[id].trim()})}
    const reset=()=>{rf2={type:rf2.type,title:"",url:"",words:"",to:"all",sel:[],notes:{},desc:"",pics:[],gb:[],wf:"",vf:null};rscSub="manage";toast("Resource added")};
-   if(rf2.type==="text"){const tb=gbClean(rf2.gb||[]);if(!r.description&&!rf2.pics.length&&!tb.length)return alert("Add some text, a picture or some content.");r.words={pics:rf2.pics.slice()};if(tb.length)r.words.blocks=tb;if(rf2.fold)r.words.fold=true;S.res.push(r);save();reset();render()}
-   else if(rf2.type==="wordforms"){let wf;try{wf=wfParse(rf2.wf)}catch(err){return alert(err.message)}r.words={wf};S.res.push(r);save();reset();render()}
-   else if(rf2.type==="grammar"){const blocks=gbClean(rf2.gb);if(!blocks.length)return alert("Add at least one block with some content to the lesson.");r.words={blocks};S.res.push(r);save();reset();render()}
-   else if(rf2.type==="link"){if(!/^https?:\/\//.test(rf2.url.trim()))return alert("Enter a URL starting with https://");r.url=rf2.url.trim();S.res.push(r);save();reset();render()}
+   if(rf2.type==="text"){const tb=gbClean(rf2.gb||[]);if(!r.description&&!rf2.pics.length&&!tb.length)return say("Add some text, a picture or some content.");r.words={pics:rf2.pics.slice()};if(tb.length)r.words.blocks=tb;if(rf2.fold)r.words.fold=true;S.res.push(r);save();reset();render()}
+   else if(rf2.type==="wordforms"){let wf;try{wf=wfParse(rf2.wf)}catch(err){return say(err.message)}r.words={wf};S.res.push(r);save();reset();render()}
+   else if(rf2.type==="grammar"){const blocks=gbClean(rf2.gb);if(!blocks.length)return say("Add at least one block with some content to the lesson.");r.words={blocks};S.res.push(r);save();reset();render()}
+   else if(rf2.type==="link"){if(!/^https?:\/\//.test(rf2.url.trim()))return say("Enter a URL starting with https://");r.url=rf2.url.trim();S.res.push(r);save();reset();render()}
    else if(rf2.type==="vocab"){
     const vf=rf2.vf;
     if(vf){
      const txt=vf.text.replace(/^\uFEFF/,""),first=txt.split(/\r?\n/)[0]||"";
      const dl=[",",";","\t"].map(c=>[c,first.split(c).length]).sort((x,y)=>y[1]-x[1])[0][0];
      const rows=parseCSV(txt,dl).map(row=>row.map(x=>x.trim()));
-     if(rows.length<2)return alert("The file needs a heading row and at least one word.");
-     const cols=rows[0];if(cols.length<2||cols.length>8||cols.some(c=>!c))return alert("The first row must have 2 to 8 column headings, none empty.");
+     if(rows.length<2)return say("The file needs a heading row and at least one word.");
+     const cols=rows[0];if(cols.length<2||cols.length>8||cols.some(c=>!c))return say("The first row must have 2 to 8 column headings, none empty.");
      r.words={cols,rows:rows.slice(1).filter(x=>x.some(Boolean)).map(x=>cols.map((_,i)=>x[i]||""))};
     }else{
      const list=rf2.words.split("\n").map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.split(/\s+[-–—]\s+|\s*[:\t]\s*/);return{w:m[0],m:m.slice(1).join(" - ")}});
-     if(!list.length)return alert("Upload a CSV file or type at least one word.");r.words=list}
+     if(!list.length)return say("Upload a CSV file or type at least one word.");r.words=list}
     S.res.push(r);save();reset();render()}
   };
  }
@@ -763,7 +766,7 @@ async function loadAll(uid,keep,silent){
    return{id:r.id,title:r.title,type:r.type,url:r.url,words:r.words||undefined,description:r.description||"",notes,to:T?(r.to_all?"all":rows.filter(a=>a.has_access).map(a=>a.student_id)):"all"}});
   s2.activity={};act.forEach(a=>{s2.activity[a.student_id]=a});
   s2.lessons=[];s2.lesOk=false;s2.lcom={};s2.lsheet={};s2.lcfg=null;try{s2.lessons=await q(sb.from("lessons").select("*"))||[];s2.lesOk=true}catch(e){}
-  if(T&&s2.lesOk){try{(await q(sb.from("lesson_comments").select("*"))||[]).forEach(r=>s2.lcom[r.lesson_id]=r.comment)}catch(e){}try{(await q(sb.from("lesson_sheets").select("*"))||[]).forEach(r=>s2.lsheet[r.student_id]={url:r.sheet_url,prefix:r.tab_prefix})}catch(e){}try{const c=await q(sb.from("lesson_config").select("*"));s2.lcfg=(c&&c[0])||null}catch(e){}}
+  if(T&&s2.lesOk){try{(await q(sb.from("lesson_comments").select("*"))||[]).forEach(r=>s2.lcom[r.lesson_id]=r.comment)}catch(e){}try{(await q(sb.from("lesson_sheets").select("*"))||[]).forEach(r=>s2.lsheet[r.student_id]={url:r.sheet_url,prefix:r.tab_prefix,days:r.usual_days||"",start:r.usual_start||"",end:r.usual_end||""})}catch(e){}try{const c=await q(sb.from("lesson_config").select("*"));s2.lcfg=(c&&c[0])||null}catch(e){}}
   s2.labels={};s2.labelsOk=false;if(T){try{const lr=await q(sb.from("item_labels").select("*"));s2.labelsOk=true;lr.forEach(r=>{const k=r.kind+"|"+r.item_id;(s2.labels[k]=s2.labels[k]||[]).push(r.label)})}catch(e){}}
   let fbr=[];try{fbr=await q(sb.from("feedback").select("*"))}catch(e){}
   s2.fb={};s2.fbRows=fbr;fbr.forEach(r=>{const k=r.exercise_id+"_"+r.student_id;(s2.fb[k]=s2.fb[k]||{})[r.item]={comment:r.comment||"",mark:r.mark||"",at:r.updated_at}});s2.exSig={};s2.kSig={};s2.aSig={};s2.tasks.forEach(t=>{s2.exSig[t.id]=sigEx(t);if(t.quiz)s2.kSig[t.id]=sigKey(t);s2.aSig[t.id]=sigAsg(t)});
@@ -772,7 +775,7 @@ async function loadAll(uid,keep,silent){
   if(!keep){user=T?{id:me.id,name:me.name,role:"teacher"}:{id:me.id,name:me.name,role:"student" };tab=T?"ov":"todo";open=null;view=null}
   if(T){stopBeat();startPoll()}else{stopPoll();startBeat()}
   render();
- }catch(e){console.error(e);if(!silent)alert("Could not load your data: "+(e.message||e))}
+ }catch(e){console.error(e);if(!silent)say("Could not load your data: "+(e.message||e))}
 }
 let pushing=false,pushAgain=false;
 async function pushAll(){
@@ -840,18 +843,18 @@ function bind5(){
    {const sus=t.quiz?fillSus(t,b):[],key=t.id+"|"+sus.join(",");
     if(sus.length&&fillWarn!==key){fillWarn=key;render();const x=$(".fillwarn");if(x)x.scrollIntoView({behavior:"smooth",block:"center"});return}
     fillWarn=null}
-   try{await q(sb.rpc("submit_exercise",{p_ex:t.id,p_data:{ans:b.ans||[],text:b.text||null,hs:b.hs||null}}));await mySub(t.id);render()}catch(e){alert("Could not submit: "+(e.message||e))}};
-  $$("[data-rw]").forEach(b=>b.onclick=async()=>{try{await q(sb.rpc("start_rewrite",{p_ex:t.id,p_item:+b.dataset.rw}));await mySub(t.id);render()}catch(e){alert("Could not open the rewrite: "+(e.message||e)+"\n\nIf this says the function does not exist, Ms Anh needs to run update-19.sql in Supabase first.")}});
-  if($("#retry"))$("#retry").onclick=async()=>{try{await q(sb.rpc("start_retry",{p_ex:t.id}));await mySub(t.id);render()}catch(e){alert("No retry available: "+(e.message||e))}};
+   try{await q(sb.rpc("submit_exercise",{p_ex:t.id,p_data:{ans:b.ans||[],text:b.text||null,hs:b.hs||null}}));await mySub(t.id);render()}catch(e){say("Could not submit: "+(e.message||e))}};
+  $$("[data-rw]").forEach(b=>b.onclick=async()=>{try{await q(sb.rpc("start_rewrite",{p_ex:t.id,p_item:+b.dataset.rw}));await mySub(t.id);render()}catch(e){say("Could not open the rewrite: "+(e.message||e)+"\n\nIf this says the function does not exist, Ms Anh needs to run update-19.sql in Supabase first.")}});
+  if($("#retry"))$("#retry").onclick=async()=>{try{await q(sb.rpc("start_retry",{p_ex:t.id}));await mySub(t.id);render()}catch(e){say("No retry available: "+(e.message||e))}};
  }
- if($("#addst"))$("#addst").onclick=async()=>{const name=$("#stn").value.trim(),pin=$("#stp").value;if(!name||pin.length<6)return alert("Enter a name and a PIN of at least 6 characters.");
-  try{await manage({action:"create",name,pin});await loadAll(user.id,true);toast("Student added")}catch(e){alert("Could not add student: "+e.message)}};
+ if($("#addst"))$("#addst").onclick=async()=>{const name=$("#stn").value.trim(),pin=$("#stp").value;if(!name||pin.length<6)return say("Enter a name and a PIN of at least 6 characters.");
+  try{await manage({action:"create",name,pin});await loadAll(user.id,true);toast("Student added")}catch(e){say("Could not add student: "+e.message)}};
  $$("[data-eye]").forEach(b=>b.onclick=()=>{const s=S.students.find(x=>x.id===b.dataset.eye),sp=document.querySelector('[data-pv="'+s.id+'"]'),on=b.getAttribute("aria-pressed")==="true";
   sp.textContent=on?"••••••":s.pin;b.setAttribute("aria-pressed",String(!on));b.setAttribute("aria-label",(on?"Show":"Hide")+" PIN for "+s.name);b.innerHTML=on?EYE:EYEOFF});
- $$("[data-spin]").forEach(b=>b.onclick=async()=>{const s=S.students.find(x=>x.id===b.dataset.spin),pin=prompt("New PIN for "+s.name+" (at least 6 characters):");if(!pin)return;if(pin.length<6)return alert("The PIN must be at least 6 characters.");
-  try{await manage({action:"set_pin",id:s.id,pin});s.pin=pin;render();toast("PIN changed")}catch(e){alert("Could not change PIN: "+e.message)}});
+ $$("[data-spin]").forEach(b=>b.onclick=async()=>{const s=S.students.find(x=>x.id===b.dataset.spin),pin=prompt("New PIN for "+s.name+" (at least 6 characters):");if(!pin)return;if(pin.length<6)return say("The PIN must be at least 6 characters.");
+  try{await manage({action:"set_pin",id:s.id,pin});s.pin=pin;render();toast("PIN changed")}catch(e){say("Could not change PIN: "+e.message)}});
  $$("[data-sdel]").forEach(b=>b.onclick=async()=>{const s=S.students.find(x=>x.id===b.dataset.sdel);if(!confirm("Remove "+s.name+" and all their work? This cannot be undone."))return;
-  try{await manage({action:"delete",id:s.id});await loadAll(user.id,true);toast("Student removed")}catch(e){alert("Could not remove student: "+e.message)}});
+  try{await manage({action:"delete",id:s.id});await loadAll(user.id,true);toast("Student removed")}catch(e){say("Could not remove student: "+e.message)}});
 }
 let libView=null;
 function libSummary(t){
@@ -1000,12 +1003,12 @@ function pvRender(){
  document.getElementById("pv_x").onclick=()=>{pv=null;pvRender()};
  document.getElementById("pv_img").onclick=()=>saveImg(document.getElementById("pvsheet"),x.title||"print",false);
  if(document.getElementById("pv_share"))document.getElementById("pv_share").onclick=()=>saveImg(document.getElementById("pvsheet"),x.title||"print",true);
- document.getElementById("pv_go").onclick=()=>{const old=document.title;document.title=String(x.title||"Print").replace(/[\\/:*?"<>|]+/g," ");window.addEventListener("afterprint",()=>{document.title=old},{once:true});try{window.print()}catch(e){document.title=old;alert("Printing is blocked here. Open the site in a normal browser window and try again.")}};
+ document.getElementById("pv_go").onclick=()=>{const old=document.title;document.title=String(x.title||"Print").replace(/[\\/:*?"<>|]+/g," ");window.addEventListener("afterprint",()=>{document.title=old},{once:true});try{window.print()}catch(e){document.title=old;say("Printing is blocked here. Open the site in a normal browser window and try again.")}};
  const a=document.getElementById("pv_ans");if(a)a.onchange=()=>{pv.ans=a.checked;pvRender()};
  const c=document.getElementById("pv_col");if(c)c.onchange=()=>{pv.col=+c.value;pvRender()};
 }
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-pvx]"):null;if(!b)return;const[kind,id]=b.dataset.pvx.split("|");pv={kind,id,ans:kind==="ex",col:-1};pvRender();const g=document.getElementById("pv_go");if(g)g.focus()});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pv){pv=null;pvRender()}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&pv){const wasLes=pv.kind==="les";pv=null;pvRender();if(wasLes)render()}});
 
 /* Labels for exercises and resources (teacher only) */
 let lbx=null;
@@ -1021,22 +1024,22 @@ function lbxRender(){
   <p class="row" style="margin-top:14px"><button class="p" id="lbx_save">Save</button><button id="lbx_x">Cancel</button></p></div>`;
   const keep=()=>{lbx.sel=[...el.querySelectorAll(".lbx_c")].filter(c=>c.checked).map(c=>c.value)};
   el.querySelectorAll(".lbx_c").forEach(c=>c.onchange=keep);
-  const add=()=>{keep();const v=el.querySelector("#lbx_new").value.trim().replace(/\s+/g," ");if(!v)return;if(v.length>40)return alert("A label can have up to 40 characters.");const ex=L.find(x=>x.toLowerCase()===v.toLowerCase())||v;if(!lbx.sel.includes(ex))lbx.sel.push(ex);lbxRender();const n=el.querySelector("#lbx_new");if(n)n.focus()};
+  const add=()=>{keep();const v=el.querySelector("#lbx_new").value.trim().replace(/\s+/g," ");if(!v)return;if(v.length>40)return say("A label can have up to 40 characters.");const ex=L.find(x=>x.toLowerCase()===v.toLowerCase())||v;if(!lbx.sel.includes(ex))lbx.sel.push(ex);lbxRender();const n=el.querySelector("#lbx_new");if(n)n.focus()};
   el.querySelector("#lbx_add").onclick=add;el.querySelector("#lbx_new").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}};
   el.querySelector("#lbx_x").onclick=()=>{lbx=null;lbxRender()};
   el.querySelector("#lbx_save").onclick=async()=>{keep();const before=lblOf(lbx.kind,lbx.id),now=lbx.sel,addL=now.filter(x=>!before.includes(x)),delL=before.filter(x=>!now.includes(x));
    try{if(addL.length)await q(sb.from("item_labels").insert(addL.map(label=>({kind:lbx.kind,item_id:lbx.id,label}))));
     for(const label of delL)await q(sb.from("item_labels").delete().eq("kind",lbx.kind).eq("item_id",lbx.id).eq("label",label));
-    S.labels[lbx.kind+"|"+lbx.id]=now.slice();lbx=null;lbxRender();render();toast("Labels saved")}catch(e){alert("Could not save the labels: "+(e.message||e))}};
+    S.labels[lbx.kind+"|"+lbx.id]=now.slice();lbx=null;lbxRender();render();toast("Labels saved")}catch(e){say("Could not save the labels: "+(e.message||e))}};
  }else{
   el.setAttribute("aria-label","Manage labels");
   const cnt=x=>Object.entries(S.labels).filter(([k,v])=>v.includes(x)).length;
   el.innerHTML=`<div class="lbbox"><h2 style="margin-top:0">Manage labels</h2><p class="sub" style="margin-top:0">Renaming or deleting a label changes it on every exercise and resource. Deleting a label never deletes the work.</p>${L.map(x=>`<div class="lbrow"><span><span class="lbl">${esc(x)}</span> <span class="sub">· ${cnt(x)} item${cnt(x)===1?"":"s"}</span></span><button data-lbren="${esc(x)}">Rename</button><button data-lbdel="${esc(x)}">Delete</button></div>`).join("")||`<p class="sub">No labels.</p>`}<p><button class="p" id="lbx_x">Done</button></p></div>`;
   el.querySelector("#lbx_x").onclick=()=>{lbx=null;lbxRender()};
-  el.querySelectorAll("[data-lbren]").forEach(b=>b.onclick=async()=>{const old=b.dataset.lbren,nv=(prompt("New name for “"+old+"”:",old)||"").trim().replace(/\s+/g," ");if(!nv||nv===old)return;if(nv.length>40)return alert("A label can have up to 40 characters.");
-   try{await q(sb.rpc("rename_label",{p_old:old,p_new:nv}));Object.keys(S.labels).forEach(k=>{const v=S.labels[k];if(v.includes(old))S.labels[k]=[...new Set(v.map(x=>x===old?nv:x))]});["ex","rsc"].forEach(k=>{if(mf[k].label===old)mf[k].label=nv});lbxRender();render();toast("Label renamed")}catch(e){alert("Could not rename the label: "+(e.message||e))}});
+  el.querySelectorAll("[data-lbren]").forEach(b=>b.onclick=async()=>{const old=b.dataset.lbren,nv=(prompt("New name for “"+old+"”:",old)||"").trim().replace(/\s+/g," ");if(!nv||nv===old)return;if(nv.length>40)return say("A label can have up to 40 characters.");
+   try{await q(sb.rpc("rename_label",{p_old:old,p_new:nv}));Object.keys(S.labels).forEach(k=>{const v=S.labels[k];if(v.includes(old))S.labels[k]=[...new Set(v.map(x=>x===old?nv:x))]});["ex","rsc"].forEach(k=>{if(mf[k].label===old)mf[k].label=nv});lbxRender();render();toast("Label renamed")}catch(e){say("Could not rename the label: "+(e.message||e))}});
   el.querySelectorAll("[data-lbdel]").forEach(b=>b.onclick=async()=>{const x=b.dataset.lbdel;if(!confirm("Delete the label “"+x+"” from "+cnt(x)+" item(s)? The exercises and resources themselves are kept."))return;
-   try{await q(sb.from("item_labels").delete().eq("label",x));Object.keys(S.labels).forEach(k=>{S.labels[k]=S.labels[k].filter(y=>y!==x)});["ex","rsc"].forEach(k=>{if(mf[k].label===x)mf[k].label=""});lbxRender();render();toast("Label deleted")}catch(e){alert("Could not delete the label: "+(e.message||e))}});
+   try{await q(sb.from("item_labels").delete().eq("label",x));Object.keys(S.labels).forEach(k=>{S.labels[k]=S.labels[k].filter(y=>y!==x)});["ex","rsc"].forEach(k=>{if(mf[k].label===x)mf[k].label=""});lbxRender();render();toast("Label deleted")}catch(e){say("Could not delete the label: "+(e.message||e))}});
  }
  const f=el.querySelector("input,button");if(f)f.focus();
 }
@@ -1087,7 +1090,7 @@ function gbMerge(old,add){
   if(i>=0){pics+=O[i].blocks.filter(b=>b.t==="img").length;O[i]={...a};used.add(i);upd++}else{O.push(a);neu++}});
  return{list:O.flatMap(o=>o.blocks),upd,neu,pics}}
 function gbImportAsk(m,add,done){
- if(!add.length)return alert("No lesson pieces found in the file.");
+ if(!add.length)return say("No lesson pieces found in the file.");
  const fin=msg=>{dupClose();done();toast(msg)};
  if(!m.length){m.push(...add);return fin(add.length+" block(s) imported")}
  const pics=m.filter(b=>b.t==="img").length,mg=gbMerge(m,add),secs=gbSections(add).filter(x=>x.key!=="\u0000start");
@@ -1150,7 +1153,10 @@ const lesDur=(a,b)=>{const s=lesMin(a),e=lesMin(b);return s!=null&&e!=null&&e>s?
 const lesHM=n=>Math.floor(n/60)+":"+lesP2(n%60);
 const lesTime=l=>[l.start_t,l.end_t].filter(Boolean).join("–");
 const lesConn=()=>!!(S.lcfg&&S.lcfg.script_url&&S.lcfg.script_key);
-const lesSheet=sid=>(S.lsheet||{})[sid]||{url:"",prefix:""};
+const lesSheet=sid=>(S.lsheet||{})[sid]||{url:"",prefix:"",days:"",start:"",end:""};
+const lesDays=sid=>String(lesSheet(sid).days||"").split(",").filter(x=>/^[0-6]$/.test(x)).map(Number);
+function lesNextDay(sid,from,inclusive,skipTaken){const ds=lesDays(sid);if(!ds.length)return"";const taken=new Set(lesOf(sid).map(l=>l.day));
+ for(let k=inclusive?0:1;k<21;k++){const d=new Date(from+"T12:00:00");d.setDate(d.getDate()+k);const v=iso(d.getTime());if(ds.includes(d.getDay())&&!(skipTaken&&taken.has(v)))return v}return""}
 function lesHwText(f){const ex=(f.hw_ex||[]).map(id=>S.tasks.find(t=>t.id===id)).filter(Boolean).map(t=>"• "+t.title);return [String(f.homework||"").trim(),...ex].filter(Boolean).join("\n")}
 function lesSplitHw(text,sid){const ex=[],rest=[];String(text||"").split(/\n/).forEach(l=>{const m=/^\s*•\s*(.+)$/.exec(l),t=m&&S.tasks.find(x=>x.title.trim()===m[1].trim()&&x.assigned.includes(sid));if(t&&!ex.includes(t.id))ex.push(t.id);else rest.push(l)});return{homework:rest.join("\n").trim(),hw_ex:ex}}
 function lesMonthName(ym){const[y,m]=ym.split("-").map(Number);return new Date(y,m-1,15).toLocaleDateString("en-GB",{month:"long",year:"numeric"})}
@@ -1182,11 +1188,14 @@ function lesHTML(){
  const s=S.students.find(x=>x.id===les.sid);
  if(s){
   const sh=lesSheet(s.id),list=lesOf(s.id);
-  h+=`<details style="margin-top:12px" ${sh.url?"":"open"}><summary><b>${esc(s.name)}’s Google Sheet</b>${sh.url?` · <a href="${esc(sh.url)}" target="_blank" rel="noopener">Open the sheet ↗</a>`:" · not set yet"}</summary>
+  h+=`<details style="margin-top:12px" ${sh.url?"":"open"}><summary><b>${esc(s.name)}’s Google Sheet and usual lesson time</b>${sh.url?` · <a href="${esc(sh.url)}" target="_blank" rel="noopener">Open the sheet ↗</a>`:" · not set yet"}</summary>
    <label for="les_su">Link to the Google Sheet file</label><input id="les_su" value="${esc(sh.url||"")}" placeholder="https://docs.google.com/spreadsheets/d/…">
    <label for="les_sp">Tab name beginning (only if the file is shared with another student)</label><input id="les_sp" value="${esc(sh.prefix||"")}" style="max-width:220px" placeholder="e.g. Pooh">
    <div class="sub">Leave empty when the tabs are called like “2026.12”. Write “Pooh” when they are called “Pooh 2026.12”.</div>
-   <p><button id="les_ssave">Save sheet settings</button></p></details>`;
+   <fieldset style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px"><legend><b>Usual lesson days and time (optional)</b></legend><div class="sub">Used to fill in the date and time when you press “Add a lesson”, and the homework due date (the next lesson). You can always change them in the form.</div>
+    <div class="row" style="margin:6px 0">${[1,2,3,4,5,6,0].map(d=>`<label class="pick" style="margin:0"><input type="checkbox" class="les_day" value="${d}" ${lesDays(s.id).includes(d)?"checked":""}><span>${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d]}</span></label>`).join("")}</div>
+    <div class="row" style="align-items:flex-end"><div><label for="les_ust" style="margin-top:0">Start</label><input type="time" id="les_ust" value="${esc(sh.start||"")}"></div><div><label for="les_uet" style="margin-top:0">End</label><input type="time" id="les_uet" value="${esc(sh.end||"")}"></div></div></fieldset>
+   <p><button id="les_ssave">Save settings</button></p></details>`;
   if(les.msg)h+=`<div class="note" role="status" style="margin-top:10px">${esc(les.msg)}</div>`;
   h+=`<p class="row" style="margin-top:12px"><button class="p" id="les_add" ${les.busy?"disabled":""}>Add a lesson</button><button id="les_read" ${les.busy||!conn||!sh.url?"disabled":""}>Read again from the sheet</button><button id="les_tidy" ${les.busy||!conn||!sh.url?"disabled":""}>Tidy up past months</button></p>`;
   if(les.form)h+=lesFormHTML(s);
@@ -1195,25 +1204,31 @@ function lesHTML(){
    h+=`<div class="row" style="align-items:flex-end;margin-top:6px"><div><label for="les_m" style="margin-top:0">Month</label><select id="les_m" style="width:auto"><option value="">All months</option>${allM.map(ym=>`<option value="${ym}" ${les.month===ym?"selected":""}>${lesMonthName(ym)}</option>`).join("")}</select></div></div>`;
    const months=les.month?[les.month]:allM;
    h+=months.map(ym=>{const ls=list.filter(l=>l.day.slice(0,7)===ym),tot=ls.reduce((n,l)=>n+lesDur(l.start_t,l.end_t),0);
-    return `<div class="row" style="justify-content:space-between;align-items:center;margin:18px 0 6px"><h3 style="margin:0">${lesMonthName(ym)} <span class="sub" style="font-weight:400">· ${ls.length} lesson${ls.length===1?"":"s"}${tot?" · "+lesHM(tot)+" hours":""}</span></h3><button data-lprm="${ym}">Print month report</button></div><div class="scroll"><table class="lestbl"><colgroup><col style="width:96px"><col style="width:110px"><col style="width:15%"><col style="width:19%"><col><col style="width:84px"></colgroup><thead><tr><th>Date</th><th>Time</th><th>Lesson</th><th>Homework</th><th>Comment (parents only)</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${ls.map(l=>`<tr><td>${(()=>{const d=new Date(l.day+"T12:00:00");return `<b>${d.toLocaleDateString("en-GB",{weekday:"short"})}</b><br>${d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}`})()}</td><td>${esc(lesTime(l))}</td><td>${fmtText(l.content||"")}</td><td>${fmtText(lesHwText(l))}</td><td>${fmtText((S.lcom||{})[l.id]||"")}</td><td><div class="rowact lesact"><button data-led="${l.id}">Edit</button><button data-lpr="${l.id}">Print</button><button data-ldel="${l.id}">Delete</button></div></td></tr>`).join("")}</tbody></table></div>`}).join("")}
+    return `<div class="row" style="justify-content:space-between;align-items:center;margin:18px 0 6px"><h3 style="margin:0">${lesMonthName(ym)} <span class="sub" style="font-weight:400">· ${ls.length} lesson${ls.length===1?"":"s"}${tot?" · "+lesHM(tot)+" hours":""}</span></h3><button data-lprm="${ym}">Print month report</button></div><div class="scroll"><table class="lestbl"><colgroup><col style="width:96px"><col style="width:110px"><col style="width:15%"><col style="width:19%"><col><col style="width:84px"></colgroup><thead><tr><th>Date</th><th>Time</th><th>Lesson</th><th>Homework</th><th>Comment (parents only)</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${ls.map(l=>`<tr><td>${(()=>{const d=new Date(l.day+"T12:00:00");return `<b>${d.toLocaleDateString("en-GB",{weekday:"short"})}</b><br>${d.toLocaleDateString("en-GB",{day:"numeric",month:"short"})}`})()}</td><td>${esc(lesTime(l))}</td><td>${fmtText(l.content||"")}</td><td>${fmtText(lesHwText(l))}</td><td>${fmtText((S.lcom||{})[l.id]||"")}</td><td><div class="rowact lesact"><button data-led="${l.id}">Edit</button><button data-lpr="${l.id}">Print</button><button data-ldel="${l.id}">Delete</button><button data-lsent="${l.id}" class="${l.report_sent?"sentbtn":""}" aria-pressed="${l.report_sent?"true":"false"}" title="${l.report_sent?"Report sent "+fmtDT(l.report_sent)+". Press to mark as not sent.":"Mark the report as sent"}">${l.report_sent?"✓ Sent":"Mark sent"}</button></div></td></tr>`).join("")}</tbody></table></div>`}).join("")}
  }
  return h+`</div>`;
 }
 function lesFormHTML(s){
- const f=les.form,exs=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived).sort((a,b)=>dueOf(b,s.id).localeCompare(dueOf(a,s.id))).slice(0,40);
+ const f=les.form;f.hw_due=f.hw_due||{};
+ const mine=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived).sort((a,b)=>dueOf(b,s.id).localeCompare(dueOf(a,s.id))).slice(0,40);
+ const extra=(f.hw_ex||[]).map(id=>S.tasks.find(t=>t.id===id)).filter(t=>t&&!mine.includes(t));
+ const exs=extra.concat(mine),others=S.tasks.filter(t=>!t.archived&&!exs.includes(t)).sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:"base"}));
+ const defDue=t=>f.hw_due[t.id]||(t.assigned.includes(s.id)?dueOf(t,s.id):(lesNextDay(s.id,f.day||iso(Date.now()),false,false)||iso(new Date((f.day||iso(Date.now()))+"T12:00:00").getTime()+7*864e5)));
  return `<div class="panel" id="lesform" style="margin:10px 0;border:2px solid var(--acc)"><h3 style="margin-top:0">${f.id?"Edit lesson":"New lesson"} · ${esc(s.name)}</h3>
   <div class="row" style="align-items:flex-end"><div><label for="lf_d" style="margin-top:0">Date</label><input type="date" id="lf_d" value="${esc(f.day)}"></div><div><label for="lf_s" style="margin-top:0">Start</label><input type="time" id="lf_s" value="${esc(f.start_t)}"></div><div><label for="lf_e" style="margin-top:0">End</label><input type="time" id="lf_e" value="${esc(f.end_t)}"></div></div>
   <label for="lf_c">Lesson (Nội dung)</label><textarea id="lf_c" class="fmt" style="min-height:70px">${esc(f.content)}</textarea>
   <label for="lf_h">Homework (Bài tập)</label><textarea id="lf_h" class="fmt" style="min-height:60px" placeholder="e.g. Workbook p.12, learn 10 words">${esc(f.homework)}</textarea>
-  ${exs.length?`<fieldset class="note" style="margin-top:8px;border:1px solid var(--line)"><legend><b>Add exercises from the site as homework</b></legend>${exs.map(t=>`<label class="pick" style="margin:4px 0"><input type="checkbox" class="lf_x" value="${t.id}" ${(f.hw_ex||[]).includes(t.id)?"checked":""}><span>${esc(t.title)} <span class="sub">· due ${fmt(dueOf(t,s.id))}</span></span></label>`).join("")}</fieldset>`:""}
+  <fieldset class="note" style="margin-top:8px;border:1px solid var(--line)"><legend><b>Add exercises from the site as homework</b></legend><div class="sub" style="margin-bottom:6px">Tick an exercise and choose its due date. When you save, ${esc(s.name)} gets the exercise with that due date (or the due date is changed).</div>
+   ${exs.map(t=>{const on=(f.hw_ex||[]).includes(t.id),has=t.assigned.includes(s.id);return `<div class="row lfxrow" style="margin:4px 0;align-items:center;flex-wrap:wrap"><label class="pick" style="margin:0;flex:1;min-width:220px"><input type="checkbox" class="lf_x" value="${t.id}" ${on?"checked":""}><span>${esc(t.title)}${has?"":` <span class="sub">· not given to ${esc(s.name)} yet</span>`}</span></label><label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">Due <input type="date" class="lf_xd" data-x="${t.id}" value="${esc(defDue(t))}" ${on?"":"disabled"} aria-label="Due date for ${esc(t.title)}" style="width:auto"></label></div>`}).join("")||`<div class="sub">${esc(s.name)} has no exercises yet.</div>`}
+   ${others.length?`<div class="row" style="margin-top:8px;align-items:flex-end"><div><label for="lf_xadd" style="margin-top:0">Add another exercise</label><select id="lf_xadd" style="width:auto;max-width:100%"><option value="">Choose an exercise…</option>${others.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select></div></div>`:""}</fieldset>
   <label for="lf_m">Comment for parents (Nhận xét)</label><textarea id="lf_m" class="fmt" style="min-height:70px">${esc(f.comment)}</textarea>
   <div class="sub">Only parents see this, in the Google Sheet. Students never see it on the site.</div>
   <p class="row" style="margin-top:12px"><button class="p" id="lf_save" ${les.busy?"disabled":""}>Save</button><button id="lf_cancel">Cancel</button></p></div>`;
 }
-function lesKeep(){const g=id=>document.getElementById(id);if(!les.form||!g("lf_d"))return;const f=les.form;f.day=g("lf_d").value;f.start_t=g("lf_s").value;f.end_t=g("lf_e").value;f.content=g("lf_c").value;f.homework=g("lf_h").value;f.comment=g("lf_m").value;f.hw_ex=[...document.querySelectorAll(".lf_x")].filter(x=>x.checked).map(x=>x.value)}
+function lesKeep(){const g=id=>document.getElementById(id);if(!les.form||!g("lf_d"))return;const f=les.form;f.day=g("lf_d").value;f.start_t=g("lf_s").value;f.end_t=g("lf_e").value;f.content=g("lf_c").value;f.homework=g("lf_h").value;f.comment=g("lf_m").value;f.hw_ex=[...document.querySelectorAll(".lf_x")].filter(x=>x.checked).map(x=>x.value);f.hw_due=f.hw_due||{};document.querySelectorAll(".lf_xd").forEach(x=>{if(x.value)f.hw_due[x.dataset.x]=x.value})}
 async function lesRead(sid,manual){
  const sh=lesSheet(sid),s=S.students.find(x=>x.id===sid);if(!s)return;
- if(!lesConn()||!sh.url){if(manual)alert("Connect Google Sheets and add this student’s sheet link first.");return}
+ if(!lesConn()||!sh.url){if(manual)say("Connect Google Sheets and add this student’s sheet link first.");return}
  les.busy=true;les.msg="Reading "+s.name+"’s Google Sheet…";lesKeep();render();
  try{
   const r=await gs("read",{fileUrl:sh.url,prefix:sh.prefix||""}),mine=lesOf(sid),byDay={};mine.forEach(l=>byDay[l.day]=l);
@@ -1238,37 +1253,44 @@ async function lesRead(sid,manual){
 }
 async function lesSave(){
  lesKeep();const f=les.form,sid=les.sid,s=S.students.find(x=>x.id===sid);if(!f||!s)return;
- if(!/^\d{4}-\d{2}-\d{2}$/.test(f.day||""))return alert("Choose the date of the lesson.");
- if(f.start_t&&f.end_t&&lesMin(f.end_t)<=lesMin(f.start_t))return alert("The end time must be after the start time.");
- if(lesOf(sid).some(l=>l.day===f.day&&l.id!==f.id))return alert("There is already a lesson on "+fmt(f.day)+". Edit that one instead.");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(f.day||""))return say("Choose the date of the lesson.");
+ if(f.start_t&&f.end_t&&lesMin(f.end_t)<=lesMin(f.start_t))return say("The end time must be after the start time.");
+ if(lesOf(sid).some(l=>l.day===f.day&&l.id!==f.id))return say("There is already a lesson on "+fmt(f.day)+". Edit that one instead.");
  const row={student_id:sid,day:f.day,start_t:f.start_t||"",end_t:f.end_t||"",content:(f.content||"").trim(),homework:(f.homework||"").trim(),hw_ex:f.hw_ex||[],updated_at:new Date().toISOString()};
- les.busy=true;render();let saved;
+ for(const id of row.hw_ex){const d=(f.hw_due||{})[id];if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d))return say("Choose a due date for every ticked exercise.")}
+ les.busy=true;render();let saved,given=[],moved=[];
+ try{for(const id of row.hw_ex){const t=S.tasks.find(x=>x.id===id),d=(f.hw_due||{})[id];if(!t)continue;
+   if(!t.assigned.includes(sid)){t.assigned.push(sid);t.dues=t.dues||{};if(d)t.dues[sid]=d;given.push(t.title)}
+   else if(d&&d!==dueOf(t,sid)){t.dues=t.dues||{};t.dues[sid]=d;moved.push(t.title)}}
+  if(given.length||moved.length)await pushAll();
+ }catch(e){les.busy=false;render();return say("Could not give out the homework exercises: "+(e.message||e))}
  try{
   if(f.id){saved=(await q(sb.from("lessons").update(row).eq("id",f.id).select()))[0];const i=S.lessons.findIndex(l=>l.id===f.id);if(i>=0)S.lessons[i]=saved}
   else{saved=(await q(sb.from("lessons").insert(row).select()))[0];S.lessons.push(saved)}
   const cm=(f.comment||"").trim();
   if(cm)await q(sb.from("lesson_comments").upsert({lesson_id:saved.id,comment:cm}));else await q(sb.from("lesson_comments").delete().eq("lesson_id",saved.id));
   S.lcom[saved.id]=cm;
- }catch(e){les.busy=false;render();return alert("Could not save the lesson: "+(e.message||e))}
+ }catch(e){les.busy=false;render();return say("Could not save the lesson: "+(e.message||e))}
  const sh=lesSheet(sid);
  if(lesConn()&&sh.url){
   try{const r=await gs("write",{fileUrl:sh.url,prefix:sh.prefix||"",oldDate:f.id&&f.oldDay&&f.oldDay!==f.day?f.oldDay:"",lesson:{date:saved.day,start:saved.start_t,end:saved.end_t,content:saved.content,comment:S.lcom[saved.id]||"",homework:lesHwText(saved)}});
    les.msg=`Saved. Also written to the Google Sheet (tab “${r.tab}”, row ${r.row}).`}
   catch(e){les.msg="Saved on the site, but NOT in the Google Sheet: "+(e.message||e)+" Open the lesson and press Save again to retry."}}
+ if(given.length)les.msg+=" "+s.name+" now has: "+given.join(", ")+".";if(moved.length)les.msg+=" New due date for: "+moved.join(", ")+".";
  else les.msg="Saved on the site only. "+(lesConn()?"Add this student’s Google Sheet link to write lessons into the sheet.":"Connect Google Sheets to write lessons into the sheet.");
  les.form=null;les.busy=false;render();
 }
 
 async function lesTidy(sids){
  const list=sids.filter(id=>lesSheet(id).url),names=list.map(id=>(S.students.find(x=>x.id===id)||{}).name||"?");
- if(!list.length)return alert("No student has a Google Sheet link yet.");
+ if(!list.length)return say("No student has a Google Sheet link yet.");
  if(!confirm("Tidy up "+(list.length===1?names[0]+"’s sheet":list.length+" students’ sheets")+"?\n\nIn every month before this one, rows that have only a date (no time, lesson, comment or homework) will have the date cleared. Real lessons and this month are not touched."))return;
  les.busy=true;les.connOpen=true;lesKeep();const out=[];
  for(let k=0;k<list.length;k++){const id=list[k],sh=lesSheet(id);les.msg="Tidying "+names[k]+"’s sheet… ("+(k+1)+" of "+list.length+")";render();
   try{const r=await gs("tidy",{fileUrl:sh.url,prefix:sh.prefix||""});out.push(names[k]+": "+(r.cleared?r.cleared+" date(s) cleared in "+r.tabs.join(", "):"nothing to tidy")+(r.warnings&&r.warnings.length?" (check: "+r.warnings.join("; ")+")":""))}
   catch(e){const m=String(e.message||e);out.push(names[k]+": "+(/Unknown action/.test(m)?"your Google script is the old version. Press “Copy the script again”, then in Google: Deploy → Manage deployments → ✏️ → Version: New version → Deploy.":"could not tidy: "+m));if(/Unknown action/.test(m))break}}
  les.msg="Tidy up finished. "+out.join(" · ");les.busy=false;
- if(!les.sid&&list.length>1)alert(les.msg);render();
+ if(!les.sid&&list.length>1)say(les.msg);render();
 }
 
 
@@ -1283,8 +1305,8 @@ async function saveImg(el,name,share){
   const c=await window.html2canvas(el,{scale:sc,backgroundColor:"#ffffff",useCORS:true,logging:false});
   const blob=await new Promise(k=>c.toBlob(k,"image/png"));if(!blob)throw new Error("The image could not be created.");
   const file=String(name).replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-+|-+$/g,"")+".png";
-  if(share){await navigator.share({files:[new File([blob],file,{type:"image/png"})],title:file});return}
-  dlBlob(file,blob)}catch(e){if(e&&e.name==="AbortError")return;alert("Could not make the image: "+(e.message||e))}
+  if(share){await navigator.share({files:[new File([blob],file,{type:"image/png"})],title:file});return true}
+  dlBlob(file,blob);return true}catch(e){if(e&&e.name==="AbortError")return false;say("Could not make the image: "+(e.message||e));return false}
 }
 /* Lesson reports for parents: one lesson, or a whole month */
 const LT={vi:{one:"Báo cáo buổi học",month:"Báo cáo tháng",stu:"Học sinh",date:"Ngày học",time:"Giờ học",hrs:"Số giờ",content:"Nội dung",hw:"Bài tập",cm:"Nhận xét",tot:"Tổng",lessons:"buổi",hours:"giờ",none:"Không có buổi học nào."},
@@ -1300,6 +1322,8 @@ function pvLesSheet(){
  const s=S.students.find(x=>x.id===pv.id);if(!s)return null;const ls=lesOf(s.id).filter(l=>l.day.slice(0,7)===pv.ym).reverse(),tot=ls.reduce((n,l)=>n+lesDur(l.start_t,l.end_t),0),[y,m]=pv.ym.split("-");
  return {title:s.name+" "+pv.ym,file:(s.name+"-"+pv.ym),html:`<h1>${L.month} ${pv.lang==="vi"?(+m)+"/"+y:lesMonthName(pv.ym)}</h1><div class="pvmeta"><span>${L.stu}: ${esc(s.name)}</span><span>${L.tot}: ${ls.length} ${L.lessons}${tot?" · "+lesHM(tot)+" "+L.hours:""}</span></div>
   ${ls.length?`<table class="lesrep"><colgroup><col style="width:13%"><col style="width:14%"><col style="width:${cm?"22%":"38%"}"><col style="width:${cm?"20%":"36%"}">${cm?`<col>`:""}</colgroup><thead><tr><th>${L.date}</th><th>${L.time}</th><th>${L.content}</th><th>${L.hw}</th>${cm?`<th>${L.cm}</th>`:""}</tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(pv.lang==="vi"?new Date(l.day+"T12:00:00").toLocaleDateString("vi-VN"):fmt(l.day))}</td><td>${esc(lesTime(l))}</td><td>${lesBr(l.content)}</td><td>${lesBr(lesHwText(l))}</td>${cm?`<td>${lesBr(S.lcom[l.id]||"")}</td>`:""}</tr>`).join("")}</tbody></table>`:`<p>${L.none}</p>`}`}}
+async function lesMarkSent(id,on){const l=S.lessons.find(x=>x.id===id);if(!l)return;const v=on?new Date().toISOString():null;
+ try{await q(sb.from("lessons").update({report_sent:v}).eq("id",id));l.report_sent=v}catch(e){say("Could not save the “report sent” mark: "+(e.message||e)+(/report_sent/.test(String(e.message||e))?"\n\nRun update-28.sql in Supabase first.":""))}}
 function pvLesRender(el){
  const r=pvLesSheet();if(!r){pv=null;return pvRender()}
  if(!el){el=document.createElement("div");el.id="pv";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","Print preview");document.body.appendChild(el)}
@@ -1307,11 +1331,11 @@ function pvLesRender(el){
  const canShare=canShareImg();
  el.innerHTML=`<div class="pvbar noprint"><button class="p" id="pv_go">Print or save as PDF</button><button id="pv_img">Download image</button>${canShare?`<button id="pv_share">Share image</button>`:""}<label for="pv_lang">Language</label><select id="pv_lang"><option value="vi" ${pv.lang==="vi"?"selected":""}>Tiếng Việt</option><option value="en" ${pv.lang==="en"?"selected":""}>English</option></select><label><input type="checkbox" id="pv_cm" ${pv.cm?"checked":""} style="width:auto"> Include the comment</label><button id="pv_x">Close</button><span class="sub">${PDF_HELP} ${IMG_HELP}</span></div>${pv.kind==="les"&&r.stu?(()=>{const list=S.tasks.filter(t=>t.assigned.includes(r.stu.id)).sort(rxCmp(rx.sort||"due-new",r.stu.id));return `<details class="noprint panel" id="pv_exadd" ${pv.exOpen?"open":""} style="max-width:820px;margin:0 auto 14px"><summary><b>Add exercise results</b> · ${rx.ids.length?rx.ids.length+" ticked":"none ticked"}</summary><div class="sub" style="margin:6px 0">Tick exercises to add their results below the lesson, in the same report.</div>${rxPickerHTML(r.stu,list)}</details>`})():""}<div class="sheet" id="pvsheet" style="background:#fff;padding:16px">${r.html}</div>`;
  const g=id=>document.getElementById(id);
- g("pv_x").onclick=()=>{pv=null;pvRender()};
+ g("pv_x").onclick=()=>{pv=null;pvRender();render()};
  g("pv_lang").onchange=()=>{pv.lang=g("pv_lang").value;setRepLang(pv.lang);pvRender()};
  g("pv_cm").onchange=()=>{pv.cm=g("pv_cm").checked;pvRender()};
- g("pv_go").onclick=()=>{const old=document.title;document.title=r.file.replace(/[\\/:*?"<>|]+/g," ");window.addEventListener("afterprint",()=>{document.title=old},{once:true});try{window.print()}catch(e){document.title=old;alert("Printing is blocked here. Open the site in a normal browser window and try again.")}};
- const img=share=>saveImg(g("pvsheet"),r.file,share);
+ g("pv_go").onclick=()=>{if(pv.kind==="les")lesMarkSent(pv.id,true);const old=document.title;document.title=r.file.replace(/[\\/:*?"<>|]+/g," ");window.addEventListener("afterprint",()=>{document.title=old},{once:true});try{window.print()}catch(e){document.title=old;say("Printing is blocked here. Open the site in a normal browser window and try again.")}};
+ const img=async share=>{const ok=await saveImg(g("pvsheet"),r.file,share);if(ok&&pv&&pv.kind==="les")lesMarkSent(pv.id,true)};
  if(g("pv_exadd")){const d=g("pv_exadd");d.addEventListener("toggle",()=>{pv.exOpen=d.open});
   const read=()=>{const m=g("rx_m");if(m)rx.mode=m.value;rxSet([...document.querySelectorAll("#pv .rx_ex")].filter(c=>c.checked).map(c=>c.value))};
   const redraw=()=>{pv.exOpen=true;const y=el.scrollTop;pvRender();const p=document.getElementById("pv");if(p)p.scrollTop=y};
@@ -1327,33 +1351,54 @@ function bindLes(){
  if(g("les_key"))g("les_key").onclick=async()=>{
   try{if(!(S.lcfg&&S.lcfg.script_key)){const a=new Uint8Array(18);crypto.getRandomValues(a);const key=[...a].map(x=>x.toString(16).padStart(2,"0")).join("");
     await q(sb.from("lesson_config").upsert({id:1,script_url:(S.lcfg&&S.lcfg.script_url)||"",script_key:key}));S.lcfg=Object.assign({},S.lcfg||{},{id:1,script_key:key})}}
-  catch(e){return alert("Could not save the secret key: "+(e.message||e))}
+  catch(e){return say("Could not save the secret key: "+(e.message||e))}
   les.showCode=true;les.connOpen=true;lesKeep();render();const t=g("les_code");
   try{await navigator.clipboard.writeText(lesCode());toast("Script copied. Paste it at script.google.com")}catch(e){if(t){t.focus();t.select()}toast("Select the script in the box and copy it")}};
  if(g("les_save"))g("les_save").onclick=async()=>{const u=g("les_url").value.trim();
-  if(u&&!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[^/]+\/exec$/.test(u))return alert("That doesn’t look like a Web app address. It should start with https://script.google.com/macros/s/ and end with /exec.");
-  if(!(S.lcfg&&S.lcfg.script_key))return alert("First press “Make my secret key and copy the script”.");
-  try{await q(sb.from("lesson_config").upsert({id:1,script_url:u,script_key:S.lcfg.script_key}));S.lcfg.script_url=u;les.connOpen=true;toast("Saved");render()}catch(e){alert("Could not save: "+(e.message||e))}};
- if(g("les_test"))g("les_test").onclick=async()=>{g("les_test").disabled=true;try{await gs("ping",{});alert("Connected. The site can talk to your Google script.")}catch(e){alert("Not connected: "+(e.message||e))}finally{const b=g("les_test");if(b)b.disabled=false}};
- if(g("les_ssave"))g("les_ssave").onclick=async()=>{const url=g("les_su").value.trim(),prefix=g("les_sp").value.trim();
-  if(url&&!/^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(url))return alert("Paste the link of the Google Sheet file. It starts with https://docs.google.com/spreadsheets/d/");
-  try{await q(sb.from("lesson_sheets").upsert({student_id:les.sid,sheet_url:url,tab_prefix:prefix}));S.lsheet[les.sid]={url,prefix};les.read[les.sid]=false;toast("Sheet settings saved");render();if(url&&lesConn())lesRead(les.sid,false)}catch(e){alert("Could not save: "+(e.message||e))}};
+  if(u&&!/^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[^/]+\/exec$/.test(u))return say("That doesn’t look like a Web app address. It should start with https://script.google.com/macros/s/ and end with /exec.");
+  if(!(S.lcfg&&S.lcfg.script_key))return say("First press “Make my secret key and copy the script”.");
+  try{await q(sb.from("lesson_config").upsert({id:1,script_url:u,script_key:S.lcfg.script_key}));S.lcfg.script_url=u;les.connOpen=true;toast("Saved");render()}catch(e){say("Could not save: "+(e.message||e))}};
+ if(g("les_test"))g("les_test").onclick=async()=>{g("les_test").disabled=true;try{await gs("ping",{});say("Connected. The site can talk to your Google script.")}catch(e){say("Not connected: "+(e.message||e))}finally{const b=g("les_test");if(b)b.disabled=false}};
+ if(g("les_ssave"))g("les_ssave").onclick=async()=>{const url=g("les_su").value.trim(),prefix=g("les_sp").value.trim(),days=[...document.querySelectorAll(".les_day")].filter(c=>c.checked).map(c=>c.value).join(","),start=g("les_ust").value,end=g("les_uet").value;
+  if(url&&!/^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(url))return say("Paste the link of the Google Sheet file. It starts with https://docs.google.com/spreadsheets/d/");
+  if(start&&end&&lesMin(end)<=lesMin(start))return say("The usual end time must be after the start time.");
+  const old=lesSheet(les.sid),urlChanged=url!==old.url||prefix!==old.prefix;let note="";
+  try{try{await q(sb.from("lesson_sheets").upsert({student_id:les.sid,sheet_url:url,tab_prefix:prefix,usual_days:days,usual_start:start,usual_end:end}))}
+   catch(e){if(!/usual_/.test(String(e.message||e)))throw e;await q(sb.from("lesson_sheets").upsert({student_id:les.sid,sheet_url:url,tab_prefix:prefix}));note="The sheet link was saved. To save usual days and times, run update-28.sql in Supabase first."}
+   S.lsheet[les.sid]=note?{url,prefix,days:old.days,start:old.start,end:old.end}:{url,prefix,days,start,end};
+   if(note)say(note);else toast("Settings saved");if(urlChanged)les.read[les.sid]=false;render();if(urlChanged&&url&&lesConn())lesRead(les.sid,false)}catch(e){say("Could not save: "+(e.message||e))}};
  if(g("les_read"))g("les_read").onclick=()=>lesRead(les.sid,true);
  if(g("les_m"))g("les_m").onchange=()=>{les.month=g("les_m").value;lesKeep();render()};
  document.querySelectorAll("[data-lpr]").forEach(b=>b.onclick=()=>{const l=S.lessons.find(x=>x.id===b.dataset.lpr);if(l&&rx.sid!==l.student_id){rx.sid=l.student_id;rx.ids=[];rx.manual=false;rx.show=false}pv={kind:"les",id:b.dataset.lpr,lang:rx.lang,cm:true,exOpen:false};pvRender()});
  document.querySelectorAll("[data-lprm]").forEach(b=>b.onclick=()=>{pv={kind:"lesm",id:les.sid,ym:b.dataset.lprm,lang:rx.lang,cm:true};pvRender()});
  if(g("les_tidy"))g("les_tidy").onclick=()=>lesTidy([les.sid]);
  if(g("les_tidyall"))g("les_tidyall").onclick=()=>lesTidy(S.students.map(x=>x.id));
- if(g("les_add"))g("les_add").onclick=()=>{const last=lesOf(les.sid)[0];les.form={id:null,day:iso(Date.now()),start_t:last?last.start_t:"",end_t:last?last.end_t:"",content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
+ if(g("les_add"))g("les_add").onclick=()=>{const last=lesOf(les.sid)[0],sh=lesSheet(les.sid);les.form={id:null,day:lesNextDay(les.sid,iso(Date.now()),true,true)||iso(Date.now()),start_t:sh.start||(last?last.start_t:""),end_t:sh.end||(last?last.end_t:""),content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
  document.querySelectorAll("[data-led]").forEach(b=>b.onclick=()=>{const l=S.lessons.find(x=>x.id===b.dataset.led);if(!l)return;les.form={id:l.id,oldDay:l.day,day:l.day,start_t:l.start_t,end_t:l.end_t,content:l.content,homework:l.homework,hw_ex:(l.hw_ex||[]).slice(),comment:(S.lcom||{})[l.id]||""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})});
  document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.ldel);if(!l)return;const sh=lesSheet(l.student_id);
   if(!confirm("Delete the lesson on "+fmt(l.day)+"?"+(lesConn()&&sh.url?" Its row in the Google Sheet will also be emptied.":"")))return;
-  try{await q(sb.from("lessons").delete().eq("id",l.id));S.lessons=S.lessons.filter(x=>x.id!==l.id)}catch(e){return alert("Could not delete: "+(e.message||e))}
+  try{await q(sb.from("lessons").delete().eq("id",l.id));S.lessons=S.lessons.filter(x=>x.id!==l.id)}catch(e){return say("Could not delete: "+(e.message||e))}
   if(lesConn()&&sh.url){try{const r=await gs("delete",{fileUrl:sh.url,prefix:sh.prefix||"",date:l.day});les.msg=r.found?`Deleted. The row in tab “${r.tab}” was emptied.`:"Deleted on the site. It was not found in the Google Sheet."}catch(e){les.msg="Deleted on the site, but the Google Sheet could not be changed: "+(e.message||e)}}else les.msg="Deleted.";
   if(les.form&&les.form.id===l.id)les.form=null;render()});
  if(g("lf_save"))g("lf_save").onclick=lesSave;
+ document.querySelectorAll("[data-lsent]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.lsent);if(!l)return;await lesMarkSent(l.id,!l.report_sent);render()});
+ document.querySelectorAll(".lf_x").forEach(c=>c.onchange=()=>{const d=document.querySelector('.lf_xd[data-x="'+c.value+'"]');if(d)d.disabled=!c.checked});
+ if(g("lf_xadd"))g("lf_xadd").onchange=()=>{const id=g("lf_xadd").value;if(!id)return;lesKeep();if(!les.form.hw_ex.includes(id))les.form.hw_ex.push(id);render();const d=document.querySelector('.lf_xd[data-x="'+id+'"]');if(d)d.focus()};
  if(g("lf_cancel"))g("lf_cancel").onclick=()=>{les.form=null;render()};
 }
+function lesHwCard(id){
+ if(!S.lesOk)return"";const l=(S.lessons||[]).filter(x=>x.student_id===id).sort((a,b)=>b.day.localeCompare(a.day))[0];
+ if(!l||!(l.homework||(l.hw_ex||[]).length))return"";
+ const ex=(l.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(Boolean);
+ return `<div class="panel hwcard"><h2 style="margin-top:0">📒 Homework from your lesson on ${fmt(l.day)}</h2>${l.homework?`<div>${fmtText(l.homework)}</div>`:""}${ex.length?`<div class="row" style="margin-top:8px">${ex.map(t=>t.assigned.includes(id)&&!t.archived?`<button data-open="${t.id}">📝 ${esc(t.title)} <span class="sub">· ${esc(status(t,id)[1])}</span></button>`:`<span class="sub">📝 ${esc(t.title)}</span>`).join("")}</div>`:""}</div>`;
+}
+function bkRemindHTML(){
+ let last=null;try{last=localStorage.getItem("bk_last")}catch(e){}
+ const days=last?Math.floor((Date.now()-new Date(last).getTime())/864e5):null;
+ if(last&&days<=7)return"";
+ return `<div class="note" role="status" style="margin-bottom:14px;border-left:5px solid #f2b705"><b>Backup reminder.</b> ${last?`Your last backup on this device was ${days} days ago (${fmtY(last)}).`:"You haven’t downloaded a backup on this device yet."} Your free Supabase plan keeps no backups, so download one every week. <button id="ov_bk" style="margin-left:6px">Download a backup now</button></div>`;
+}
+document.addEventListener("click",async e=>{if(!(e.target&&e.target.id==="ov_bk"))return;e.target.disabled=true;try{await exportBackup();toast("Backup downloaded")}catch(err){say("Could not make the backup: "+(err.message||err))}render()});
 function lesStudentHTML(id){
  const list=(S.lessons||[]).filter(l=>l.student_id===id).sort((a,b)=>b.day.localeCompare(a.day));
  if(!S.lesOk||!list.length)return `<div class="panel"><h2>My lessons</h2><div class="empty">No lessons yet.</div></div>`;
@@ -1464,7 +1509,7 @@ function shrinkImage(file){
    rej(new Error("This picture is too detailed. Please choose a smaller or simpler one."))};
   img.onerror=()=>rej(new Error("Could not read this picture. Use a JPG or PNG file."));img.src=u})}
 function bind7(){const $$=s=>document.querySelectorAll(s);
- $$(".qfile").forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{qbRead();const d=await shrinkImage(f);qb.qs[+inp.dataset.i].img=d;render()}catch(e){alert(e.message)}});
+ $$(".qfile").forEach(inp=>inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{qbRead();const d=await shrinkImage(f);qb.qs[+inp.dataset.i].img=d;render()}catch(e){say(e.message)}});
  $$("[data-qimgdel]").forEach(b=>b.onclick=()=>{qbRead();qb.qs[+b.dataset.qimgdel].img="";render()});
  $$("[data-qaudall]").forEach(b=>b.onclick=()=>{qbRead();const v=qb.qs[+b.dataset.qaudall].aud||"";qb.qs.forEach(x=>x.aud=v);render()});
  const ab=document.getElementById("qaddblk");if(ab)ab.onclick=()=>{qbRead();qb.qs.push({t:"block",q:"",txt:"",img:"",aud:"",vid:""});render()};
@@ -1691,34 +1736,34 @@ function bind11(){
  const close=()=>{resDraft=null;render()};
  if($("#re_close"))$("#re_close").onclick=close;
  if($("#re_close2"))$("#re_close2").onclick=close;
- if($("#re_wffile"))$("#re_wffile").onchange=async()=>{const f=$("#re_wffile").files[0];if(!f)return;if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");resDraft.wf=(await f.text()).replace(/^\uFEFF/,"");resDraft.wfDirty=true;render()};
+ if($("#re_wffile"))$("#re_wffile").onchange=async()=>{const f=$("#re_wffile").files[0];if(!f)return;if(f.size>1500000)return say("This file is too big. Keep it under 1.5 MB.");resDraft.wf=(await f.text()).replace(/^\uFEFF/,"");resDraft.wfDirty=true;render()};
  if($("#re_wfsample"))$("#re_wfsample").onclick=()=>dlBlob("word-forms-sample.csv",new Blob(["\uFEFF"+WF_SAMPLE],{type:"text/csv"}));
- if($("#re_save"))$("#re_save").onclick=()=>{const e=applyDraft();if(e)return alert(e);resDraft=null;save();render();toast("Resource updated")};
- if($("#re_pic"))$("#re_pic").onchange=async e=>{try{for(const f of [...e.target.files]){if(resDraft.pics.length>=8)break;resDraft.pics.push(await shrinkImage(f))}}catch(err){alert(err.message)}render()};
+ if($("#re_save"))$("#re_save").onclick=()=>{const e=applyDraft();if(e)return say(e);resDraft=null;save();render();toast("Resource updated")};
+ if($("#re_pic"))$("#re_pic").onchange=async e=>{try{for(const f of [...e.target.files]){if(resDraft.pics.length>=8)break;resDraft.pics.push(await shrinkImage(f))}}catch(err){say(err.message)}render()};
  $$("[data-re_picdel]").forEach(b=>b.onclick=()=>{resDraft.pics.splice(+b.dataset.re_picdel,1);render()});
  $$("[data-re_del]").forEach(b=>b.onclick=()=>{resDraft.rows.splice(+b.dataset.re_del,1);render()});
  const wsw=(a,i,j)=>{const t=a[i];a[i]=a[j];a[j]=t};
  $$("[data-re_wcmv]").forEach(b=>b.onclick=()=>{const[i,dx]=b.dataset.re_wcmv.split("|").map(Number),j=i+dx,w=resDraft.wfs;if(j<0||j>=w.cols.length)return;wsw(w.cols,i,j);w.rows.forEach(r=>wsw(r,i,j));render()});
- $$("[data-re_wcdel]").forEach(b=>b.onclick=()=>{const i=+b.dataset.re_wcdel,w=resDraft.wfs;if(w.cols.length<=1)return alert("A table needs at least one column.");const n=w.rows.filter(r=>String(r[i]||"").trim()).length;if(!confirm("Delete the column \u201c"+w.cols[i]+"\u201d"+(n?" and its "+n+" filled cells":"")+"?\n\nNothing is saved until you click Save changes."))return;w.cols.splice(i,1);w.rows.forEach(r=>r.splice(i,1));render()});
- if($("#re_wcadd"))$("#re_wcadd").onclick=()=>{const w=resDraft.wfs,n=($("#re_wcname").value||"").trim();if(!n)return alert("Type a heading for the new column.");if(w.cols.length>=8)return alert("A word forms table can have at most 8 columns.");if(w.cols.some(c=>c.trim().toLowerCase()===n.toLowerCase()))return alert("There is already a column with that heading.");w.cols.push(n);w.rows.forEach(r=>r.push(""));render()};
- if($("#re_wradd"))$("#re_wradd").onclick=()=>{const w=resDraft.wfs;if(w.rows.length>=200)return alert("A word forms table can have at most 200 rows.");w.rows.push(w.cols.map(()=>""));render()};
+ $$("[data-re_wcdel]").forEach(b=>b.onclick=()=>{const i=+b.dataset.re_wcdel,w=resDraft.wfs;if(w.cols.length<=1)return say("A table needs at least one column.");const n=w.rows.filter(r=>String(r[i]||"").trim()).length;if(!confirm("Delete the column \u201c"+w.cols[i]+"\u201d"+(n?" and its "+n+" filled cells":"")+"?\n\nNothing is saved until you click Save changes."))return;w.cols.splice(i,1);w.rows.forEach(r=>r.splice(i,1));render()});
+ if($("#re_wcadd"))$("#re_wcadd").onclick=()=>{const w=resDraft.wfs,n=($("#re_wcname").value||"").trim();if(!n)return say("Type a heading for the new column.");if(w.cols.length>=8)return say("A word forms table can have at most 8 columns.");if(w.cols.some(c=>c.trim().toLowerCase()===n.toLowerCase()))return say("There is already a column with that heading.");w.cols.push(n);w.rows.forEach(r=>r.push(""));render()};
+ if($("#re_wradd"))$("#re_wradd").onclick=()=>{const w=resDraft.wfs;if(w.rows.length>=200)return say("A word forms table can have at most 200 rows.");w.rows.push(w.cols.map(()=>""));render()};
  $$("[data-re_wrmv]").forEach(b=>b.onclick=()=>{const[i,dx]=b.dataset.re_wrmv.split("|").map(Number),j=i+dx,w=resDraft.wfs;if(j<0||j>=w.rows.length)return;wsw(w.rows,i,j);render()});
  $$("[data-re_wrdel]").forEach(b=>b.onclick=()=>{resDraft.wfs.rows.splice(+b.dataset.re_wrdel,1);render()});
  if($("#re_madd"))$("#re_madd").onclick=()=>{resDraft.wfs.mean.push({w:"",t:"noun",m:""});render()};
  $$("[data-re_mdel]").forEach(b=>b.onclick=()=>{resDraft.wfs.mean.splice(+b.dataset.re_mdel,1);render()});
- if($("#re_wfapply"))$("#re_wfapply").onclick=()=>{try{const x=wfParse(resDraft.wf);if(!confirm("Replace the whole table and all meanings with this text?"))return;resDraft.wfs=wfClone(x);resDraft.wfDirty=false;render()}catch(err){alert(err.message)}};
+ if($("#re_wfapply"))$("#re_wfapply").onclick=()=>{try{const x=wfParse(resDraft.wf);if(!confirm("Replace the whole table and all meanings with this text?"))return;resDraft.wfs=wfClone(x);resDraft.wfDirty=false;render()}catch(err){say(err.message)}};
  $$("[data-re_cmv]").forEach(b=>b.onclick=()=>{const[i,dx]=b.dataset.re_cmv.split("|").map(Number),j=i+dx,d=resDraft;if(j<0||j>=d.cols.length)return;const sw=a=>{const t=a[i];a[i]=a[j];a[j]=t};sw(d.cols);d.rows.forEach(r=>{while(r.length<d.cols.length)r.push("");sw(r)});render()});
- $$("[data-re_cdel]").forEach(b=>b.onclick=()=>{const i=+b.dataset.re_cdel,d=resDraft;if(d.cols.length<=1)return alert("A list needs at least one column.");const filled=d.rows.filter(r=>String(r[i]||"").trim()).length;if(!confirm("Delete the column \u201c"+d.cols[i]+"\u201d"+(filled?" and its "+filled+" filled cells":"")+"?\n\nNothing is saved until you click Save changes."))return;d.cols.splice(i,1);d.rows.forEach(r=>r.splice(i,1));render()});
- if($("#re_cadd"))$("#re_cadd").onclick=()=>{const d=resDraft,n=($("#re_cname").value||"").trim();if(!n)return alert("Type a heading for the new column.");if(d.cols.some(c=>c.trim().toLowerCase()===n.toLowerCase()))return alert("There is already a column with that heading.");d.cols.push(n);d.rows.forEach(r=>{while(r.length<d.cols.length)r.push("")});render()};
+ $$("[data-re_cdel]").forEach(b=>b.onclick=()=>{const i=+b.dataset.re_cdel,d=resDraft;if(d.cols.length<=1)return say("A list needs at least one column.");const filled=d.rows.filter(r=>String(r[i]||"").trim()).length;if(!confirm("Delete the column \u201c"+d.cols[i]+"\u201d"+(filled?" and its "+filled+" filled cells":"")+"?\n\nNothing is saved until you click Save changes."))return;d.cols.splice(i,1);d.rows.forEach(r=>r.splice(i,1));render()});
+ if($("#re_cadd"))$("#re_cadd").onclick=()=>{const d=resDraft,n=($("#re_cname").value||"").trim();if(!n)return say("Type a heading for the new column.");if(d.cols.some(c=>c.trim().toLowerCase()===n.toLowerCase()))return say("There is already a column with that heading.");d.cols.push(n);d.rows.forEach(r=>{while(r.length<d.cols.length)r.push("")});render()};
  $$("[data-re_rmv]").forEach(b=>b.onclick=()=>{const[i,dx]=b.dataset.re_rmv.split("|").map(Number),j=i+dx,d=resDraft;if(j<0||j>=d.rows.length)return;const t=d.rows[i];d.rows[i]=d.rows[j];d.rows[j]=t;render()});
- if($("#re_add"))$("#re_add").onclick=()=>{const v=[...$$(".re_new")].map(i=>i.value.trim());if(!v[0])return alert("Type at least the first column.");resDraft.rows.push(v);render();toast("Word added at the end of the list");const x=$("#reseditor");if(x)x.scrollIntoView({block:"end"})};
- if($("#re_csvgo"))$("#re_csvgo").onclick=async()=>{const f=$("#re_csv").files[0];if(!f)return alert("Choose a file first.");if(f.size>1500000)return alert("This file is too big. Keep it under 1.5 MB.");
+ if($("#re_add"))$("#re_add").onclick=()=>{const v=[...$$(".re_new")].map(i=>i.value.trim());if(!v[0])return say("Type at least the first column.");resDraft.rows.push(v);render();toast("Word added at the end of the list");const x=$("#reseditor");if(x)x.scrollIntoView({block:"end"})};
+ if($("#re_csvgo"))$("#re_csvgo").onclick=async()=>{const f=$("#re_csv").files[0];if(!f)return say("Choose a file first.");if(f.size>1500000)return say("This file is too big. Keep it under 1.5 MB.");
   const txt=(await f.text()).replace(/^\uFEFF/,""),first=txt.split(/\r?\n/)[0]||"";
   const dl=[",",";","\t"].map(c=>[c,first.split(c).length]).sort((x,y)=>y[1]-x[1])[0][0];
   const n=resDraft.cols.length;let rows=parseCSV(txt,dl).map(r=>r.map(x=>x.trim()));
   if(rows[0]&&rows[0].map(x=>x.toLowerCase()).join("|")===resDraft.cols.map(x=>x.trim().toLowerCase()).join("|"))rows.shift();
-  if(!rows.length)return alert("No words found in the file.");
-  if(rows.some(r=>r.length>n))return alert("Every row must have "+n+" columns, the same as this list.");
+  if(!rows.length)return say("No words found in the file.");
+  if(rows.some(r=>r.length>n))return say("Every row must have "+n+" columns, the same as this list.");
   rows=rows.map(r=>[...r,...Array(n-r.length).fill("")]);dupUpload(rows)};
 }
 let arBusy=false,notify=null,notifyLoaded=false,notifyBusy=false;
@@ -1761,11 +1806,11 @@ function settingsHTMLMail(){
 function bind12(){
  const $=s=>document.querySelector(s);
  if(tab==="set"&&user&&user.role==="teacher"&&!notifyLoaded)loadNotify();
- const send=async(email,key,site,msg)=>{try{await q(sb.rpc("set_notify",{p_email:email,p_key:key,p_site:site}));notifyLoaded=false;notify=null;toast(msg);loadNotify()}catch(e){alert("Could not save: "+(e.message||e))}};
- if($("#nf_save"))$("#nf_save").onclick=()=>{const e=$("#nf_email").value.trim();if(!e||!e.includes("@"))return alert("Enter your email address.");
-  if(!$("#nf_key").value.trim()&&!(notify&&notify.has_key))return alert("Paste your Resend API key.");send(e,$("#nf_key").value,$("#nf_site").value,"Saved")};
+ const send=async(email,key,site,msg)=>{try{await q(sb.rpc("set_notify",{p_email:email,p_key:key,p_site:site}));notifyLoaded=false;notify=null;toast(msg);loadNotify()}catch(e){say("Could not save: "+(e.message||e))}};
+ if($("#nf_save"))$("#nf_save").onclick=()=>{const e=$("#nf_email").value.trim();if(!e||!e.includes("@"))return say("Enter your email address.");
+  if(!$("#nf_key").value.trim()&&!(notify&&notify.has_key))return say("Paste your Resend API key.");send(e,$("#nf_key").value,$("#nf_site").value,"Saved")};
  if($("#nf_off"))$("#nf_off").onclick=()=>send("","",$("#nf_site").value,"Alerts turned off");
- if($("#nf_test"))$("#nf_test").onclick=async()=>{try{await q(sb.rpc("test_notify"));toast("Test email sent. Check your inbox.")}catch(e){alert("Could not send: "+(e.message||e))}};
+ if($("#nf_test"))$("#nf_test").onclick=async()=>{try{await q(sb.rpc("test_notify"));toast("Test email sent. Check your inbox.")}catch(e){say("Could not send: "+(e.message||e))}};
 }
 function audioInfo(s){
  s=String(s||"").trim();if(!s)return null;let m;
@@ -1795,7 +1840,7 @@ function bind14(){
  document.querySelectorAll("[data-away]").forEach(b=>b.onclick=async()=>{
   const[tid,sid]=b.dataset.away.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   if(!confirm("Put away “"+t.title+"” for "+s.name+"? "+s.name+" will not see it, but their work, their due date and your reports are kept. You can bring it back later, and choose whether they redo it."))return;
-  try{await q(sb.from("exercise_students").update({hidden:true}).eq("exercise_id",tid).eq("student_id",sid));await loadAll(user.id,true);toast("Put away for "+s.name)}catch(e){alert("Could not put it away: "+(e.message||e)+"\n\nIf this mentions a missing column, run update-24.sql in Supabase first.")}});
+  try{await q(sb.from("exercise_students").update({hidden:true}).eq("exercise_id",tid).eq("student_id",sid));await loadAll(user.id,true);toast("Put away for "+s.name)}catch(e){say("Could not put it away: "+(e.message||e)+"\n\nIf this mentions a missing column, run update-24.sql in Supabase first.")}});
  document.querySelectorAll("[data-bring]").forEach(b=>b.onclick=async()=>{
   const[tid,sid,mode]=b.dataset.bring.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   const what=mode==="show"?"as it was":mode==="all"?"and let them redo all questions":"and let them redo only the mistakes";
@@ -1803,27 +1848,27 @@ function bind14(){
   let step="bring it back";
   try{await q(sb.from("exercise_students").update({hidden:false}).eq("exercise_id",tid).eq("student_id",sid));
    if(mode!=="show"){step="open the redo (it is already back for "+s.name+")";await q(sb.rpc(mode==="all"?"allow_redo":"allow_redo_mistakes",{p_ex:tid,p_student:sid}))}
-   await loadAll(user.id,true);toast("Brought back for "+s.name)}catch(e){try{await loadAll(user.id,true)}catch(_){}alert("Could not "+step+": "+(e.message||e))}});
+   await loadAll(user.id,true);toast("Brought back for "+s.name)}catch(e){try{await loadAll(user.id,true)}catch(_){}say("Could not "+step+": "+(e.message||e))}});
  document.querySelectorAll("[data-unmark]").forEach(b=>b.onclick=async()=>{
   const[tid,sid,item]=b.dataset.unmark.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   if(!confirm("Undo your mark on question "+qNum(t,+item)+" for "+s.name+"? The answer counts as wrong again and their score goes down by one."))return;
-  try{await q(sb.rpc("unmark_correct",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Mark undone for "+s.name)}catch(e){alert("Could not undo the mark: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-23.sql in Supabase first.")}});
+  try{await q(sb.rpc("unmark_correct",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Mark undone for "+s.name)}catch(e){say("Could not undo the mark: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-23.sql in Supabase first.")}});
  document.querySelectorAll("[data-markok]").forEach(b=>b.onclick=async()=>{
   const[tid,sid,item]=b.dataset.markok.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   if(!confirm("Mark question "+qNum(t,+item)+" correct for "+s.name+"? Their score goes up by one, the question no longer counts as a mistake, and the reports show a ✓."))return;
-  try{await q(sb.rpc("mark_correct",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Marked correct for "+s.name)}catch(e){alert("Could not mark it correct: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-22.sql in Supabase first.")}});
+  try{await q(sb.rpc("mark_correct",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Marked correct for "+s.name)}catch(e){say("Could not mark it correct: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-22.sql in Supabase first.")}});
  document.querySelectorAll("[data-undoredo]").forEach(b=>b.onclick=async()=>{
   const[tid,sid]=b.dataset.undoredo.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   if(!confirm("Undo the redo of “"+t.title+"” for "+s.name+"? Their last handed-in attempt comes back (answers, score and wrong questions) and the exercise leaves their To-do list. Anything they have typed since the redo opened is discarded."))return;
-  try{await q(sb.rpc("undo_redo",{p_ex:tid,p_student:sid}));await loadAll(user.id,true);toast("Redo undone for "+s.name)}catch(e){alert("Could not undo the redo: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-21.sql in Supabase first.")}});
+  try{await q(sb.rpc("undo_redo",{p_ex:tid,p_student:sid}));await loadAll(user.id,true);toast("Redo undone for "+s.name)}catch(e){say("Could not undo the redo: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-21.sql in Supabase first.")}});
  document.querySelectorAll("[data-redom]").forEach(b=>b.onclick=async()=>{
   const[tid,sid]=b.dataset.redom.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid),n=(sub(tid,sid).wrong||[]).length;
   if(!confirm("Let "+s.name+" redo only the "+n+" question"+(n===1?"":"s")+" they got wrong in “"+t.title+"”? The right answers stay as they are, and every earlier attempt stays in the history. It will appear in their To-do list again. It does not use up their retries."))return;
-  try{await q(sb.rpc("allow_redo_mistakes",{p_ex:tid,p_student:sid}));await loadAll(user.id,true);toast("Mistakes opened for "+s.name)}catch(e){alert("Could not open the redo: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-20.sql in Supabase first.")}});
+  try{await q(sb.rpc("allow_redo_mistakes",{p_ex:tid,p_student:sid}));await loadAll(user.id,true);toast("Mistakes opened for "+s.name)}catch(e){say("Could not open the redo: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-20.sql in Supabase first.")}});
  document.querySelectorAll("[data-redo]").forEach(b=>b.onclick=async()=>{
   const[tid,sid]=b.dataset.redo.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   if(!confirm("Let "+s.name+" redo “"+t.title+"”? Every earlier attempt stays in the history. It will appear in their To-do list again, with all questions open."))return;
-  try{await q(sb.rpc("allow_redo",{p_ex:tid,p_student:sid}));await loadAll(user.id,true);toast("Redo opened for "+s.name)}catch(e){alert("Could not open the redo: "+(e.message||e))}});
+  try{await q(sb.rpc("allow_redo",{p_ex:tid,p_student:sid}));await loadAll(user.id,true);toast("Redo opened for "+s.name)}catch(e){say("Could not open the redo: "+(e.message||e))}});
 }
 /* Fill-in-the-blank answers that look like whole sentences get a gentle warning before hand-in */
 let fillWarn=null;
@@ -1841,6 +1886,12 @@ function fixTags(src){const open={b:-1,i:-1,u:-1,c:-1,h:-1},parts=[],re=/\[(\/?)
  parts.push(src.slice(last));for(const k in open)if(open[k]>=0)parts[open[k]]="";return parts.join("")}
 const plainFmt=s=>fixTags(String(s==null?"":s)).replace(/\[\/?(?:b|i|u|c|h)(?:=[#\w]+)?\]/gi,"");
 function fmtNote(extra){return `<div class="note fmtnote" style="margin-top:8px"><b>Formatting in the file</b><div class="sub">Put text between codes: <code>[b]bold[/b]</code>, <code>[i]italic[/i]</code>, <code>[u]underline[/u]</code>, <code>[c=red]coloured text[/c]</code> (red, orange, green, blue, purple), <code>[h=yellow]highlight[/h]</code> (yellow, green, blue, pink, orange). Start a line with “• ” for a bullet. ${extra||""}</div></div>`}
+function say(m){try{sayBox(m)}catch(e){try{window.alert(String(m))}catch(e2){}}}
+function sayBox(m){let box=document.getElementById("saybox");if(!box){box=document.createElement("div");box.id="saybox";box.setAttribute("role","alert");box.setAttribute("aria-live","assertive");document.body.appendChild(box)}
+ const t=String(m==null?"":m),old=[...box.children].find(x=>x.dataset.t===t);if(old)old.remove();
+ const it=document.createElement("div");it.className="sayitem";it.dataset.t=t;it.innerHTML='<div class="saytxt"></div><button type="button" aria-label="Close this message">✕</button>';it.querySelector(".saytxt").textContent=t;
+ it.querySelector("button").onclick=()=>it.remove();box.appendChild(it);while(box.children.length>3)box.firstChild.remove();
+ setTimeout(()=>it.remove(),Math.min(25000,7000+t.length*70));}
 function fmtText(s){
  let t=esc(fixTags(s==null?"":String(s)));
  for(let k=0;k<3;k++)t=t.replace(/\[c=([#\w]+)\]([\s\S]*?)\[\/c\]/g,(x,n,y)=>{const c=fmtCol(n,"c");return c?`<span style="color:${c}">${y}</span>`:y}).replace(/\[h=([#\w]+)\]([\s\S]*?)\[\/h\]/g,(x,n,y)=>{const c=fmtCol(n,"h");return c?`<mark style="background:${c};color:inherit;padding:0 2px;-webkit-print-color-adjust:exact;print-color-adjust:exact">${y}</mark>`:y}).replace(/\[b\]([\s\S]*?)\[\/b\]/g,"<b>$1</b>").replace(/\[i\]([\s\S]*?)\[\/i\]/g,"<i>$1</i>").replace(/\[u\]([\s\S]*?)\[\/u\]/g,"<u>$1</u>");
@@ -1984,7 +2035,7 @@ async function exportImage(share){
   const stu=S.students.find(s=>s.id===rx.sid),name="results-"+(stu?stu.name:"student").replace(/\W+/g,"-")+"-"+iso(Date.now())+".png";
   if(share){await navigator.share({files:[new File([blob],name,{type:"image/png"})],title:name});return}
   dlBlob(name,blob);
- }catch(e){if(e&&e.name==="AbortError")return;alert("Could not make the image: "+(e.message||e))}
+ }catch(e){if(e&&e.name==="AbortError")return;say("Could not make the image: "+(e.message||e))}
 }
 function bindRxPicker(read,redraw){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
@@ -2004,9 +2055,9 @@ function bind15(){
   $("#rx_s").onchange=()=>{read();rx.ids=[];rx.manual=false;rx.show=false;render()};
   $("#rx_l").onchange=()=>{read();render()};$("#rx_m").onchange=()=>{read();render()};
   bindRxPicker(read,render);
-  $("#rx_go").onclick=()=>{read();if(!rx.sid)return alert("Choose a student first.");if(!rx.ids.length)return alert("Tick at least one exercise.");rx.show=true;render()};
+  $("#rx_go").onclick=()=>{read();if(!rx.sid)return say("Choose a student first.");if(!rx.ids.length)return say("Tick at least one exercise.");rx.show=true;render()};
  }
- if($("#rx_pdf"))$("#rx_pdf").onclick=()=>{read();try{window.print()}catch(e){alert("Printing is not available here.")}};
+ if($("#rx_pdf"))$("#rx_pdf").onclick=()=>{read();try{window.print()}catch(e){say("Printing is not available here.")}};
  if($("#rx_img"))$("#rx_img").onclick=()=>exportImage(false);
  if($("#rx_share")){let ok=false;try{ok=!!(navigator.canShare&&navigator.canShare({files:[new File([""],"a.png",{type:"image/png"})]}))}catch(e){}
   if(ok){$("#rx_share").hidden=false;$("#rx_share").onclick=()=>exportImage(true)}}
@@ -2086,11 +2137,11 @@ function bind17(){
  if($("#vp_tnone"))$("#vp_tnone").onclick=()=>{document.querySelectorAll(".vp_tp").forEach(c=>c.checked=false);tcount()};
  tcount();
  if($("#vp_start"))$("#vp_start").onclick=()=>{vp.from=+$("#vp_from").value;vp.to=+$("#vp_to").value;vp.mode=$("#vp_mode").value;vp.n=+$("#vp_n").value;
-  if(vp.from===vp.to)return alert("Choose two different columns.");
+  if(vp.from===vp.to)return say("Choose two different columns.");
   let ids=V.rows.map((_,k)=>k).filter(k=>String(V.rows[k][vp.from]||"").trim()&&String(V.rows[k][vp.to]||"").trim());
-  const tc=vTopicCol(V.cols);if(tc>=0&&document.querySelector(".vp_tp")){const sel=[...document.querySelectorAll(".vp_tp")].filter(c=>c.checked).map(c=>c.dataset.tp);if(!sel.length)return alert("Tick at least one topic.");vp.topics=sel;ids=ids.filter(k=>sel.includes(vTopicOf(V.rows[k][tc])))}
+  const tc=vTopicCol(V.cols);if(tc>=0&&document.querySelector(".vp_tp")){const sel=[...document.querySelectorAll(".vp_tp")].filter(c=>c.checked).map(c=>c.dataset.tp);if(!sel.length)return say("Tick at least one topic.");vp.topics=sel;ids=ids.filter(k=>sel.includes(vTopicOf(V.rows[k][tc])))}
   ids=ids.map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);if(vp.n)ids=ids.slice(0,vp.n);
-  if(!ids.length)return alert("This list has no words for those columns.");start(ids)};
+  if(!ids.length)return say("This list has no words for those columns.");start(ids)};
  const check=()=>{const v=$("#vp_in").value;vp.ok=vpOk(V.rows[vp.order[vp.i]][vp.to],v);if(vp.ok)vp.score++;else vp.wrong.push(vp.order[vp.i]);vp.checked=true;render()};
  if($("#vp_check"))$("#vp_check").onclick=check;
  if($("#vp_in")){$("#vp_in").focus();$("#vp_in").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check()}}}
@@ -2138,7 +2189,7 @@ function bind18(){
  document.querySelectorAll("[data-askrw]").forEach(btn=>btn.onclick=async()=>{
   const[tid,sid,item]=btn.dataset.askrw.split("|"),t=S.tasks.find(x=>x.id===tid),st=S.students.find(x=>x.id===sid);
   if(!confirm("Ask "+st.name+" to rewrite this answer? It opens again for "+st.name+", who sees the earlier writing and your feedback. The other answers stay as they are, and it does not use up their retries."))return;
-  try{await q(sb.rpc("ask_rewrite",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Rewrite opened for "+st.name)}catch(e){alert("Could not open the rewrite: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-19.sql in Supabase first.")}});
+  try{await q(sb.rpc("ask_rewrite",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Rewrite opened for "+st.name)}catch(e){say("Could not open the rewrite: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-19.sql in Supabase first.")}});
  document.querySelectorAll("[data-fbsave]").forEach(btn=>btn.onclick=async()=>{
   const[tid,sid]=btn.dataset.fbsave.split("|"),items={};
   document.querySelectorAll("[data-fb]").forEach(e=>{(items[e.dataset.fb]=items[e.dataset.fb]||{}).comment=e.value.trim()});
@@ -2150,7 +2201,7 @@ function bind18(){
    if(del.length)await q(sb.from("feedback").delete().eq("exercise_id",tid).eq("student_id",sid).in("item",del));
    const key=tid+"_"+sid;S.fb=S.fb||{};S.fb[key]={};up.forEach(r=>{S.fb[key][r.item]={comment:r.comment,mark:r.mark,at:r.updated_at}});
    toast("Feedback saved");render();
-  }catch(e){alert("Could not save feedback: "+(e.message||e)+"\n\nIf this says the table does not exist, run update-13.sql in Supabase first.")}
+  }catch(e){say("Could not save feedback: "+(e.message||e)+"\n\nIf this says the table does not exist, run update-13.sql in Supabase first.")}
  });
 }
 const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","lessons","lesson_comments","lesson_sheets","lesson_config"];
@@ -2241,7 +2292,7 @@ function bindRestore(){
  const f=document.getElementById("rs_file");
  if(f)f.onchange=async()=>{const file=f.files&&f.files[0];if(!file)return;
   try{const bk=JSON.parse(await file.text());if(!bk||bk.app!=="homework-portal"||!bk.tables)throw new Error("This is not a backup file from this portal.");toast("Reading the backup…");RST=await rsScan(bk);render()}
-  catch(e){alert("Could not read that file: "+(e.message||e));f.value=""}};
+  catch(e){say("Could not read that file: "+(e.message||e));f.value=""}};
  document.querySelectorAll("[data-rs]").forEach(c=>c.onchange=()=>{const set=RST["pick"+c.dataset.rs];c.checked?set.add(c.value):set.delete(c.value)});
  const g=document.getElementById("rs_go");
  if(g)g.onclick=async()=>{if(!confirm("Put back the ticked items? Nothing that exists now will be changed."))return;RST.busy=true;g.disabled=true;toast("Restoring…");
@@ -2252,8 +2303,8 @@ function settingsHTML(){return settingsHTMLMail()+backupHTML()+restoreHTML()}
 function bind20(){
  bindRestore();const b=document.getElementById("bk_dl");if(!b)return;
  b.onclick=async()=>{b.disabled=true;toast("Preparing the backup…");
-  try{const o=await exportBackup();if(o.missing.length)alert("Backup downloaded, but these tables could not be read: "+o.missing.join(", ")+".\n\nIf they are new features, run the latest update SQL in Supabase.");else toast("Backup downloaded");render()}
-  catch(e){alert("Could not make the backup: "+(e.message||e));b.disabled=false}};
+  try{const o=await exportBackup();if(o.missing.length)say("Backup downloaded, but these tables could not be read: "+o.missing.join(", ")+".\n\nIf they are new features, run the latest update SQL in Supabase.");else toast("Backup downloaded");render()}
+  catch(e){say("Could not make the backup: "+(e.message||e));b.disabled=false}};
 }
 let delAssign=[];
 const awayOf=(t,sid)=>(t.away||[]).includes(sid);
