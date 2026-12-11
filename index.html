@@ -1491,9 +1491,9 @@ function bindRS(){const inp=document.getElementById("rq");if(!inp)return;
   if(!v){out.innerHTML="";return}
   let html="",n=0;
   S.res.filter(r=>canSee(r,me)).forEach(r=>{
-   const hit=resLines(r).filter(l=>nrmS(l).includes(v));if(!hit.length)return;n++;
-   const ty=RTY[r.type]||RTY.text,cut=l=>l.length>150?l.slice(0,150)+"…":l;
-   html+=`<div class="rhit"><div class="row" style="justify-content:space-between"><div><b>${esc(r.title)}</b> <span class="rchip" style="background:${ty[2]}">${ty[1]}</span></div><button data-rgo="${esc(r.id)}">Show it</button></div><ul>${hit.slice(0,3).map(l=>`<li>${esc(cut(l))}</li>`).join("")}</ul>${hit.length>3?`<div class="sub">${hit.length-3} more matches inside.</div>`:""}</div>`});
+   const hit=resLines(r).filter(l=>nrmS(plainFmt(l)).includes(v));if(!hit.length)return;n++;
+   const ty=RTY[r.type]||RTY.text,cut=l=>{l=String(l).replace(/^\s*•\s*/,"");const p=plainFmt(l);return p.length>150?esc(p.slice(0,150)+"…"):fmtText(l)};
+   html+=`<div class="rhit"><div class="row" style="justify-content:space-between"><div><b>${esc(r.title)}</b> <span class="rchip" style="background:${ty[2]}">${ty[1]}</span></div><button data-rgo="${esc(r.id)}">Show it</button></div><ul>${hit.slice(0,3).map(l=>`<li>${cut(l)}</li>`).join("")}</ul>${hit.length>3?`<div class="sub">${hit.length-3} more matches inside.</div>`:""}</div>`});
   out.innerHTML=html||`<div class="sub" style="margin-top:8px">Nothing found. Try a shorter word.</div>`}}
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-rgo]"):null;if(!b)return;
  const card=document.getElementById("rc-"+b.dataset.rgo);if(!card)return;
