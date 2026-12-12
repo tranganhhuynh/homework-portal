@@ -208,7 +208,7 @@ const fmtDT=ts=>fmtD(ts)+", "+new Date(ts).toLocaleTimeString("en-GB",{hour:"2-d
 const fmtY=ts=>fmtD(ts)+" "+new Date(ts).getFullYear();
 const sub=(t,s)=>S.subs[t+"_"+s]||{};
 /* ===== Sorting (A to Z menus) ===== */
-const SORT={stu:"az",ex:"az",rsc:"az",st:"due",ov:"az",pg:"due"};
+const SORT={stu:"az",ex:"za",rsc:"za",srs:"az",st:"due",ov:"za",pg:"due"};
 const SA=[["az","A to Z"],["za","Z to A"]];
 const cmpName=(a,b)=>nrmS(a).localeCompare(nrmS(b),"vi",{numeric:true});
 const byTitle=(key,f)=>(a,b)=>(SORT[key]==="za"?-1:1)*cmpName(f(a),f(b));
@@ -510,7 +510,7 @@ function resStudent(){
  if(vp)return vocabPracticeHTML();
  const me=S.students.find(x=>x.id===user.id)||user;
  const mine=S.res.filter(r=>canSee(r,me));
- return `<div class="panel"><h2>Resources</h2>`+(mine.length>1?`<label for="rq" style="margin-top:0">Search all resources</label><input type="search" id="rq" class="vsearch" placeholder="Type a word, a grammar point or a topic" autocomplete="off" style="max-width:420px"><div id="rres" aria-live="polite"></div>`:"")+(mine.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_rsc","rsc",SA)}</div>`:"")+(mine.length?mine.slice().sort(byTitle("rsc",r=>r.title)).map(r=>resCard(r)).join(""):`<div class="empty">No resources have been shared with you yet.</div>`)+`</div>`;
+ return `<div class="panel"><h2>Resources</h2>`+(mine.length>1?`<label for="rq" style="margin-top:0">Search all resources</label><input type="search" id="rq" class="vsearch" placeholder="Type a word, a grammar point or a topic" autocomplete="off" style="max-width:420px"><div id="rres" aria-live="polite"></div>`:"")+(mine.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_srs","srs",SA)}</div>`:"")+(mine.length?mine.slice().sort(byTitle("srs",r=>r.title)).map(r=>resCard(r)).join(""):`<div class="empty">No resources have been shared with you yet.</div>`)+`</div>`;
 }
 let nedit=null,rf2={type:"link",title:"",url:"",words:"",to:"all",sel:[],notes:{},desc:"",pics:[],gb:[],wf:""};
 const TL={link:"Link",vocab:"Vocabulary list",text:"Text and pictures",grammar:"Grammar lesson",wordforms:"Word forms"};
@@ -873,7 +873,7 @@ function libSummary(t){
  const nq=t.quiz.filter(x=>x.t!=="block").length,nb=t.quiz.length-nq;return nq+" question"+(nq!==1?"s":"")+" ("+Object.entries(c).map(([k,n])=>n+" "+QL[k].toLowerCase()).join(", ")+")"+(nb?" · "+nb+" content block"+(nb>1?"s":""):"");
 }
 /* ===== Shared "who has what" tables (Exercises → Manage and Resources → Manage) ===== */
-let mf={ex:{q:"",student:"",show:"all",days:90,limit:20,label:""},rsc:{q:"",student:"",show:"all",type:"",limit:20,label:""}};
+let mf={ex:{q:"",student:"",show:"all",days:0,limit:20,label:""},rsc:{q:"",student:"",show:"all",type:"",limit:20,label:""}};
 const mxOpt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`).join("");
 const lblOf=(kind,id)=>((S.labels||{})[kind+"|"+id]||[]).slice().sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
 const lpHold=k=>k==="qb"?qb:k==="rf2"?rf2:k==="red"?resDraft:null;
@@ -911,7 +911,6 @@ function lblFilter(k){const kind=k==="ex"?"ex":"res",f=mf[k],L=allLabels();if(!S
 function mxBar(k,extra,what){
  const f=mf[k];
  return `<div class="row" style="margin:10px 0;align-items:flex-end">
-  <div><label for="mx_s_${k}" style="margin-top:0">Student</label><select id="mx_s_${k}" data-mx="${k}|student" style="width:auto"><option value="">All students</option>${S.students.map(s=>`<option value="${s.id}" ${f.student===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
   ${extra}${lblFilter(k)}
   <div><label for="mx_q_${k}" style="margin-top:0">Search ${what}</label><input id="mx_q_${k}" type="search" data-mx="${k}|q" value="${esc(f.q)}" placeholder="Title…" style="width:200px"></div>
   <button data-mxclear="${k}">Clear filters</button></div>`;
@@ -927,14 +926,14 @@ function exMatrixHTML(){
  if(f.show==="none")ts=ts.filter(t=>!t.assigned.length);
  if(f.show==="some")ts=ts.filter(t=>t.assigned.length);
  const stu=f.student?S.students.find(s=>s.id===f.student):null,cols=stu?[stu]:S.students,total=ts.length,shown=ts.slice(0,f.limit);
- const bar=mxBar("ex",`${sortSel("srt_ex","ex",[...SA])}<div><label for="mx_d_ex" style="margin-top:0">Due</label><select id="mx_d_ex" data-mx="ex|days" style="width:auto">${mxOpt([[30,"Last 30 days or later"],[90,"Last 90 days or later"],[180,"Last 6 months or later"],[0,"Any time"]],f.days)}</select></div>
+ const bar=mxBar("ex",`${sortSel("srt_ex","ex",[...SA])}
   <div><label for="mx_m_ex" style="margin-top:0">Show</label><select id="mx_m_ex" data-mx="ex|show" style="width:auto">${mxOpt([["all","All exercises"],["none","Given to nobody"],["some","Given to someone"],["arch","Archived"]],f.show)}</select></div>`,"exercise");
  const rows=shown.map(t=>{
   const acts=`<div class="rowact"><button data-lview="${t.id}">${libView===t.id?"Hide":"View"}</button>${t.quiz||t.kind==="link"?`<button data-ledit="${t.id}">Edit</button>`:""}<button data-pvx="ex|${t.id}" aria-label="Print ${esc(t.title)}">Print</button>${lblBtn("ex",t.id,t.title)}${t.archived?`<button data-restore="${t.id}">Restore</button>`:`<button data-archive="${t.id}">Archive</button>`}<button data-delex="${t.id}" aria-label="Delete ${esc(t.title)}">Delete</button></div>`;
   return `<tr><td>${esc(t.title)}<div class="sub">${esc(libSummary(t))}${t.lockS?` <span class="lockchip" title="Word search and Resources are locked while students do this exercise">🔒 Locked</span>`:""}</div>${lblChips("ex",t.id)}${acts}</td>${cols.map(s=>{
    const on=t.assigned.includes(s.id),w=on&&hasWork(S.subs[t.id+"_"+s.id]),d=on?dueOf(t,s.id):"",own=on&&(t.dues||{})[s.id];
    return `<td><div class="mcell"><div class="dotrow"><button class="tg ${on?"on":""}" data-ta="${t.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} ${esc(t.title)}${w?" (has work)":""}">${on?"✓":""}</button>${w?`<span class="sub" title="Has started or handed in work">•</span>`:""}${on&&awayOf(t,s.id)?`<span class="sub" title="Put away: this student cannot see it. Open their work in the Overview to bring it back.">away</span>`:""}</div>${on?`<span class="ddw"><button class="nb" tabindex="-1" aria-hidden="true">Due ${ddmm(d)}</button><input type="date" class="ddi" data-ddi="${t.id}|${s.id}" value="${d}" aria-label="Due date for ${esc(s.name)} on ${esc(t.title)}: ${d}. Change it here."></span>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-taall="${t.id}">All students</button><span class="ddw"><button tabindex="-1" aria-hidden="true">Due for all</button><input type="date" class="ddi" data-ddalli="${t.id}" value="${lastDue(t)}" aria-label="Set one due date for every student on ${esc(t.title)}"></span></div></td>`}</tr>`}).join("");
- return `<div class="panel"><h2>Who has which exercise</h2><p class="sub">Select a box to give an exercise to a student, or take it away from that student. The other students keep it. Next to each tick, <b>Due</b> shows that student’s due date. Select it to change it for that student only (a yellow date means it differs from the exercise’s own date). A dot <b>•</b> means the student has already started or handed in work. Choose one student to see only their column.</p>${bar}`+
+ return `<div class="panel"><h2>Who has which exercise</h2><p class="sub">Select a box to give an exercise to a student, or take it away from that student. The other students keep it. Next to each tick, <b>Due</b> shows that student’s due date. Select it to change it for that student only (a yellow date means it differs from the exercise’s own date). A dot <b>•</b> means the student has already started or handed in work.</p>${bar}`+
   (shown.length?(()=>{const f=asgFix(cols.length,130,stu?0:140,240);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Exercise</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No exercises match these filters.</div>`)+mxFoot("ex",shown.length,total)+`</div>`;
 }
 function rscMatrixHTML(){
@@ -945,12 +944,12 @@ function rscMatrixHTML(){
  if(f.show==="some")rs=rs.filter(r=>!none(r));
  const stu=f.student?S.students.find(s=>s.id===f.student):null,cols=stu?[stu]:S.students,total=rs.length,shown=rs.slice(0,f.limit);
  if(!S.res.length)return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2><div class="empty">No resources yet. Add one in the Create tab.</div></div>`;
- const bar=mxBar("rsc",`${sortSel("srt_rsc","rsc",SA)}<div><label for="mx_t_rsc" style="margin-top:0">Type</label><select id="mx_t_rsc" data-mx="rsc|type" style="width:auto">${mxOpt([["","All types"],["link","Links"],["vocab","Vocabulary lists"],["text","Text and pictures"],["grammar","Grammar lessons"],["wordforms","Word forms"]],f.type)}</select></div>
+ const bar=mxBar("rsc",`${sortSel("srt_rsc","rsc",SA)}
   <div><label for="mx_m_rsc" style="margin-top:0">Show</label><select id="mx_m_rsc" data-mx="rsc|show" style="width:auto">${mxOpt([["all","All resources"],["none","Shared with nobody"],["some","Shared with someone"]],f.show)}</select></div>`,"resource");
  const rows=shown.map(r=>{
   const acts=`<div class="rowact"><button data-rview="${r.id}" aria-label="View ${esc(r.title)}">${resView===r.id?"Hide":"View"}</button><button data-redit="${r.id}" aria-label="Edit ${esc(r.title)}">Edit</button><button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button>${lblBtn("res",r.id,r.title)}<button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
   return `<tr><td>${esc(r.title)}<div class="sub">${TL[r.type]}${r.type==="vocab"?" · "+nW(vocabTable(r).rows.length):""}${none(r)?" · Not shared with anyone":""}</div>${lblChips("res",r.id)}${acts}</td>${cols.map(s=>{const on=canSee(r,s);return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-tg="${r.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} access to ${esc(r.title)}">${on?"✓":""}</button>${on?`<button class="nb ${(r.notes||{})[s.id]?"has":""}" data-nb="${r.id}|${s.id}" aria-label="Notes for ${esc(s.name)} on ${esc(r.title)}${(r.notes||{})[s.id]?" (has a note)":""}">Notes</button>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-all="${r.id}">Everyone</button></div></td>`}</tr>`}).join("");
- return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2>${S.students.length?"":`<div class="note">You have no students yet. Resources shared with “Everyone” will be visible to students you add later.</div>`}<p class="sub">Select a box to give or take away a student’s access. Next to each tick, <b>Notes</b> lets you add a note only that student sees (for example a username and password). “Everyone” shares the resource with all students, including new ones. Choose one student to see only their column.</p>${bar}`+
+ return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2>${S.students.length?"":`<div class="note">You have no students yet. Resources shared with “Everyone” will be visible to students you add later.</div>`}<p class="sub">Select a box to give or take away a student’s access. Next to each tick, <b>Notes</b> lets you add a note only that student sees (for example a username and password). “Everyone” shares the resource with all students, including new ones.</p>${bar}`+
   (shown.length?(()=>{const f=asgFix(cols.length,130,stu?0:120,240);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Resource</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No resources match these filters.</div>`)+mxFoot("rsc",shown.length,total)+`</div>`;
 }
 function qviewPanel(){
@@ -1617,28 +1616,22 @@ function overviewHTML(){
  const items=ovItems(),shown=items.filter(i=>ovMatch(ovF.status,i)),fin=ovFinished();
  const pass=(t,sid)=>shown.some(i=>i.t.id===t.id&&i.sid===sid);
  const sopt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`).join("");
- const bar=`<div class="row" role="group" aria-label="Overview layout"><button class="lv ${ovMode==="stu"?"on":""}" data-ovmode="stu">By student</button><button class="lv ${ovMode==="ex"?"on":""}" data-ovmode="ex">By exercise</button></div>
- <div class="row" style="margin:10px 0;align-items:flex-end">
+ const bar=`<div class="row" style="margin:10px 0;align-items:flex-end">
   <div><label for="ovf_s" style="margin-top:0">Student</label><select id="ovf_s" style="width:auto"><option value="">All students</option>${S.students.map(s=>`<option value="${s.id}" ${ovF.student===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
-  <div><label for="ovf_st" style="margin-top:0">Status</label><select id="ovf_st" style="width:auto">${sopt([["all","All"],["attn","Needs attention (late or overdue)"],["overdue","Overdue"],["late","Handed in late"],["todo","Not started"],["draft","In progress"],["ontime","Handed in on time"],["redo","Redo or retry open"]],ovF.status)}</select></div>
-  <div><label for="ovf_p" style="margin-top:0">Due</label><select id="ovf_p" style="width:auto">${sopt([[0,"Any time"],[7,"Last 7 days or later"],[30,"Last 30 days or later"],[90,"Last 90 days or later"]],ovF.days)}</select></div>
   <div style="margin-top:0">${sortSel("srt_ov","ov",[...SA])}</div>
   <div><label for="ovf_q" style="margin-top:0">Search exercise</label><input id="ovf_q" type="search" value="${esc(ovF.q)}" placeholder="Title…" style="width:200px"></div>
   <button id="ovf_clear">Clear filters</button></div>
- <div class="row" style="margin-bottom:10px"><button id="ov_archfin" ${fin.length?"":"disabled"}>Archive all finished (${fin.length})</button>${ovMode==="ex"?`<button id="ov_archsel" ${ovSel.size?"":"disabled"}>Archive selected (${ovSel.size})</button>`:`<button id="ov_expand">Open all</button><button id="ov_collapse">Close all</button>`}</div>`;
+ <div class="row" style="margin-bottom:10px"><button id="ov_archfin" ${fin.length?"":"disabled"}>Archive all finished (${fin.length})</button><button id="ov_expand">Open all</button><button id="ov_collapse">Close all</button></div>`;
  let body;
  if(!shown.length)body=`<div class="empty">Nothing matches these filters.</div>`;
- else if(ovMode==="ex"){
-  const ids=new Set(shown.map(i=>i.t.id)),tasks=S.tasks.filter(t=>ids.has(t.id)).sort(byTitle("ov",x=>x.title)),cols=ovF.student?S.students.filter(s=>s.id===ovF.student):S.students;
-  body=`<div class="sub" style="margin-bottom:6px">${tasks.length} exercise${tasks.length===1?"":"s"} shown. The headings and the exercise names stay in view as you scroll.</div><div class="asgwrap"><table class="${asgFix(cols.length,140,110,240).cls}" ${asgFix(cols.length,140,110,240).st}>${asgFix(cols.length,140,110,240).cg}<thead><tr><th><label style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" id="ov_selall" aria-label="Select all shown" style="width:auto">Assignment</label></th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th></th></tr></thead><tbody>${tasks.map(t=>ovExRow(t,cols,pass,true)).join("")}</tbody></table></div>`;
- }else{
+ else{
   body=S.students.filter(s=>!ovF.student||s.id===ovF.student).map(s=>{
    const mine=items.filter(i=>i.sid===s.id),list=shown.filter(i=>i.sid===s.id).sort(byTitle("ov",x=>x.t.title));
    if(!list.length&&ovF.status!=="all")return"";
    const n=f=>mine.filter(i=>ovMatch(f,i)).length,cnt=[[n("overdue"),"overdue","s-overdue"],[n("late"),"late","s-late"],[n("redo"),"redo or retry open","s-draft"],[n("todo")+n("draft"),"to do","s-todo"],[n("ontime"),"on time","s-submitted"]].filter(x=>x[0]).map(x=>`<span class="${x[2]}">${x[0]} ${x[1]}</span>`).join(" · ")||`<span class="sub">no exercises</span>`;
    const open=ovOpen[s.id]===true;
    return `<details class="ovs" data-ovs="${s.id}" ${open?"open":""} style="margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px"><summary style="cursor:pointer"><b>${esc(s.name)}</b> <span class="sub" style="margin-left:8px">${cnt}</span></summary>${list.length?`<div class="asgwrap" style="max-height:50vh;margin-top:8px"><table class="asgt" style="min-width:0"><thead><tr><th>Exercise</th><th>Status</th></tr></thead><tbody>${list.map(i=>`<tr><td>${esc(i.t.title)}</td><td><button data-view="${i.t.id}|${i.sid}"><span class="s-${i.c}">${status(i.t,i.sid)[1]}${i.retry?" · redo or retry open":""}</span></button><div class="sub" style="margin-top:4px">Due ${fmt(dueOf(i.t,i.sid))}${awayOf(i.t,i.sid)?" · <b>put away</b>":""}</div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No exercises match.</div>`}</details>`}).join("");
-  body+=`<p class="sub">To archive an exercise, use <b>By exercise</b>. To change due dates, go to <b>Exercises → Manage</b>.</p>`;
+  body+=`<p class="sub">To archive one exercise or change due dates, go to <b>Exercises → Manage</b>.</p>`;
  }
  const arc=S.tasks.filter(t=>t.assigned.length&&t.archived).sort((a,b)=>b.due.localeCompare(a.due));
  const head=`<thead><tr><th>Assignment</th>${S.students.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th></th></tr></thead>`;
@@ -1648,12 +1641,9 @@ function overviewHTML(){
 function bind16(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
  if(!$("#ovf_s"))return;
- $$("[data-ovmode]").forEach(b=>b.onclick=()=>{ovMode=b.dataset.ovmode;render()});
  $("#ovf_s").onchange=e=>{ovF.student=e.target.value;render()};
- $("#ovf_st").onchange=e=>{ovF.status=e.target.value;render()};
- $("#ovf_p").onchange=e=>{ovF.days=+e.target.value;render()};
  $("#ovf_q").onchange=e=>{ovF.q=e.target.value;render()};
- $("#ovf_clear").onclick=()=>{ovF={student:"",status:"all",q:"",days:0};render()};
+ $("#ovf_clear").onclick=()=>{ovF={student:"",status:"all",q:"",days:0};SORT.ov="za";render()};
  $$("details[data-ovs]").forEach(d=>d.ontoggle=()=>{ovOpen[d.dataset.ovs]=d.open});
  if($("#ov_expand"))$("#ov_expand").onclick=()=>{S.students.forEach(s=>ovOpen[s.id]=true);render()};
  if($("#ov_collapse"))$("#ov_collapse").onclick=()=>{S.students.forEach(s=>ovOpen[s.id]=false);render()};
@@ -1713,7 +1703,7 @@ function pgDetail(sid,mine){
  ${!mine&&tys?`<h3 style="margin-top:18px">Accuracy by question type (first try)</h3><div class="scroll"><table><thead><tr><th>Type</th><th>Right first time</th><th></th><th>%</th></tr></thead><tbody>${tys}</tbody></table></div>`:""}
  ${mine?"":`<h3 style="margin-top:18px">${mine?"Mistakes to practise":"Mistakes to practise (first try)"}</h3>${mrows?`<div class="scroll"><table><thead><tr><th>Exercise</th><th>Question</th><th>${mine?"Your answer":"Answer given"}</th><th>Correct answer</th><th>Result</th></tr></thead><tbody>${mrows}</tbody></table></div>`:`<div class="empty">${ms.length?"":"No mistakes to practise. Well done!"}</div>`}`}</div>`;
 }
-const pgControls=(withStudent)=>`<div class="row" style="margin-bottom:14px">${withStudent?`<label for="pg_s" class="sub" style="margin:0">Student</label><select id="pg_s" style="width:auto"><option value="all">All students</option>${S.students.map(s=>`<option value="${s.id}" ${pg.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select>`:""}${sortSel("srt_pg","pg",[["due","Due date"],...SA])}<label for="pg_p" class="sub" style="margin:0">Period</label><select id="pg_p" style="width:auto">${[[28,"Last 4 weeks"],[84,"Last 12 weeks"],[0,"All time"]].map(([v,l])=>`<option value="${v}" ${pg.days===v?"selected":""}>${l}</option>`).join("")}</select></div>`;
+const pgControls=(withStudent)=>`<div class="row" style="margin-bottom:14px;align-items:flex-end">${withStudent?`<div><label for="pg_s" style="margin-top:0">Student</label><select id="pg_s" style="width:auto"><option value="all">All students</option>${S.students.map(s=>`<option value="${s.id}" ${pg.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>`:""}${sortSel("srt_pg","pg",[["due","Due date"],...SA])}<div><label for="pg_p" style="margin-top:0">Period</label><select id="pg_p" style="width:auto">${[[28,"Last 4 weeks"],[84,"Last 12 weeks"],[0,"All time"]].map(([v,l])=>`<option value="${v}" ${pg.days===v?"selected":""}>${l}</option>`).join("")}</select></div></div>`;
 function progressHTML(){
  let body;
  if(pg.sid==="all"||!S.students.some(s=>s.id===pg.sid)){
@@ -2122,9 +2112,7 @@ function exportHTML(){
  const out=(rx.show&&stu&&rx.ids.length)?`<div class="panel rep" id="exrep" style="margin-top:16px">${exReport(stu)}</div><p class="noprint row"><button class="p" id="rx_pdf">Print or save as PDF</button><button id="rx_img">Download image</button><button id="rx_share" hidden>Share image</button>${imgModeHTML()}</p><p class="sub noprint">${PDF_HELP} ${IMG_HELP2}</p>`:"";
  return form+out;
 }
-function repHTML(){
- return `<div class="row noprint" style="margin-bottom:14px" role="group" aria-label="Report type"><button class="lv ${repMode==="sum"?"on":""}" data-rmode="sum">Summary report</button><button class="lv ${repMode==="ex"?"on":""}" data-rmode="ex">Exercise results</button></div>`+(repMode==="ex"?exportHTML():repHTMLBase());
-}
+function repHTML(){return exportHTML()}
 async function exportImage(share){
  const el=document.getElementById("exrep");if(!el)return;const stu=S.students.find(s=>s.id===rx.sid);
  return saveImg(el,"results-"+(stu?stu.name:"student")+"-"+iso(Date.now()),share,imgMode())}
@@ -2426,7 +2414,7 @@ function bind21(){
 function bind22(){
  const $$=s=>document.querySelectorAll(s);
  $$("[data-mx]").forEach(el=>el.onchange=()=>{const[k,key]=el.dataset.mx.split("|");mf[k][key]=key==="days"?+el.value:el.value;mf[k].limit=20;render()});
- $$("[data-mxclear]").forEach(b=>b.onclick=()=>{const k=b.dataset.mxclear;mf[k]=k==="ex"?{q:"",student:"",show:"all",days:90,limit:20,label:""}:{q:"",student:"",show:"all",type:"",limit:20,label:""};render()});
+ $$("[data-mxclear]").forEach(b=>b.onclick=()=>{const k=b.dataset.mxclear;mf[k]=k==="ex"?{q:"",student:"",show:"all",days:0,limit:20,label:""}:{q:"",student:"",show:"all",type:"",limit:20,label:""};SORT[k==="ex"?"ex":"rsc"]="za";render()});
  $$("[data-srt]").forEach(el=>el.onchange=()=>{SORT[el.dataset.srt]=el.value;if(el.dataset.srt==="stu")sortStudents();render()});
  $$("[data-mxmore]").forEach(b=>b.onclick=()=>{mf[b.dataset.mxmore].limit+=20;render()});
 }
