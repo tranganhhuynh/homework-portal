@@ -304,7 +304,7 @@ function teacherHTML(){
  if(tab==="ov"||tab==="todo"){
   h+=bkRemindHTML()+activeHTML()+overviewHTML();
  }else if(tab==="stu"){
-  h+=`<div class="panel"><div class="row" style="justify-content:space-between"><h2>Students</h2>${sortSel("srt_stu","stu",SA)}</div><div class="scroll"><table><thead><tr><th>Name</th><th>PIN</th><th>Status</th><th>Open tasks</th><th>Late or overdue</th><th></th></tr></thead><tbody>`+S.students.map(s=>{const m=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived);return `<tr><td>${esc(s.name)}</td>${pinCell(s)}<td data-st="${s.id}">${statusInner(s)}</td><td>${m.filter(t=>!["submitted","late"].includes(status(t,s.id)[0])).length}</td><td>${m.filter(t=>["late","overdue"].includes(status(t,s.id)[0])).length}</td><td><button data-spin="${s.id}">Change PIN</button> <button data-sdel="${s.id}">Remove</button></td></tr>`}).join("")+`</tbody></table></div>
+  h+=`<div class="panel"><h2>Students</h2><div class="row" style="margin:10px 0 14px;align-items:flex-end">${sortSel("srt_stu","stu",SA)}</div><div class="scroll"><table><thead><tr><th>Name</th><th>PIN</th><th>Status</th><th>Open tasks</th><th>Late or overdue</th><th></th></tr></thead><tbody>`+S.students.map(s=>{const m=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived);return `<tr><td>${esc(s.name)}</td>${pinCell(s)}<td data-st="${s.id}">${statusInner(s)}</td><td>${m.filter(t=>!["submitted","late"].includes(status(t,s.id)[0])).length}</td><td>${m.filter(t=>["late","overdue"].includes(status(t,s.id)[0])).length}</td><td><button data-spin="${s.id}">Change PIN</button> <button data-sdel="${s.id}">Remove</button></td></tr>`}).join("")+`</tbody></table></div>
   <h3 style="margin-top:18px">Add a student</h3><div class="grid2"><div><label for="stn">Name</label><input id="stn"></div><div><label for="stp">PIN (at least 6 characters)</label><input id="stp" autocomplete="off"></div></div><p><button class="p" id="addst">Add student</button></p></div>`;
  }else if(tab==="les"){h+=lesHTML()}else if(tab==="rep"){h+=repHTML()}else if(tab==="ex"){h+=exTabHTML()}else if(tab==="rsc"){h+=rscTabHTML()}else if(tab==="prog"){h+=progressHTML()}else if(tab==="set"){h+=settingsHTML()}else h+=resTeacher();
  return h;
@@ -916,7 +916,7 @@ function lblFilter(k){const kind=k==="ex"?"ex":"res",f=mf[k],L=allLabels();if(!S
  return `<div><label for="mx_l_${k}" style="margin-top:0">Label</label><select id="mx_l_${k}" data-mx="${k}|label" style="width:auto"><option value="">All labels</option>${L.map(x=>`<option value="${esc(x)}" ${f.label===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__nolabel__" ${f.label==="__nolabel__"?"selected":""}>No label</option></select></div>${L.length?`<button data-lblman="1" style="align-self:flex-end">Manage labels</button>`:""}`}
 function mxBar(k,extra,what){
  const f=mf[k];
- return `<div class="row" style="margin:10px 0;align-items:flex-end">
+ return `<div class="row" style="margin:10px 0 14px;align-items:flex-end">
   ${extra}${lblFilter(k)}
   <div><label for="mx_q_${k}" style="margin-top:0">Search ${what}</label><input id="mx_q_${k}" type="search" data-mx="${k}|q" value="${esc(f.q)}" placeholder="Title…" style="width:200px"></div>
   <button data-mxclear="${k}">Clear filters</button></div>`;
@@ -1594,7 +1594,7 @@ function overviewHTML(){
  const items=ovItems(),shown=items.filter(i=>ovMatch(ovF.status,i)),fin=ovFinished();
  const pass=(t,sid)=>shown.some(i=>i.t.id===t.id&&i.sid===sid);
  const sopt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`).join("");
- const bar=`<div class="row" style="margin:10px 0;align-items:flex-end">
+ const bar=`<div class="row" style="margin:10px 0 14px;align-items:flex-end">
   <div><label for="ovf_s" style="margin-top:0">Student</label><select id="ovf_s" style="width:auto"><option value="">All students</option>${S.students.map(s=>`<option value="${s.id}" ${ovF.student===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
   <div style="margin-top:0">${sortSel("srt_ov","ov",SD)}</div>
   <div><label for="ovf_q" style="margin-top:0">Search exercise</label><input id="ovf_q" type="search" value="${esc(ovF.q)}" placeholder="Title…" style="width:200px"></div>
