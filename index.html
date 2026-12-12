@@ -176,6 +176,8 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 @media print{.lesex{break-before:page;margin-top:0;border-top:0;padding-top:0}}
 #pv h3.lesh{background:#fff4c2;border-left:5px solid #f2b705;border-radius:6px;padding:6px 12px;margin:16px 0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .lesact button.sentbtn{background:#e3f6e8;border-color:#8fd19e;color:#1b5e20;font-weight:700}
+.prcard{border-left:5px solid #7b61ff;margin-bottom:14px}.prq{padding:10px 0;border-bottom:1px solid var(--line)}.prq:last-of-type{border-bottom:0}.prq input.pr_in:not([type=radio]){margin-top:6px;max-width:520px}
+.prchip{margin-left:10px;font-size:.85em;background:#f1edff;color:#4b3aa8;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .hwcard{border-left:5px solid #3aa66a}
 mark.hl{background:#ffe066;color:inherit;border-radius:3px;padding:0 1px}
 .aq{padding:10px 0 10px 12px;border-bottom:1px solid var(--line);border-left:4px solid var(--line);margin:6px 0}.aq.bad{border-left-color:#e05a6a}.aq.ok{border-left-color:#3aa66a}
@@ -292,7 +294,7 @@ function studentHTML(){
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
  const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}${t.lockS&&!doneSt(t)?` <span class="lockchip" title="Resources and word search are switched off from the moment you open this exercise until you submit it">🔒 Closed book</span>`:""}</div></div>${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}${fbNew(t.id,id)?`<span class="badge s-submitted" style="margin-left:6px">New feedback</span>`:""}</div>`).join(""):`<div class="empty">Nothing here.</div>`;
  return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}<button data-tab="les" class="${tab==="les"?"on":""}">My lessons</button>${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
- (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+lesHwCard(id)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
+ (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+prCardHTML()+lesHwCard(id)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
 }
 
 /* ===== Teacher screens ===== */
@@ -765,6 +767,7 @@ const q=async p=>{const{data,error}=await p;if(error)throw error;return data};
 const mapSub=r=>({...(r.data||{}),opened:true,history:r.history||[],status:r.status,attempts:r.attempts,wrong:r.wrong||[],score:r.score,retry:r.retry,manual:r.manual||{},at:r.submitted_at?Date.parse(r.submitted_at):undefined});
 function toast(m){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","status");t.style.cssText="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#2b2f4a;color:#fff;padding:8px 16px;border-radius:99px;font-size:.9rem;z-index:9";document.body.appendChild(t)}t.textContent=m;clearTimeout(t._h);t._h=setTimeout(()=>t.remove(),2500)}
 async function loadAll(uid,keep,silent){
+ PR.pool=null;
  try{
   const me=await q(sb.from("profiles").select("*").eq("id",uid).single());
   const[ps,ex,es,sbm,rs,ra,ks,pins,act]=await Promise.all(["profiles","exercises","exercise_students","submissions","resources","resource_access","exercise_keys","student_pins","student_activity"].map(t=>q(sb.from(t).select("*"))));
@@ -1605,7 +1608,7 @@ function overviewHTML(){
    if(!list.length&&ovF.status!=="all")return"";
    const n=f=>mine.filter(i=>ovMatch(f,i)).length,cnt=[[n("overdue"),"overdue","s-overdue"],[n("late"),"late","s-late"],[n("redo"),"redo or retry open","s-draft"],[n("todo")+n("draft"),"to do","s-todo"],[n("ontime"),"on time","s-submitted"]].filter(x=>x[0]).map(x=>`<span class="${x[2]}">${x[0]} ${x[1]}</span>`).join(" · ")||`<span class="sub">no exercises</span>`;
    const open=ovOpen[s.id]===true;
-   return `<details class="ovs" data-ovs="${s.id}" ${open?"open":""} style="margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px"><summary style="cursor:pointer"><b>${esc(s.name)}</b> <span class="sub" style="margin-left:8px">${cnt}</span></summary>${list.length?`<div class="asgwrap" style="max-height:50vh;margin-top:8px"><table class="asgt" style="min-width:0"><thead><tr><th>Exercise</th><th>Status</th></tr></thead><tbody>${list.map(i=>`<tr><td>${esc(i.t.title)}</td><td><button data-view="${i.t.id}|${i.sid}"><span class="s-${i.c}">${status(i.t,i.sid)[1]}${i.retry?" · redo or retry open":""}</span></button><div class="sub" style="margin-top:4px">Due ${fmt(dueOf(i.t,i.sid))}${awayOf(i.t,i.sid)?" · <b>put away</b>":""}</div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No exercises match.</div>`}</details>`}).join("");
+   return `<details class="ovs" data-ovs="${s.id}" ${open?"open":""} style="margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px"><summary style="cursor:pointer"><b>${esc(s.name)}</b> <span class="sub" style="margin-left:8px">${cnt}</span>${prSum(s.id)}</summary>${list.length?`<div class="asgwrap" style="max-height:50vh;margin-top:8px"><table class="asgt" style="min-width:0"><thead><tr><th>Exercise</th><th>Status</th></tr></thead><tbody>${list.map(i=>`<tr><td>${esc(i.t.title)}</td><td><button data-view="${i.t.id}|${i.sid}"><span class="s-${i.c}">${status(i.t,i.sid)[1]}${i.retry?" · redo or retry open":""}</span></button><div class="sub" style="margin-top:4px">Due ${fmt(dueOf(i.t,i.sid))}${awayOf(i.t,i.sid)?" · <b>put away</b>":""}</div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No exercises match.</div>`}</details>`}).join("");
   body+=`<p class="sub">To archive one exercise or change due dates, go to <b>Exercises → Manage</b>.</p>`;
  }
  const arc=S.tasks.filter(t=>t.assigned.length&&t.archived).sort((a,b)=>b.due.localeCompare(a.due));
@@ -2120,6 +2123,42 @@ let wkOff=0;
 const lpad=n=>String(n).padStart(2,"0"),lIso=d=>d.getFullYear()+"-"+lpad(d.getMonth()+1)+"-"+lpad(d.getDate());
 function daysTo(due){const a=new Date(),t0=new Date(a.getFullYear(),a.getMonth(),a.getDate()),[y,m,d]=due.split("-").map(Number);return Math.round((new Date(y,m-1,d)-t0)/864e5)}
 function dueSoon(t,sid){const c=status(t,sid)[0];if(c==="submitted"||c==="late"||c==="overdue")return"";const d=daysTo(dueOf(t,sid));return d===0?` · <b class="soon">Due today</b>`:d===1?` · <b class="soon">Due tomorrow</b>`:d>1&&d<=3?` · <b class="soon2">Due in ${d} days</b>`:""}
+/* ===== Practise my mistakes ===== */
+const PR={pool:null,loading:false,missing:false,set:null,ans:{},checked:false};
+const nrmA=x=>String(x==null?"":x).trim().replace(/[’‘]/g,"'").replace(/\s+/g," ").toLowerCase().replace(/[.!?]+$/,"").trim();
+async function prLoad(){if(PR.loading||!user)return;PR.loading=true;
+ try{const args=user.preview?{p_student:user.id}:{};PR.pool=(await q(sb.rpc("practice_pool",args)))||[];PR.missing=false}
+ catch(e){PR.pool=[];PR.missing=/practice_pool/.test(String(e.message||e))}
+ PR.loading=false;if(user&&user.role==="student"&&tab==="todo")render()}
+function prStart(){const pool=(PR.pool||[]).slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ PR.set=pool.slice(0,10);PR.ans={};PR.checked=false;render();const c=document.getElementById("prcard");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"})}
+const prOk=(it,v)=>{if(v==null||v==="")return false;if(it.q.t==="mc")return +v===+it.a;return String(it.a).split("|").some(k=>nrmA(k)===nrmA(v))};
+const prKey=it=>it.q.t==="mc"?fmtText((it.q.o||[])[it.a]):esc(String(it.a).split("|")[0]);
+function prCardHTML(){
+ if(PR.missing)return"";if(PR.pool===null){prLoad();return""}
+ const n=PR.pool.length;
+ if(!PR.set)return `<div class="panel prcard" id="prcard"><h3 style="margin:0 0 8px">🎯 Practise my mistakes</h3>${n?`<p style="margin:0 0 10px">You have <b>${n}</b> question${n===1?"":"s"} you got wrong before. Practise ${Math.min(10,n)} at a time. This doesn’t change your scores.</p><button class="p" id="pr_start">Start practising</button>`:`<p class="sub" style="margin:0">Nothing to practise yet. Questions you get wrong in finished exercises will appear here.</p>`}</div>`;
+ const right=PR.checked?PR.set.filter((it,k)=>prOk(it,PR.ans[k])).length:0;
+ return `<div class="panel prcard" id="prcard"><h3 style="margin:0 0 8px">🎯 Practise my mistakes</h3>${PR.checked?`<div class="note" role="status" style="margin-bottom:10px"><b>${right} / ${PR.set.length} right.</b> ${right===PR.set.length?"Excellent! 🎉":"Look at the correct answers below, then try a new set."}</div>`:`<p class="sub" style="margin:0 0 6px">Answer the questions, then press “Check my answers”.</p>`}
+ ${PR.set.map((it,k)=>{const v=PR.ans[k],ok=PR.checked&&prOk(it,v);
+  const inp=it.q.t==="mc"?(it.q.o||[]).map((o,j)=>`<label class="o"><input type="radio" name="pr_${k}" class="pr_in" data-k="${k}" value="${j}" ${String(v)===String(j)?"checked":""} ${PR.checked?"disabled":""}><span>${fmtText(o)}</span></label>`).join("")
+   :`<input class="pr_in" data-k="${k}" value="${esc(v||"")}" ${PR.checked?"disabled":""} aria-label="Your answer for question ${k+1}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
+  return `<div class="q prq"><div class="sub" style="margin-bottom:2px">${esc(it.title)}</div><div><b>${k+1}.</b> ${fmtText(it.q.q||"")}</div>${inp}${PR.checked?(ok?`<div class="right" style="margin-top:6px">✓ Correct</div>`:`<div style="margin-top:6px"><span class="wrong">✗ Not quite.</span> Correct answer: <b>${prKey(it)}</b></div>`):""}</div>`}).join("")}
+ <p class="row" style="margin-top:12px">${PR.checked?`<button class="p" id="pr_new">New set</button>`:`<button class="p" id="pr_check">Check my answers</button>`}<button id="pr_close">Close</button></p></div>`}
+document.addEventListener("input",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("pr_in")&&t.type!=="radio")PR.ans[+t.dataset.k]=t.value});
+document.addEventListener("change",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("pr_in"))PR.ans[+t.dataset.k]=t.value});
+document.addEventListener("click",async e=>{const b=e.target&&e.target.closest?e.target.closest("#pr_start,#pr_new,#pr_check,#pr_close"):null;if(!b)return;
+ if(b.id==="pr_start"||b.id==="pr_new")return prStart();
+ if(b.id==="pr_close"){PR.set=null;PR.checked=false;return render()}
+ if(b.id==="pr_check"){const blank=PR.set.filter((it,k)=>PR.ans[k]==null||PR.ans[k]==="").length;
+  if(blank&&!confirm(blank+" question"+(blank===1?" is":"s are")+" not answered yet. Check anyway?"))return;
+  PR.checked=true;const right=PR.set.filter((it,k)=>prOk(it,PR.ans[k])).length;render();
+  if(!user.preview)try{await q(sb.rpc("log_practice",{p_total:PR.set.length,p_correct:right}))}catch(err){}}});
+async function prLogLoad(){S.prac={};S.pracOk=true;
+ try{const since=new Date(Date.now()-7*864e5).toISOString();(await q(sb.from("practice_log").select("student_id,at,total,correct").gte("at",since))).forEach(r=>{(S.prac[r.student_id]=S.prac[r.student_id]||[]).push(r)})}
+ catch(e){S.pracOk=false}if(tab==="ov")render()}
+const prSum=sid=>{if(!S.prac){prLogLoad();return""}const L=S.prac[sid]||[];if(!L.length)return"";const t=L.reduce((a,r)=>a+r.total,0),c=L.reduce((a,r)=>a+r.correct,0);
+ return `<span class="prchip" title="Practise my mistakes, last 7 days">🎯 practised ${L.length}× this week (${c}/${t})</span>`};
 function hiHTML(nt,nd){const tot=nt+nd,pc=tot?Math.round(nd/tot*100):0;
  return `<div class="hi"><div class="hit"><b>Hi, ${esc(user.name)}! 👋</b><span>${tot?(nt?`${nt} to do · ${nd} done`:"All done. Great work! 🎉"):"Nothing assigned yet."}</span></div>${tot?`<div class="hib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" aria-label="Exercises done"><i style="width:${pc}%"></i></div>`:""}</div>`}
 function weekHTML(mine,sid){
