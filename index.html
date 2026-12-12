@@ -307,7 +307,7 @@ function teacherHTML(){
  }else if(tab==="les"){h+=lesHTML()}else if(tab==="rep"){h+=repHTML()}else if(tab==="ex"){h+=exTabHTML()}else if(tab==="rsc"){h+=rscTabHTML()}else if(tab==="prog"){h+=progressHTML()}else if(tab==="set"){h+=settingsHTML()}else h+=resTeacher();
  return h;
 }
-let rep={sid:"",from:iso(new Date().setDate(1)),to:iso(Date.now()),comment:"",show:false,lang:repLangInit()};
+
 function score(t,b){return b.score??0}
 const retries=b=>Math.max(0,((b.history&&b.history.length)||b.attempts||1)-1);
 const roundRetries=b=>Math.max(0,(b.attempts||1)-1);
@@ -345,15 +345,6 @@ function taskHTML(t,id){
   else foot=(autoN(t)?`<p><b>Score: ${score(t,b)} / ${autoN(t)}</b> <span class="sub">· Attempts: ${(b.history&&b.history.length)||b.attempts||1}</span></p>`:`<p class="sub">Submitted. Ms Anh will read your answers.</p>`)+(W.length?((t.maxRetries??3)-roundRetries(b)>0?`<p>${W.length} question${W.length>1?"s":""} marked incorrect. <button class="p" id="retry">Retry incorrect questions (${(t.maxRetries??3)-roundRetries(b)} left)</button></p>`:`<p class="wrong">${W.length} question${W.length>1?"s":""} marked incorrect. No retries left.</p>`):(autoN(t)?`<p class="right">All correct. Well done!</p>`:""));
  }
  return `<p><button id="back">Back to list</button></p><div class="panel"><div class="row" style="justify-content:space-between"><h2>${esc(t.title)}</h2>${badge(st)}</div><p class="sub">Due ${fmt(dueOf(t,id))}</p><p>${fmtText(t.desc)}</p>${body}${foot}${fbQ(t.id,id,-1)}</div>`;
-}
-function repHTMLBase(){
- rep.comments=rep.comments||{};
- const all=rep.sid==="all",L=all?S.students:S.students.filter(s=>s.id===rep.sid);
- return `<div class="panel noprint"><h2>Parent reports</h2><div class="grid2"><div><label for="rs2">Student</label><select id="rs2"><option value="">Choose…</option><option value="all" ${all?"selected":""}>All students</option>${S.students.map(s=>`<option value="${s.id}" ${rep.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><div class="row"><div style="flex:1 1 150px;min-width:0"><label for="rf2">From</label><input id="rf2" type="date" value="${rep.from}"></div><div style="flex:1 1 150px;min-width:0"><label for="rt2">To</label><input id="rt2" type="date" value="${rep.to}"></div></div></div>
- <label class="pick" style="margin-top:12px"><input type="checkbox" id="rmist" ${rep.mist!==false?"checked":""}><span>Include the mistakes students made (the “What to practise” part)</span></label>
- <label for="rlang">Report language</label><select id="rlang" style="max-width:220px"><option value="en" ${rep.lang!=="vi"?"selected":""}>English</option><option value="vi" ${rep.lang==="vi"?"selected":""}>Tiếng Việt</option></select>${L.map(s=>`<label for="rc_${s.id}">Comment for ${esc(s.name)}’s parents</label><textarea data-rc="${s.id}" id="rc_${s.id}" class="fmt" style="min-height:70px">${esc(rep.comments[s.id]||"")}</textarea>`).join("")}
- <p><button class="p" id="rg2">Preview report${all?"s":""}</button></p></div>`+
- (rep.show&&L.length?`<div id="repall">`+L.map(s=>`<div class="panel rep" style="margin-top:16px;break-after:page">${repBody(s.id)}</div>`).join("")+`</div><p class="noprint row"><button class="p" id="rp2">Print or save as PDF</button><button id="rp_img">Download image</button>${canShareImg()?`<button id="rp_share">Share image</button>`:""}<button id="rd2">Download report file</button>${L.length>1?imgModeHTML():""}</p><p class="sub noprint">${PDF_HELP} ${L.length>1?IMG_HELP2:IMG_HELP} If printing is blocked here, use “Download report file”, open it in your browser and print from there. Each student starts on a new page.</p>`:"");
 }
 let qb={title:"",desc:"",due:iso(Date.now()+7*day),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]};
 const resetQb=()=>{qb={title:"",desc:"",due:iso(Date.now()+7*day),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]}};
@@ -408,21 +399,6 @@ fill,A ticket for there and back is a ___ ticket.,return</pre>${fmtNote("Works i
 function parseCSV(s,d){const rows=[];let r=[],c="",q=false;for(let i=0;i<s.length;i++){const ch=s[i];if(q){if(ch==='"'){if(s[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===(d||",")){r.push(c);c=""}else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&s[i+1]==="\n")i++;r.push(c);rows.push(r);r=[];c=""}else c+=ch}if(c||r.length){r.push(c);rows.push(r)}return rows.filter(x=>x.some(y=>y.trim()))}
 function bind2(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
- const rd=()=>{if($("#rs2")){rep.sid=$("#rs2").value;rep.from=$("#rf2").value;rep.to=$("#rt2").value;if($("#rlang"))setRepLang($("#rlang").value);if($("#rmist"))rep.mist=$("#rmist").checked;rep.comments=rep.comments||{};$$("[data-rc]").forEach(e=>rep.comments[e.dataset.rc]=e.value)}};
- if($("#rg2")){
-  $("#rg2").onclick=()=>{rd();if(!rep.sid){say("Choose a student or All students first.");return}if(rep.from>rep.to){say("The start date must be before the end date.");return}rep.show=true;render()};
-  $("#rs2").onchange=()=>{rd();rep.show=false;render()};
-  if($("#rlang"))$("#rlang").onchange=()=>{rd();render()};
-  if($("#rmist"))$("#rmist").onchange=()=>{rd();render()};
- }
- const rpName=()=>{const st=S.students.find(x=>x.id===rep.sid);return "report-"+(st?st.name:"all-students")+"-"+iso(Date.now())};
- if($("#rp_img"))$("#rp_img").onclick=()=>{rd();saveImg(document.getElementById("repall"),rpName(),false,imgMode())};
- if($("#rp_share"))$("#rp_share").onclick=()=>{rd();saveImg(document.getElementById("repall"),rpName(),true,imgMode())};
- if($("#rp2"))$("#rp2").onclick=()=>{rd();try{window.print()}catch(e){say("Printing is blocked here. Use Download report file instead.")}};
- if($("#rd2"))$("#rd2").onclick=async()=>{rd();try{const d={save:async({filename,data})=>dlBlob(filename,new Blob([data],{type:"text/html"}))};
-  const L=rep.sid==="all"?S.students:S.students.filter(s=>s.id===rep.sid);
-  const html=`<!DOCTYPE html><html lang="${rep.lang==="vi"?"vi":"en"}"><head><meta charset="utf-8"><title>${RTX().title}</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:30px auto;padding:0 16px;color:#111}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:8px;text-align:left}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.stat{border:1px solid #ccc;border-radius:8px;padding:8px 12px}.stat b{display:block;font-size:1.4rem}.cm{border-left:4px solid #3b4cca;padding:4px 14px;margin-top:16px;white-space:pre-wrap}.sub{color:#555}</style></head><body>${L.map(s=>`<div style="page-break-after:always">${repBody(s.id)}</div>`).join("")}</body></html>`;
-  await d.save({filename:"report-"+(rep.sid==="all"?"all-students":L[0].name.replace(/\W+/g,"-"))+"-"+rep.to+".html",data:html})}catch(e){}};
  if($("#qt")){
   const meta=()=>{qbRead();if(!qb.title.trim())return"Add a title.";if(!qb.due)return"Choose a due date.";return""};
   $("#qk").onchange=()=>{qbRead();render()};
@@ -1378,7 +1354,7 @@ async function lesTidy(sids){
 
 /* Shared by every parent report: one language choice (remembered), and saving a report as a picture */
 function repLangInit(){try{const v=localStorage.getItem("repLang");return v==="en"?"en":"vi"}catch(e){return"vi"}}
-function setRepLang(v){if(v!=="en"&&v!=="vi")return;rx.lang=v;rep.lang=v;try{localStorage.setItem("repLang",v)}catch(e){}}
+function setRepLang(v){if(v!=="en"&&v!=="vi")return;rx.lang=v;try{localStorage.setItem("repLang",v)}catch(e){}}
 const PDF_HELP="To make a PDF, choose “Save as PDF” as the printer in the print window.",IMG_HELP="“Download image” makes one picture of the whole page, ready to send in a message.";
 const canShareImg=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([""],"a.png",{type:"image/png"})]}))}catch(e){return false}};
 async function canvasBlob(el){const sc=Math.max(1,Math.min(2,Math.sqrt(12e6/Math.max(1,el.offsetWidth*el.offsetHeight))));
@@ -1390,11 +1366,11 @@ function imgParts(root){const kids=el=>[...el.children],has=(c,k)=>c.classList&&
  const lx=kids(root).find(c=>has(c,"lesex"));
  if(lx)return [[lx]].concat(exSplit(lx,kids(root).filter(c=>c!==lx)).map(h=>(h.lx=lx,h)));
  if(kids(root).some(c=>has(c,"exr")))return exSplit(root,[]);
- if(root.id==="repall"&&root.children.length>1)return kids(root).map(c=>kids(root).filter(x=>x!==c));
+ 
  return [[]]}
 const imgMode=()=>{try{return localStorage.getItem("imgMode")==="parts"?"parts":"one"}catch(e){return"one"}};
 const imgModeHTML=()=>`<label for="img_mode" style="margin:0">Pictures</label><select id="img_mode" class="imgmode" style="width:auto"><option value="one" ${imgMode()==="one"?"selected":""}>One long picture</option><option value="parts" ${imgMode()==="parts"?"selected":""}>One picture for each part</option></select>`;
-const IMG_HELP2="“Download image” makes one long picture of the whole report, or one picture for each part (the lesson, and each exercise or student) if you choose that under “Pictures”.";
+const IMG_HELP2="“Download image” makes one long picture of the whole report, or one picture for each part (the lesson, and each exercise) if you choose that under “Pictures”.";
 document.addEventListener("change",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("imgmode")){try{localStorage.setItem("imgMode",e.target.value)}catch(x){}}});
 async function saveImg(el,name,share,mode){
  if(!el)return;
@@ -1516,34 +1492,6 @@ const RT={
  vi:{title:"Báo cáo học tập",prep:"Ngày lập báo cáo:",assigned:"Bài được giao",ontime:"Nộp đúng hạn",late:"Nộp trễ",missing:"Chưa nộp",avg:"Điểm trung bình",retries:"Số lần làm lại",asg:"Bài tập",due:"Hạn nộp",status:"Trạng thái",score:"Điểm",none:"Không có bài tập đến hạn trong giai đoạn này.",comment:"Nhận xét của giáo viên",
   st:{submitted:"Đã nộp",late:"Nộp trễ",overdue:"Chưa nộp (quá hạn)",draft:"Đang làm dở",todo:"Chưa làm"},practice:"Những phần cần luyện tập thêm",mist:"Các lỗi sai ở lần làm đầu tiên, theo dạng câu hỏi: ",ex:"Bài tập",qn:"Câu hỏi",given:"Con đã trả lời",correct:"Đáp án đúng",result:"Kết quả",still:"Vẫn còn sai",fixed:"Đã sửa khi làm lại",clean:"Trong giai đoạn này con không có lỗi sai nào. Làm tốt lắm!",noans:"(chưa trả lời)",
   ql:{mc:"Trắc nghiệm",fill:"Điền vào chỗ trống",rewrite:"Viết lại câu",open:"Viết tự do"}}};
-const RTX=()=>RT[rep.lang==="vi"?"vi":"en"];
-const fdR=d=>rep.lang==="vi"?new Date(d+"T12:00:00").toLocaleDateString("vi-VN",{day:"numeric",month:"numeric",year:"numeric"}):fmt(d);
-function practiceHTML(st){
- const T=RTX(),qs=st.filter(x=>x.t.kind==="quiz"&&x.b.status==="submitted"&&autoN(x.t));
- if(!qs.length)return"";
- const rows=[],cnt={};
- qs.forEach(x=>{const h=(x.b.history&&x.b.history.length)?x.b.history[0]:{ans:x.b.ans||[],wrong:x.b.wrong||[]};
-  (h.wrong||[]).forEach(i=>{const q=x.t.quiz[i];if(!q)return;cnt[q.t]=(cnt[q.t]||0)+1;const a=(h.ans||[])[i];
-   rows.push(`<tr><td>${esc(x.t.title)}</td><td>${fmtText(q.q)}${optsHTML(q)}</td><td>${a==null||a===""?esc(T.noans):ansHTML(q,a)}</td><td>${keyHTML(q)}</td><td>${(x.b.wrong||[]).includes(i)?T.still:T.fixed}</td></tr>`)})});
- if(!rows.length)return `<div class="cm" style="border-left-color:#1b8f5a"><b>${T.practice}</b><br>${T.clean}</div>`;
- const areas=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`${T.ql[t]} (${n})`).join(", ");
- return `<h3 style="margin-top:18px">${T.practice}</h3><p>${T.mist}${areas}.</p><div class="scroll"><table><thead><tr><th>${T.ex}</th><th>${T.qn}</th><th>${T.given}</th><th>${T.correct}</th><th>${T.result}</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
-}
-function repBody(sid){
- const s=S.students.find(x=>x.id===sid);if(!s)return"";
- const T=RTX(),vi=rep.lang==="vi";
- const ts=S.tasks.filter(t=>t.assigned.includes(s.id)&&dueOf(t,s.id)>=rep.from&&dueOf(t,s.id)<=rep.to).sort((a,b)=>dueOf(a,s.id).localeCompare(dueOf(b,s.id)));
- const st=ts.map(t=>({t,s:status(t,s.id),b:sub(t.id,s.id)})),c=k=>st.filter(x=>x.s[0]===k).length;
- const qz=st.filter(x=>x.t.kind==="quiz"&&x.b.status==="submitted"&&autoN(x.t));
- const avg=qz.length?Math.round(100*qz.reduce((a,x)=>a+score(x.t,x.b)/autoN(x.t),0)/qz.length)+"%":"n/a";
- const rt=qz.reduce((a,x)=>a+retries(x.b),0);
- const stat=(n,l)=>`<div class="stat"><b>${n}</b>${l}</div>`;
- const cm=(rep.comments[sid]||"").trim();
- return `<h2>${T.title}: ${esc(s.name)}</h2><div class="sub">${fdR(rep.from)} – ${fdR(rep.to)} · ${T.prep} ${vi?new Date().toLocaleDateString("vi-VN"):fmtY(Date.now())}</div>
- <div class="stats">${stat(ts.length,T.assigned)}${stat(c("submitted"),T.ontime)}${stat(c("late"),T.late)}${stat(c("overdue"),T.missing)}${stat(avg,T.avg)}${stat(rt,T.retries)}</div>
- <div class="scroll"><table><thead><tr><th>${T.asg}</th><th>${T.due}</th><th>${T.status}</th><th>${T.score}</th><th>${T.retries}</th></tr></thead><tbody>${st.map(x=>{const q=x.t.kind==="quiz"&&x.b.status==="submitted"&&autoN(x.t);return `<tr><td>${esc(x.t.title)}</td><td>${fdR(dueOf(x.t,s.id))}</td><td>${T.st[x.s[0]]}</td><td>${q?score(x.t,x.b)+" / "+autoN(x.t):"–"}</td><td>${q?retries(x.b):"–"}</td></tr>`}).join("")||`<tr><td colspan="5" class="empty">${T.none}</td></tr>`}</tbody></table></div>
- ${rep.mist===false?"":practiceHTML(st)}${cm?`<div class="cm"><b>${T.comment}</b><br>${fmtText(cm)}</div>`:""}`;
-}
 const EYE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEOFF='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
 const pinCell=s=>`<td>${s.pin?`<span class="pinv" data-pv="${s.id}">••••••</span> <button class="eye" data-eye="${s.id}" aria-pressed="false" aria-label="Show PIN for ${esc(s.name)}">${EYE}</button>`:`<span class="sub">Not saved. Use Change PIN.</span>`}</td>`;
@@ -2089,7 +2037,7 @@ function textBlocksHTML(k){return `<h3 style="margin-top:18px">More content (opt
 const picsHTML=r=>((r.words&&r.words.pics)||[]).map(p=>`<img class="qpic" src="${p}" alt="Picture in ${esc(r.title)}" style="margin-top:8px">`).join("");
 Object.assign(RT.en,{stuans:"Student’s answer",att1:"Attempt",dt1:"Date:",exTitle:"Exercise results",first:"First try",final:"Final score",attempts:"Attempts",ok:"Correct",handed:"Handed in",latest:"Latest answer",writing:"Writing",nomist:"No mistakes in this exercise. Well done!",notchecked:"This exercise is not marked automatically."});
 Object.assign(RT.vi,{stuans:"Bài làm của học sinh",att1:"Lần",dt1:"Ngày:",exTitle:"Kết quả bài tập",first:"Lần làm đầu",final:"Điểm cuối",attempts:"Số lần làm",ok:"Đúng",handed:"Đã nộp lúc",latest:"Câu trả lời mới nhất",writing:"Bài viết",nomist:"Bài này con không có lỗi sai. Làm tốt lắm!",notchecked:"Bài này không được chấm tự động."});
-let repMode="sum",rx={sid:"",ids:[],mode:"mistakes",lang:repLangInit(),comment:"",show:false,sort:"due-new"};
+let rx={sid:"",ids:[],mode:"mistakes",lang:repLangInit(),comment:"",show:false,sort:"due-new"};
 function dlBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function loadH2C(){return window.html2canvas?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js";s.onload=res;s.onerror=()=>rej(new Error("Could not load the image tool. Check your internet connection."));document.head.appendChild(s)})}
 function exBlock(t,sid,T,lang,mode){
@@ -2155,7 +2103,7 @@ function bindRxPicker(read,redraw){
 }
 function bind15(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
- $$("[data-rmode]").forEach(b=>b.onclick=()=>{repMode=b.dataset.rmode;render()});
+ 
  const read=()=>{if(!$("#rx_s"))return;rx.sid=$("#rx_s").value;setRepLang($("#rx_l").value);rx.mode=$("#rx_m").value;rx.comment=$("#rx_c").value;rxSet([...$$(".rx_ex")].filter(c=>c.checked).map(c=>c.value))};
  if($("#rx_s")){
   $("#rx_s").onchange=()=>{read();rx.ids=[];rx.manual=false;rx.show=false;render()};
@@ -2311,12 +2259,6 @@ function bind18(){
  });
 }
 const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","lessons","lesson_comments","lesson_sheets","lesson_config"];
-function backupNote(){
- let last=null;try{last=localStorage.getItem("bk_last")}catch(e){}
- const days=last?Math.floor((Date.now()-Date.parse(last))/864e5):null;
- if(last&&days<=30)return"";
- return `<div class="note" role="status">${last?`Your last backup was ${days} days ago.`:"You haven’t downloaded a backup yet."} <button data-tab="set">Open Settings to download one</button></div>`;
-}
 async function exportBackup(){
  const out={app:"homework-portal",exported_at:new Date().toISOString(),tables:{},missing:[]};
  for(const t of BK_TABLES){
