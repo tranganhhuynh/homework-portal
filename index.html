@@ -208,7 +208,16 @@ const fmtDT=ts=>fmtD(ts)+", "+new Date(ts).toLocaleTimeString("en-GB",{hour:"2-d
 const fmtY=ts=>fmtD(ts)+" "+new Date(ts).getFullYear();
 const sub=(t,s)=>S.subs[t+"_"+s]||{};
 /* ===== Sorting (A to Z menus) ===== */
-const SORT={stu:"az",ex:"za",rsc:"za",srs:"az",st:"due",ov:"za",pg:"due"};
+const SORT={stu:"az",ex:"due-new",rsc:"new",srs:"az",st:"due",ov:"due-new",pg:"due"};
+const SORT_DEF={ex:"due-new",rsc:"new",ov:"due-new"};
+const SD=[["due-new","Due date, latest first"],["due-old","Due date, earliest first"],["za","Z to A"],["az","A to Z"]];
+const SR=[["new","Newest first"],["old","Oldest first"],["za","Z to A"],["az","A to Z"]];
+const madeAt=r=>{const m=/^[a-z](\d{12,14})$/.exec(String(r.id||""));return m?+m[1]:0};
+/* Sort by date or by name; ties are broken by name. */
+const sortBy=(key,title,date)=>(a,b)=>{const v=SORT[key],n=cmpName(title(a),title(b));
+ if(v==="due-new"||v==="new")return String(date(b)).localeCompare(String(date(a)),undefined,{numeric:true})||n;
+ if(v==="due-old"||v==="old")return String(date(a)).localeCompare(String(date(b)),undefined,{numeric:true})||n;
+ return (v==="za"?-1:1)*n};
 const SA=[["az","A to Z"],["za","Z to A"]];
 const cmpName=(a,b)=>nrmS(a).localeCompare(nrmS(b),"vi",{numeric:true});
 const byTitle=(key,f)=>(a,b)=>(SORT[key]==="za"?-1:1)*cmpName(f(a),f(b));
@@ -227,7 +236,20 @@ const badge=(s)=>`<span class="badge s-${s[0]}">${s[1]}</span>`;
 
 let lastRKey="";
 function rKey(){return[user&&user.id,tab,exSub,rscSub,open,view,typeof vp!=="undefined"&&vp?vp.phase+vp.rid:"",typeof resDraft!=="undefined"&&resDraft?resDraft.id||"new":"",typeof nedit!=="undefined"&&nedit?1:0].join("|")}
+const PREF_KEY="teacherFilters";let prefsLoaded=false,prefsLast="";
+function prefsLoad(){prefsLoaded=true;let p=null;try{p=JSON.parse(localStorage.getItem(PREF_KEY)||"null")}catch(e){}if(!p)return;
+ const okS=(k,list)=>p.sort&&list.some(o=>o[0]===p.sort[k]);
+ if(okS("ov",SD))SORT.ov=p.sort.ov;if(okS("ex",SD))SORT.ex=p.sort.ex;if(okS("rsc",SR))SORT.rsc=p.sort.rsc;if(p.sort&&["az","za"].includes(p.sort.stu))SORT.stu=p.sort.stu;if(p.sort&&["due","az","za"].includes(p.sort.pg))SORT.pg=p.sort.pg;
+ if(p.ov&&typeof p.ov.student==="string")ovF.student=p.ov.student;
+ ["ex","rsc"].forEach(k=>{const v=p.mf&&p.mf[k];if(!v)return;if(typeof v.show==="string")mf[k].show=v.show;if(typeof v.label==="string")mf[k].label=v.label});
+ if(p.pg){if(typeof p.pg.sid==="string")pg.sid=p.pg.sid;if([0,28,84].includes(p.pg.days))pg.days=p.pg.days}}
+function prefsSave(){if(!user||user.role!=="teacher"||typeof isPreview!=="undefined"&&isPreview)return;
+ const p=JSON.stringify({sort:{ov:SORT.ov,ex:SORT.ex,rsc:SORT.rsc,stu:SORT.stu,pg:SORT.pg},ov:{student:ovF.student},mf:{ex:{show:mf.ex.show,label:mf.ex.label},rsc:{show:mf.rsc.show,label:mf.rsc.label}},pg:{sid:pg.sid,days:pg.days}});
+ if(p===prefsLast)return;prefsLast=p;try{localStorage.setItem(PREF_KEY,p)}catch(e){}}
 function render(){
+ if(!prefsLoaded&&user&&user.role==="teacher")prefsLoad();else if(prefsLoaded)prefsSave();
+ if(user&&user.role==="teacher"&&S.students&&S.students.length){if(ovF.student&&!S.students.some(x=>x.id===ovF.student))ovF.student="";
+  if(S.labelsOk&&S.labels){const L=allLabels();["ex","rsc"].forEach(k=>{const v=mf[k].label;if(v&&v!=="__nolabel__"&&!L.includes(v))mf[k].label=""})}}
  const keepKey=rKey(),keepY=window.scrollY,keepBoxes=Array.from(document.querySelectorAll("#app .asgwrap,#app .scroll,#app .wfscroll")).map(e=>[e.scrollTop,e.scrollLeft]);
  try{render0()}finally{try{if(keepKey===lastRKey){const de=document.documentElement,old=de.style.scrollBehavior;de.style.scrollBehavior="auto";window.scrollTo(0,keepY);de.style.scrollBehavior=old;Array.from(document.querySelectorAll("#app .asgwrap,#app .scroll,#app .wfscroll")).forEach((e,i)=>{if(keepBoxes[i]){e.scrollTop=keepBoxes[i][0];e.scrollLeft=keepBoxes[i][1]}})}lastRKey=keepKey===rKey()?keepKey:rKey()}catch(e){}}
 }
@@ -922,11 +944,11 @@ function asgFix(n,col,last,first){first=first||240;const w=first+n*col+(last||0)
 function exMatrixHTML(){
  if(!S.students.length)return `<div class="panel empty">Add students first.</div>`;
  const f=mf.ex,from=f.days?iso(Date.now()-f.days*86400000):"0000",qn=nrmS((f.q||"").trim());
- let ts=S.tasks.filter(t=>(f.show==="arch"?t.archived:!t.archived)&&lastDue(t)>=from&&(!qn||nrmS(t.title).includes(qn))&&lblPass("ex",t.id,f.label)).sort(byTitle("ex",x=>x.title));
+ let ts=S.tasks.filter(t=>(f.show==="arch"?t.archived:!t.archived)&&lastDue(t)>=from&&(!qn||nrmS(t.title).includes(qn))&&lblPass("ex",t.id,f.label)).sort(sortBy("ex",x=>x.title,x=>lastDue(x)));
  if(f.show==="none")ts=ts.filter(t=>!t.assigned.length);
  if(f.show==="some")ts=ts.filter(t=>t.assigned.length);
  const stu=f.student?S.students.find(s=>s.id===f.student):null,cols=stu?[stu]:S.students,total=ts.length,shown=ts.slice(0,f.limit);
- const bar=mxBar("ex",`${sortSel("srt_ex","ex",[...SA])}
+ const bar=mxBar("ex",`${sortSel("srt_ex","ex",SD)}
   <div><label for="mx_m_ex" style="margin-top:0">Show</label><select id="mx_m_ex" data-mx="ex|show" style="width:auto">${mxOpt([["all","All exercises"],["none","Given to nobody"],["some","Given to someone"],["arch","Archived"]],f.show)}</select></div>`,"exercise");
  const rows=shown.map(t=>{
   const acts=`<div class="rowact"><button data-lview="${t.id}">${libView===t.id?"Hide":"View"}</button>${t.quiz||t.kind==="link"?`<button data-ledit="${t.id}">Edit</button>`:""}<button data-pvx="ex|${t.id}" aria-label="Print ${esc(t.title)}">Print</button>${lblBtn("ex",t.id,t.title)}${t.archived?`<button data-restore="${t.id}">Restore</button>`:`<button data-archive="${t.id}">Archive</button>`}<button data-delex="${t.id}" aria-label="Delete ${esc(t.title)}">Delete</button></div>`;
@@ -939,12 +961,12 @@ function exMatrixHTML(){
 function rscMatrixHTML(){
  const f=mf.rsc,qn=nrmS((f.q||"").trim());
  const none=r=>Array.isArray(r.to)&&!r.to.length;
- let rs=S.res.filter(r=>(!f.type||r.type===f.type)&&(!qn||nrmS(r.title).includes(qn))&&lblPass("res",r.id,f.label)).sort(byTitle("rsc",r=>r.title));
+ let rs=S.res.filter(r=>(!f.type||r.type===f.type)&&(!qn||nrmS(r.title).includes(qn))&&lblPass("res",r.id,f.label)).sort(sortBy("rsc",r=>r.title,r=>String(madeAt(r)).padStart(14,"0")));
  if(f.show==="none")rs=rs.filter(none);
  if(f.show==="some")rs=rs.filter(r=>!none(r));
  const stu=f.student?S.students.find(s=>s.id===f.student):null,cols=stu?[stu]:S.students,total=rs.length,shown=rs.slice(0,f.limit);
  if(!S.res.length)return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2><div class="empty">No resources yet. Add one in the Create tab.</div></div>`;
- const bar=mxBar("rsc",`${sortSel("srt_rsc","rsc",SA)}
+ const bar=mxBar("rsc",`${sortSel("srt_rsc","rsc",SR)}
   <div><label for="mx_m_rsc" style="margin-top:0">Show</label><select id="mx_m_rsc" data-mx="rsc|show" style="width:auto">${mxOpt([["all","All resources"],["none","Shared with nobody"],["some","Shared with someone"]],f.show)}</select></div>`,"resource");
  const rows=shown.map(r=>{
   const acts=`<div class="rowact"><button data-rview="${r.id}" aria-label="View ${esc(r.title)}">${resView===r.id?"Hide":"View"}</button><button data-redit="${r.id}" aria-label="Edit ${esc(r.title)}">Edit</button><button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button>${lblBtn("res",r.id,r.title)}<button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
@@ -1618,7 +1640,7 @@ function overviewHTML(){
  const sopt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`).join("");
  const bar=`<div class="row" style="margin:10px 0;align-items:flex-end">
   <div><label for="ovf_s" style="margin-top:0">Student</label><select id="ovf_s" style="width:auto"><option value="">All students</option>${S.students.map(s=>`<option value="${s.id}" ${ovF.student===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
-  <div style="margin-top:0">${sortSel("srt_ov","ov",[...SA])}</div>
+  <div style="margin-top:0">${sortSel("srt_ov","ov",SD)}</div>
   <div><label for="ovf_q" style="margin-top:0">Search exercise</label><input id="ovf_q" type="search" value="${esc(ovF.q)}" placeholder="Title…" style="width:200px"></div>
   <button id="ovf_clear">Clear filters</button></div>
  <div class="row" style="margin-bottom:10px"><button id="ov_archfin" ${fin.length?"":"disabled"}>Archive all finished (${fin.length})</button><button id="ov_expand">Open all</button><button id="ov_collapse">Close all</button></div>`;
@@ -1626,7 +1648,7 @@ function overviewHTML(){
  if(!shown.length)body=`<div class="empty">Nothing matches these filters.</div>`;
  else{
   body=S.students.filter(s=>!ovF.student||s.id===ovF.student).map(s=>{
-   const mine=items.filter(i=>i.sid===s.id),list=shown.filter(i=>i.sid===s.id).sort(byTitle("ov",x=>x.t.title));
+   const mine=items.filter(i=>i.sid===s.id),list=shown.filter(i=>i.sid===s.id).sort(sortBy("ov",x=>x.t.title,x=>dueOf(x.t,x.sid)));
    if(!list.length&&ovF.status!=="all")return"";
    const n=f=>mine.filter(i=>ovMatch(f,i)).length,cnt=[[n("overdue"),"overdue","s-overdue"],[n("late"),"late","s-late"],[n("redo"),"redo or retry open","s-draft"],[n("todo")+n("draft"),"to do","s-todo"],[n("ontime"),"on time","s-submitted"]].filter(x=>x[0]).map(x=>`<span class="${x[2]}">${x[0]} ${x[1]}</span>`).join(" · ")||`<span class="sub">no exercises</span>`;
    const open=ovOpen[s.id]===true;
@@ -1643,7 +1665,7 @@ function bind16(){
  if(!$("#ovf_s"))return;
  $("#ovf_s").onchange=e=>{ovF.student=e.target.value;render()};
  $("#ovf_q").onchange=e=>{ovF.q=e.target.value;render()};
- $("#ovf_clear").onclick=()=>{ovF={student:"",status:"all",q:"",days:0};SORT.ov="za";render()};
+ $("#ovf_clear").onclick=()=>{ovF={student:"",status:"all",q:"",days:0};SORT.ov=SORT_DEF.ov;render()};
  $$("details[data-ovs]").forEach(d=>d.ontoggle=()=>{ovOpen[d.dataset.ovs]=d.open});
  if($("#ov_expand"))$("#ov_expand").onclick=()=>{S.students.forEach(s=>ovOpen[s.id]=true);render()};
  if($("#ov_collapse"))$("#ov_collapse").onclick=()=>{S.students.forEach(s=>ovOpen[s.id]=false);render()};
@@ -2414,7 +2436,7 @@ function bind21(){
 function bind22(){
  const $$=s=>document.querySelectorAll(s);
  $$("[data-mx]").forEach(el=>el.onchange=()=>{const[k,key]=el.dataset.mx.split("|");mf[k][key]=key==="days"?+el.value:el.value;mf[k].limit=20;render()});
- $$("[data-mxclear]").forEach(b=>b.onclick=()=>{const k=b.dataset.mxclear;mf[k]=k==="ex"?{q:"",student:"",show:"all",days:0,limit:20,label:""}:{q:"",student:"",show:"all",type:"",limit:20,label:""};SORT[k==="ex"?"ex":"rsc"]="za";render()});
+ $$("[data-mxclear]").forEach(b=>b.onclick=()=>{const k=b.dataset.mxclear;mf[k]=k==="ex"?{q:"",student:"",show:"all",days:0,limit:20,label:""}:{q:"",student:"",show:"all",type:"",limit:20,label:""};SORT[k==="ex"?"ex":"rsc"]=SORT_DEF[k==="ex"?"ex":"rsc"];render()});
  $$("[data-srt]").forEach(el=>el.onchange=()=>{SORT[el.dataset.srt]=el.value;if(el.dataset.srt==="stu")sortStudents();render()});
  $$("[data-mxmore]").forEach(b=>b.onclick=()=>{mf[b.dataset.mxmore].limit+=20;render()});
 }
