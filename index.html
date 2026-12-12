@@ -1855,7 +1855,7 @@ function settingsHTMLMail(){
  const status=!notifyLoaded?"Checking…":!n||n.error?"Email alerts are not set up in the database yet. Run update-10.sql first (see SETUP.md).":on?`Alerts are <b>on</b>. Emails go to <b>${esc(n.email)}</b>.`:"Alerts are <b>off</b>.";
  return `<div class="panel"><h2>Email alerts</h2><p class="sub">Get an email when a student submits work, including retries, and a note when it is late.</p><div class="note" role="status">${status}</div>
  <label for="nf_email">Your email address</label><input id="nf_email" type="email" value="${esc(n&&n.email||"")}"><div class="sub">Use the same address you signed up to Resend with. The free Resend plan can only send to that address.</div>
- <label for="nf_key">Resend API key</label><input id="nf_key" type="password" autocomplete="off" placeholder="${n&&n.has_key?"Saved. Type a new key only to replace it":"re_…"}">
+ <label for="nf_key">Resend API key</label><input id="nf_key" type="password" autocomplete="new-password" name="resend-api-key" placeholder="${n&&n.has_key?"Saved. Type a new key only to replace it":"re_…"}">
  <label for="nf_site">Your website address (optional)</label><input id="nf_site" placeholder="https://yourname.github.io/homework-portal/" value="${esc(n&&n.site||"")}"><div class="sub">If you add it, each email includes the link.</div>
  <p class="row"><button class="p" id="nf_save">Save</button><button id="nf_test">Send a test email</button><button id="nf_off">Turn alerts off</button></p>
  <div class="sub">The key is kept on the server and can’t be read from the website. After a test, check your inbox and spam folder. Resend’s free plan allows 100 emails a day.</div></div>`;
@@ -2436,14 +2436,18 @@ const GUIDE=[
  ["What students see","Resources and word search","Their resources with a search box that highlights the word they look for, and “Look up a word” while doing exercises.",""],
  ["What students see","My progress and My lessons","Their own scores and their lesson notes and homework (never your comments).",""]];
 let guideQ="";
-function guideHTML(){
+function guideList(){
  const v=nrmS(guideQ.trim()),words=v.split(" ").filter(Boolean);
  const hit=GUIDE.filter(g=>{if(!words.length)return true;const toks=nrmS(g[0]+" "+g[1]+" "+g[2]).split(/[^a-z0-9]+/);return words.every(w=>toks.some(t=>t.startsWith(w)))});
  const areas=[...new Set(hit.map(g=>g[0]))];
- return `<div class="panel" id="guide"><h2>Guide: everything this site can do</h2><p class="sub">Search for a feature, or press “Open” to go straight to it.</p>
- <div class="row" style="margin:10px 0 14px;align-items:flex-end"><div style="flex:1;min-width:220px;max-width:460px"><label for="hg_q" style="margin-top:0">Search the guide</label><input id="hg_q" type="search" value="${esc(guideQ)}" placeholder="e.g. PIN, backup, redo, labels" autocomplete="off"></div><span class="sub" aria-live="polite" style="padding-bottom:10px">Showing ${hit.length} of ${GUIDE.length}</span></div>
- <div id="hg_list">${areas.map(a=>`<details class="gsec" ${words.length?"open":""}><summary><b>${esc(a)}</b> <span class="sub">(${hit.filter(g=>g[0]===a).length})</span></summary>${hit.filter(g=>g[0]===a).map(g=>`<div class="gitem"><div><b>${esc(g[1])}</b><div class="sub" style="margin-top:2px">${esc(g[2])}</div></div>${g[3]?`<button data-go="${esc(g[3])}">Open</button>`:""}</div>`).join("")}</details>`).join("")||`<p class="empty">Nothing found. Try another word.</p>`}</div></div>`}
-document.addEventListener("input",e=>{if(e.target&&e.target.id==="hg_q"){guideQ=e.target.value;const pos=e.target.selectionStart;render();const i=document.getElementById("hg_q");if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(x){}}const L=document.getElementById("hg_list");if(L)hlMark(L,nrmS(guideQ.trim()).split(" ").filter(Boolean)[0]||"")}});
+ return {n:hit.length,html:areas.map(a=>`<details class="gsec" ${words.length?"open":""}><summary><b>${esc(a)}</b> <span class="sub">(${hit.filter(g=>g[0]===a).length})</span></summary>${hit.filter(g=>g[0]===a).map(g=>`<div class="gitem"><div><b>${esc(g[1])}</b><div class="sub" style="margin-top:2px">${esc(g[2])}</div></div>${g[3]?`<button data-go="${esc(g[3])}">Open</button>`:""}</div>`).join("")}</details>`).join("")||`<p class="empty">Nothing found for “${esc(guideQ.trim())}”. Try another word, or <button type="button" id="hg_clear">show everything</button>.</p>`}}
+function guideHTML(){const L=guideList();
+ return `<div class="panel" id="guide" style="margin-bottom:14px"><h2>Guide: everything this site can do</h2><p class="sub">Search for a feature, or press “Open” to go straight to it.</p>
+ <form class="row" role="search" onsubmit="return false" autocomplete="off" style="margin:10px 0 14px;align-items:flex-end"><div style="flex:1;min-width:220px;max-width:460px"><label for="hg_q" style="margin-top:0">Search the guide</label><input id="hg_q" name="guide-search" type="search" value="${esc(guideQ)}" placeholder="e.g. PIN, backup, redo, labels" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore></div><span class="sub" id="hg_n" aria-live="polite" style="padding-bottom:10px">Showing ${L.n} of ${GUIDE.length}</span></form>
+ <div id="hg_list">${L.html}</div></div>`}
+function guidePaint(){const L=guideList(),box=document.getElementById("hg_list"),n=document.getElementById("hg_n");if(!box)return;box.innerHTML=L.html;if(n)n.textContent="Showing "+L.n+" of "+GUIDE.length;hlMark(box,nrmS(guideQ.trim()).split(" ").filter(Boolean)[0]||"")}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="hg_q"){guideQ=e.target.value;guidePaint()}});
+document.addEventListener("click",e=>{if(e.target&&e.target.id==="hg_clear"){guideQ="";const i=document.getElementById("hg_q");if(i){i.value="";i.focus()}guidePaint()}});
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-go]"):null;if(!b)return;const[t,sub,anchor]=b.dataset.go.split("|");
  tab=t;if(t==="ex"&&sub)exSub=sub;if(t==="rsc"&&sub)rscSub=sub;view=null;render();window.scrollTo(0,0);
  if(anchor)setTimeout(()=>{const el=document.getElementById(anchor);if(!el)return;el.scrollIntoView({block:"center"});el.classList.add("goflash");if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(el.tagName))try{el.focus({preventScroll:true})}catch(x){};setTimeout(()=>el.classList.remove("goflash"),2200)},60)});
