@@ -309,9 +309,9 @@ function taskHTML(t,id){
   const ord=quizOrder(t,id),warnIdx=fillWarn&&fillWarn.startsWith(t.id+"|")?fillWarn.split("|")[1].split(",").filter(Boolean).map(Number):[];
   const fillInline=(q,i,a,dis,warn)=>{if(q.t!=="fill"||(String(q.q||"").match(/_{3,}/g)||[]).length!==1)return"";const k=ord.indexOf(i);return dispNum(t,ord,k)+". "+fmtText(q.q).replace(/_{3,}/,`<input class="fillbox inl ${warn?"warnbox":""}" data-fill="${i}" value="${esc(a||"")}" aria-label="Answer ${i+1}" ${dis}>`)};
   body=ord.map((i,pos)=>{const q=t.quiz[i];if(q.t==="block")return `<div class="q">${blockHTML(q,i)}</div>`;const a=(b.ans||[])[i],dis=open_(i)?"":"disabled";
-   const wr=(b.history||[]).map((h,k)=>({n:h.attempt||k+1,a:(h.ans||[])[i],bad:(h.wrong||[]).includes(i)})).filter(x=>x.bad),pv=(auto(q)&&((b.retry&&W.includes(i)&&wr.length>=1)||wr.length>=2))?`<div class="prevans"><span class="sub">Your wrong answers so far</span>${wr.map(x=>`<div>Attempt ${x.n}: <b>${esc(ansText(q,x.a))}</b> <span class="wrong">✗</span></div>`).join("")}</div>`:"";
+   const wr=(b.history||[]).map((h,k)=>({n:h.attempt||k+1,a:(h.ans||[])[i],bad:(h.wrong||[]).includes(i)})).filter(x=>x.bad),pv=(auto(q)&&((b.retry&&W.includes(i)&&wr.length>=1)||wr.length>=2))?`<div class="prevans"><span class="sub">Your wrong answers so far</span>${wr.map(x=>`<div>Attempt ${x.n}: <b>${ansHTML(q,x.a)}</b> <span class="wrong">✗</span></div>`).join("")}</div>`:"";
    const mark=fin&&!open_(i)&&auto(q)?(!W.includes(i)?`<div class="right">Correct</div>`:`<div class="wrong">Incorrect</div>`):"";
-   return `<div class="q">${qExtra(q,i,t.quiz[ord[pos-1]])}<h3>${fillInline(q,i,a,dis,warnIdx.includes(i))||dispNum(t,ord,pos)+". "+fmtText(q.q)}</h3>${open_(i)&&(q.t==="fill"||q.t==="rewrite")?`<div class="sub qhint">✏️ ${q.t==="fill"?"Type only the missing word(s). Do not write the whole sentence.":"Rewrite the whole sentence."}</div>`:""}${pv}`+(q.t==="mc"?optOrder(t,q,i,id).map(j=>`<label class="o"><input type="radio" name="q${i}" value="${j}" ${a===j?"checked":""} ${dis}>${fmtText(q.o[j])}</label>`).join(""):q.t==="fill"?(fillInline(q,i,a,dis,false)?"":`<input class="fillbox ${warnIdx.includes(i)?"warnbox":""}" data-fill="${i}" value="${esc(a||"")}" aria-label="Answer ${i+1}" ${dis}>`):`<textarea class="${q.t==="rewrite"?"rewbox":""}" data-fill="${i}" aria-label="Answer ${i+1}" style="min-height:${q.t==="open"?150:q.t==="rewrite"?100:70}px" ${dis}>${esc(a||"")}</textarea>`)+mark+rwUI(t,b,q,i,W)+fbQ(t.id,id,i)+`</div>`}).join("");
+   return `<div class="q">${qExtra(q,i,t.quiz[ord[pos-1]])}<h3>${fillInline(q,i,a,dis,warnIdx.includes(i))||dispNum(t,ord,pos)+". "+fmtText(q.q)}</h3>${open_(i)&&(q.t==="fill"||q.t==="rewrite")?`<div class="sub qhint">✏️ ${q.t==="fill"?"Type only the missing word(s). Do not write the whole sentence.":"Rewrite the whole sentence."}</div>`:""}${pv}`+(q.t==="mc"?optOrder(t,q,i,id).map(j=>`<label class="o"><input type="radio" name="q${i}" value="${j}" ${a===j?"checked":""} ${dis}><span>${fmtText(q.o[j])}</span></label>`).join(""):q.t==="fill"?(fillInline(q,i,a,dis,false)?"":`<input class="fillbox ${warnIdx.includes(i)?"warnbox":""}" data-fill="${i}" value="${esc(a||"")}" aria-label="Answer ${i+1}" ${dis}>`):`<textarea class="${q.t==="rewrite"?"rewbox":""}" data-fill="${i}" aria-label="Answer ${i+1}" style="min-height:${q.t==="open"?150:q.t==="rewrite"?100:70}px" ${dis}>${esc(a||"")}</textarea>`)+mark+rwUI(t,b,q,i,W)+fbQ(t.id,id,i)+`</div>`}).join("");
   const wn=warnIdx.length?`<div class="note fillwarn" role="alert"><b>Check question${warnIdx.length>1?"s":""} ${warnIdx.map(i=>dispNum(t,ord,ord.indexOf(i))).join(", ")}.</b> ${warnIdx.length>1?"These answers look":"This answer looks"} like a whole sentence. In fill-in-the-blank questions, type only the missing word(s). Change ${warnIdx.length>1?"them":"it"}, or press the button again to hand in as it is.</div>`:"";
   if(!fin)foot=wn+`<p><button class="p" id="sub2">${warnIdx.length?"Submit anyway":"Submit homework"}</button></p>`;
   else if(b.retry)foot=wn+`<p><button class="p" id="sub2">${warnIdx.length?"Submit anyway":"Submit again"}</button></p>`;
@@ -955,7 +955,7 @@ function rscMatrixHTML(){
 }
 function qviewPanel(){
  const t=libView&&S.tasks.find(x=>x.id===libView);if(!t)return"";
- const body=t.quiz?t.quiz.map((q,i)=>q.t==="block"?`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="sub">Content block</span>${blockHTML(q,i)}</div>`:`<div style="padding:6px 0;border-bottom:1px solid var(--line)">${qExtra(q,i)}${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span>${q.t==="mc"?`<div class="sub">Options: ${q.o.map(esc).join(" · ")}</div>`:""}${q.t!=="open"?`<div class="sub">Correct answer: ${esc(keyText(q))}</div>`:""}</div>`).join(""):(t.kind==="link"?`<div class="sub">Link: ${esc(t.url||"")}</div>`:`<div class="sub">This is an uploaded HTML exercise.</div>`);
+ const body=t.quiz?t.quiz.map((q,i)=>q.t==="block"?`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="sub">Content block</span>${blockHTML(q,i)}</div>`:`<div style="padding:6px 0;border-bottom:1px solid var(--line)">${qExtra(q,i)}${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span>${q.t==="mc"?`<div class="sub">Options: ${q.o.map(fmtText).join(" · ")}</div>`:""}${q.t!=="open"?`<div class="sub">Correct answer: ${keyHTML(q)}</div>`:""}</div>`).join(""):(t.kind==="link"?`<div class="sub">Link: ${esc(t.url||"")}</div>`:`<div class="sub">This is an uploaded HTML exercise.</div>`);
  return `<div class="panel" id="qvbox" style="margin-top:14px;border:2px solid var(--acc)" role="region" aria-label="Questions"><div class="row" style="justify-content:space-between"><h2>${esc(t.title)}</h2><button id="qv_close">Close</button></div><div class="sub">${esc(libSummary(t))}</div><div style="margin-top:12px">${body}</div></div>`;
 }
 function bind6(){
@@ -979,7 +979,9 @@ function bind3(){
 
 const optsHTML=q=>q&&q.t==="mc"&&Array.isArray(q.o)?`<div class="sub qopts" style="margin-top:3px">${q.o.map((o,j)=>`<span style="white-space:nowrap;margin-right:12px;display:inline-block">${"ABCDEFGH"[j]}. ${fmtText(o)}</span>`).join("")}</div>`:"";
 const ansText=(q,a)=>a==null||a===""?"(no answer)":(q.t==="mc"?plainFmt(q.o[a]):String(a));
-const keyText=q=>q.a==null?"":(q.t==="mc"?String(q.o[q.a]):String(q.a).split("|").map(x=>x.trim()).join(" / "));
+const keyHTML=q=>q.a==null?"":(q.t==="mc"?fmtText(q.o[q.a]):esc(keyText(q)));
+const ansHTML=(q,a)=>a==null||a===""?esc("(no answer)"):(q.t==="mc"?fmtText(q.o[a]):esc(String(a)));
+const keyText=q=>q.a==null?"":(q.t==="mc"?plainFmt(q.o[q.a]):String(q.a).split("|").map(x=>x.trim()).join(" / "));
 const ansHide={};const ansHid=()=>ansHide[view]||(ansHide[view]=[]);
 document.addEventListener("change",e=>{const c=e.target;if(!(c&&c.classList&&c.classList.contains("ans_att")))return;const h=ansHid(),i=+c.dataset.hi;ansHide[view]=c.checked?h.filter(x=>x!==i):h.concat(i);render()});
 const ansView=()=>{try{return localStorage.getItem("ansView")==="a"?"a":"q"}catch(e){return"q"}};
@@ -999,12 +1001,12 @@ function modal(){
    const show=hist.map((h,hi)=>hi).filter(hi=>!ansHid().includes(hi));if(!show.length)return `<p class="empty">Tick at least one attempt above to see the answers.</p>`;
    const items=t.quiz.map((q,i)=>{if(q.t==="block")return"";const missed=show.some(hi=>(hist[hi].wrong||[]).includes(i));if(ansMist()&&!missed)return"";shown++;
     const lastH=hist[hist.length-1]||{},now=q.t==="open"?"":(lastH.wrong||[]).includes(i)?"bad":"ok";
-    const lines=show.map(hi=>[hist[hi],hi]).map(([h,hi])=>`<div class="aqline">Attempt ${h.attempt||hi+1}${h.at?` <span class="sub">(${fmtDT(h.at)})</span>`:""}: ${q.t==="open"?`<div class="aqopen">${fmtText(String((h.ans||[])[i]||"(no answer)"))}</div>`:`<b>${esc(ansText(q,(h.ans||[])[i]))}</b> ${mk(h,i,hi===hist.length-1,hi)}`}</div>`).join("")
-     +(subm&&b.retry?`<div class="aqline sub">Retry answers so far: <b>${esc(q.t==="open"?plainFmt(String((b.ans||[])[i]||"(no answer)")):ansText(q,(b.ans||[])[i]))}</b></div>`:"");
-    return `<div class="aq ${now}"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div>${optsHTML(q)}<div class="aqbox">${lines}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${esc(keyText(q))}</div>`:""}</div>`}).join("");
+    const lines=show.map(hi=>[hist[hi],hi]).map(([h,hi])=>`<div class="aqline">Attempt ${h.attempt||hi+1}${h.at?` <span class="sub">(${fmtDT(h.at)})</span>`:""}: ${q.t==="open"?`<div class="aqopen">${fmtText(String((h.ans||[])[i]||"(no answer)"))}</div>`:`<b>${ansHTML(q,(h.ans||[])[i])}</b> ${mk(h,i,hi===hist.length-1,hi)}`}</div>`).join("")
+     +(subm&&b.retry?`<div class="aqline sub">Retry answers so far: <b>${q.t==="open"?esc(plainFmt(String((b.ans||[])[i]||"(no answer)"))):ansHTML(q,(b.ans||[])[i])}</b></div>`:"");
+    return `<div class="aq ${now}"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div>${optsHTML(q)}<div class="aqbox">${lines}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${keyHTML(q)}</div>`:""}</div>`}).join("");
    return items||`<p class="empty">${ansMist()?"No mistakes in the attempts shown. Untick “Only questions with a mistake” to see every question.":"No questions."}</p>`};
   const block=(h,title,mark,last,hi)=>`<div class="panel" style="margin:10px 0;box-shadow:none"><h3>${title}</h3>`+t.quiz.map((q,i)=>{if(q.t==="block")return"";const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);
-   return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div><div>Answer: <b>${esc(ansText(q,a))}</b> ${mark&&q.t!=="open"?mk(h,i,last,hi):""}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${esc(keyText(q))}</div>`:""}</div>`}).join("")+`</div>`;
+   return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div><div>Answer: <b>${ansHTML(q,a)}</b> ${mark&&q.t!=="open"?mk(h,i,last,hi):""}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${keyHTML(q)}</div>`:""}</div>`}).join("")+`</div>`;
   body=(subm?`<p><b>Attempts: ${(b.history&&b.history.length)||b.attempts||1}</b> · Retries this round: ${roundRetries(b)} of ${t.maxRetries??3}${b.retry?" · <span class='s-draft'>Retry in progress</span>":""}</p>`:"")+
    (hist.length?`<div class="row noprint" style="margin:8px 0;align-items:center" role="group" aria-label="How to show the answers"><button class="lv ${ansView()==="q"?"on":""}" data-ansv="q" aria-pressed="${ansView()==="q"}">By question</button><button class="lv ${ansView()==="a"?"on":""}" data-ansv="a" aria-pressed="${ansView()==="a"}">By attempt</button>${ansView()==="q"?`<label style="margin:0 0 0 8px"><input type="checkbox" id="ans_mist" ${ansMist()?"checked":""} style="width:auto"> Only questions with a mistake${hist.length>1?" in the attempts shown":""}</label>`:""}</div>`
     +(hist.length>1?`<div class="row noprint" style="margin:4px 0 8px;align-items:center;gap:4px 14px" role="group" aria-label="Which attempts to show"><b>Show:</b>${hist.map((h,hi)=>`<label style="margin:0;font-weight:400"><input type="checkbox" class="ans_att" data-hi="${hi}" ${ansHid().includes(hi)?"":"checked"} style="width:auto"> Attempt ${h.attempt||hi+1}</label>`).join("")}</div>`:"")
@@ -1030,7 +1032,7 @@ function pvExercise(t,ans){
   let tail="";
   if(q.t==="mc")tail=(q.o||[]).map((o,j)=>`<div class="pvopt${ans&&String(q.a)===String(j)?" pvok":""}"><span class="pvbx">${ans&&String(q.a)===String(j)?"✓":""}</span>${"ABCDEFGH"[j]}. ${fmtText(o)}</div>`).join("");
   else if(q.t==="open")tail=pvLines(5);
-  else{tail=hasBl?"":pvLines(q.t==="rewrite"?2:1);if(ans&&q.a!=null)tail+=`<div class="pvans">Answer: ${esc(keyText(q))}</div>`}
+  else{tail=hasBl?"":pvLines(q.t==="rewrite"?2:1);if(ans&&q.a!=null)tail+=`<div class="pvans">Answer: ${keyHTML(q)}</div>`}
   return `<div class="pq">${extra}<div><b>${qNum(t,i)}.</b> ${stem}</div>${tail}</div>`}).join("")}
  else if(t.kind==="link")h+=`<p>Online activity: <b>${esc(t.url||"")}</b></p>`;
  else if(t.kind==="text")h+=pvLines(14);
@@ -1496,7 +1498,7 @@ function practiceHTML(st){
  const rows=[],cnt={};
  qs.forEach(x=>{const h=(x.b.history&&x.b.history.length)?x.b.history[0]:{ans:x.b.ans||[],wrong:x.b.wrong||[]};
   (h.wrong||[]).forEach(i=>{const q=x.t.quiz[i];if(!q)return;cnt[q.t]=(cnt[q.t]||0)+1;const a=(h.ans||[])[i];
-   rows.push(`<tr><td>${esc(x.t.title)}</td><td>${fmtText(q.q)}${optsHTML(q)}</td><td>${esc(a==null||a===""?T.noans:ansText(q,a))}</td><td>${esc(keyText(q))}</td><td>${(x.b.wrong||[]).includes(i)?T.still:T.fixed}</td></tr>`)})});
+   rows.push(`<tr><td>${esc(x.t.title)}</td><td>${fmtText(q.q)}${optsHTML(q)}</td><td>${a==null||a===""?esc(T.noans):ansHTML(q,a)}</td><td>${keyHTML(q)}</td><td>${(x.b.wrong||[]).includes(i)?T.still:T.fixed}</td></tr>`)})});
  if(!rows.length)return `<div class="cm" style="border-left-color:#1b8f5a"><b>${T.practice}</b><br>${T.clean}</div>`;
  const areas=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`${T.ql[t]} (${n})`).join(", ");
  return `<h3 style="margin-top:18px">${T.practice}</h3><p>${T.mist}${areas}.</p><div class="scroll"><table><thead><tr><th>${T.ex}</th><th>${T.qn}</th><th>${T.given}</th><th>${T.correct}</th><th>${T.result}</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
@@ -1688,7 +1690,7 @@ function pgStats(rows){
 }
 function pgTypes(rows){const o={};rows.filter(r=>r.scored&&r.h0).forEach(r=>r.t.quiz.forEach((q,i)=>{if(!auto(q))return;const x=o[q.t]=o[q.t]||{n:0,bad:0};x.n++;if((r.h0.wrong||[]).includes(i))x.bad++}));return o}
 function pgMistakes(rows){const out=[];rows.filter(r=>r.scored&&r.h0).forEach(r=>(r.h0.wrong||[]).forEach(i=>{const q=r.t.quiz[i];if(q)out.push({t:r.t,q,i,given:(r.h0.ans||[])[i],still:(r.b.wrong||[]).includes(i)})}));return out}
-const revText=(q,v)=>q.t==="mc"?String(q.o[v]):String(v).split("|").map(x=>x.trim()).join(" / ");
+const revText=(q,v)=>q.t==="mc"?plainFmt(q.o[v]):String(v).split("|").map(x=>x.trim()).join(" / ");
 function scoreChart(sc){
  if(!sc.length)return `<div class="empty">No scored exercises in this period yet.</div>`;
  const n=sc.length,step=64,w=Math.max(320,n*step+50),H=190,top=24,bot=36,ph=H-top-bot,y=p=>top+ph*(1-p/100);
@@ -1702,9 +1704,9 @@ function pgDetail(sid,mine){
  const trs=rows.map(r=>`<tr><td>${esc(r.t.title)}</td><td>${fmt(r.d)}</td><td>${r.st[1]}</td><td>${r.scored?pctTxt(r.first):"–"}</td><td>${r.scored?pctTxt(r.final):"–"}</td><td>${r.scored?r.retries:"–"}</td></tr>`).join("");
  const tys=Object.entries(ty).map(([k,v])=>{const ok=Math.round(100*(v.n-v.bad)/v.n);return `<tr><td>${QL[k]}</td><td>${v.n-v.bad} / ${v.n}</td><td><div style="background:var(--line);border-radius:6px;height:10px;width:140px"><div style="background:${ok>=80?"var(--ok)":ok>=60?"var(--warn)":"var(--late)"};height:10px;border-radius:6px;width:${ok}%"></div></div></td><td>${ok}%</td></tr>`}).join("");
  const mrows=ms.slice(-60).reverse().map(m=>{const rv=((S.reveal||{})[m.t.id]||{})[m.i];
-  const ans=m.q.a!=null?keyText(m.q):(rv!=null?revText(m.q,rv):`<span class="sub">${m.still?"Shown when you have no retries left":"–"}</span>`);
-  const a=(m.given==null||m.given==="")?"(no answer)":ansText(m.q,m.given);
-  return `<tr><td>${esc(m.t.title)}</td><td>${fmtText(m.q.q)}</td><td>${esc(a)}</td><td>${typeof ans==="string"&&ans.startsWith("<span")?ans:esc(ans)}</td><td>${m.still?"Still incorrect":"Corrected on retry"}</td></tr>`}).join("");
+  const ans=m.q.a!=null?keyHTML(m.q):(rv!=null?(m.q.t==="mc"?fmtText(m.q.o[rv]):esc(revText(m.q,rv))):`<span class="sub">${m.still?"Shown when you have no retries left":"–"}</span>`);
+  const a=ansHTML(m.q,m.given);
+  return `<tr><td>${esc(m.t.title)}</td><td>${fmtText(m.q.q)}</td><td>${a}</td><td>${ans}</td><td>${m.still?"Still incorrect":"Corrected on retry"}</td></tr>`}).join("");
  return `<div class="rep"><div class="stats">${stat(st.assigned,"Assigned")}${stat(st.ontime,"On time")}${stat(st.late,"Late")}${stat(st.missing,"Missing")}${stat(pctTxt(st.avgFirst),"Average first try")}${stat(pctTxt(st.avgFinal),"Average final")}${stat(st.retries,"Retries")}</div>
  <h3>Scores by exercise</h3>${scoreChart(sc)}
  <div class="scroll"><table><thead><tr><th>Exercise</th><th>Due</th><th>Status</th><th>First try</th><th>Final</th><th>Retries</th></tr></thead><tbody>${trs||`<tr><td colspan="6" class="empty">No assignments in this period.</td></tr>`}</tbody></table></div>
@@ -2087,14 +2089,14 @@ function exBlock(t,sid,T,lang,mode){
  }
  const n=autoN(t),fw=hl?(hl.wrong||[]):(b.wrong||[]),f0=h0?(h0.wrong||[]):[];
  const first=n-f0.length,final=n-fw.length,pc=v=>Math.round(100*v/n),stat=(v,l)=>`<div class="stat"><b>${v}</b>${l}</div>`;
- const na2=hist.length||1,cell=(h,i,q)=>{const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);return bad?`<td><span class="wrong"><b>✗</b></span> ${esc(na(a)||ansText(q,a))}</td>`:`<td><span class="right" role="img" aria-label="Correct"><b>✓</b></span></td>`};
+ const na2=hist.length||1,cell=(h,i,q)=>{const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);return bad?`<td><span class="wrong"><b>✗</b></span> ${na(a)?esc(na(a)):ansHTML(q,a)}</td>`:`<td><span class="right" role="img" aria-label="Correct"><b>✓</b></span></td>`};
  const rows=t.quiz.map((q,i)=>{
   if(q.t==="block")return"";
   const qn=`${qNum(t,i)}. ${fmtText(q.q)}${optsHTML(q)}`;
   if(!auto(q)){if(mode!=="all")return"";const a=(hl.ans||[])[i];return `<tr><td>${qn}</td><td></td><td colspan="${na2}">${esc(na(a)||ansText(q,a))}</td></tr>`}
   const bad1=f0.includes(i);
   if(mode!=="all"&&!bad1)return"";
-  return `<tr><td>${qn}</td><td>${esc(keyText(q))}</td>${hist.map(h=>cell(h,i,q)).join("")}</tr>`}).join("");
+  return `<tr><td>${qn}</td><td>${keyHTML(q)}</td>${hist.map(h=>cell(h,i,q)).join("")}</tr>`}).join("");
  return head+`<div class="stats">${stat(first+" / "+n+" ("+pc(first)+"%)",T.first)}${stat(final+" / "+n+" ("+pc(final)+"%)",T.final)}${stat(hist.length,T.attempts)}</div>`+
   (rows?`<div class="scroll"><table><thead><tr><th>${T.qn}</th><th>${T.correct}</th>${hist.map((h,k)=>`<th>${T.att1} ${k+1}${h.at?`<div class="sub" style="font-weight:400">${T.dt1} ${lang==="vi"?new Date(h.at).toLocaleDateString("vi-VN",{day:"numeric",month:"numeric"}):new Date(h.at).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</div>`:""}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="right">${T.nomist}</p>`)+fbPart(t,sid,T,rows&&mode==="all"?"all":"")+`</div>`;
 }
