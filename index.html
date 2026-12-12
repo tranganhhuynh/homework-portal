@@ -176,6 +176,9 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 @media print{.lesex{break-before:page;margin-top:0;border-top:0;padding-top:0}}
 #pv h3.lesh{background:#fff4c2;border-left:5px solid #f2b705;border-radius:6px;padding:6px 12px;margin:16px 0 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .lesact button.sentbtn{background:#e3f6e8;border-color:#8fd19e;color:#1b5e20;font-weight:700}
+.gsec{border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:8px 0}.gsec summary{cursor:pointer}
+.gitem{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.gitem:first-of-type{border-top:0}.gitem button{flex:none}
+.goflash{outline:3px solid #f2b705;outline-offset:3px;transition:outline-color 2s}
 .prcard{border-left:5px solid #7b61ff;margin-bottom:14px}.prq{padding:10px 0;border-bottom:1px solid var(--line)}.prq:last-of-type{border-bottom:0}.prq input.pr_in:not([type=radio]){margin-top:6px;max-width:520px}
 .prchip{margin-left:10px;font-size:.85em;background:#f1edff;color:#4b3aa8;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .hwcard{border-left:5px solid #3aa66a}
@@ -2389,7 +2392,62 @@ function bindRestore(){
   try{const log=await rsRun();RST.msg=log.map(esc).join("<br>")}catch(e){RST.msg="Restore stopped: "+esc(e.message||e)}RST.busy=false;render()};
  const c=document.getElementById("rs_cancel");if(c)c.onclick=()=>{RST=null;render()};
 }
-function settingsHTML(){return settingsHTMLMail()+backupHTML()+restoreHTML()}
+/* ===== Guide: everything the site can do (Settings) ===== */
+const GUIDE=[
+ ["Overview","Active now","See which students are online right now and which exercise they have open.","ov||activeBox"],
+ ["Overview","Who has handed in what","Each student’s exercises with their status (to do, in progress, on time, late, overdue). Press a status to read the student’s draft or answers. Filter by student, sort by due date or name, and search.","ov||ovf_q"],
+ ["Overview","Read a student’s answers by question or by attempt","In the answers window choose “By question” (every attempt for each question, with the answer key) or “By attempt”. Tick which attempts to show, and tick “Only questions with a mistake” to hide questions that were always right.","ov"],
+ ["Overview","Mark a wrong answer correct (and undo)","In the answers window, press “Mark correct” next to a wrong answer in any attempt (for typos). “Undo mark” puts it back.","ov"],
+ ["Overview","Feedback, rewrite and redo","Write feedback on answers, ask a student to rewrite open writing, allow a redo of the whole exercise or only the mistakes, and undo a redo the student has not started.","ov"],
+ ["Overview","Put an exercise away for one student","Hide an exercise from one student without taking it from the others. Bring it back later from the same answers window.","ov"],
+ ["Overview","Archive all finished","Archive every exercise that all students have finished. Archived work is hidden from students but still counts in reports.","ov"],
+ ["Overview","Backup reminder","A reminder appears when you have not downloaded a backup on this device for more than 7 days, with a button to download one.","ov"],
+ ["Overview","Practice note","“🎯 practised 2× this week (17/20)” next to a student’s name shows how they used Practise my mistakes in the last 7 days.","ov"],
+ ["Exercises","Create an exercise","Write questions: multiple choice, fill in the blank, rewrite the sentence and open writing. Add text, pictures, audio or video between questions. A live preview shows what students will see.","ex|create|qt"],
+ ["Exercises","Import questions from a CSV file","Upload a spreadsheet saved as CSV to add many questions at once. Formatting codes work in questions and options.","ex|create"],
+ ["Exercises","Make questions from a resource list","Generate questions from one of your vocabulary or word form lists, and choose the topic.","ex|create"],
+ ["Exercises","Exercise settings","Number of retries, shuffle questions or options, lock word search and Resources during spelling tests, use in “Practise my mistakes”, and labels.","ex|create"],
+ ["Exercises","Give an exercise to students","In Manage, tick a box to give an exercise to a student or take it away. Each tick has its own due date you can change for that student.","ex|manage|mx_q_ex"],
+ ["Exercises","Edit, print, archive or delete","Each exercise in Manage has Edit, Print (student copy or with answers, as PDF), Labels, Practice on/off, Archive/Restore and Delete.","ex|manage"],
+ ["Exercises","Practice on / off","“🎯 Practice: on/off” chooses whether an exercise’s mistakes appear in students’ Practise my mistakes.","ex|manage"],
+ ["Exercises","Sort and filter exercises","Sort by due date (latest or earliest first) or by name, show exercises given to someone, to nobody, or archived, filter by label and search. Your choices are remembered on this device.","ex|manage|mx_q_ex"],
+ ["Resources","Add a resource","Links, vocabulary lists, text and pictures, grammar lessons and word forms. Lists can be imported from CSV; repeated words are found for you. Long sections can be folded.","rsc|create|ra_title"],
+ ["Resources","Who can see what","Give or take away a student’s access, share with “Everyone” (including new students), and add a note only that student sees (for example a username and password).","rsc|manage"],
+ ["Resources","Edit, print and labels","Edit a resource, print or save it as PDF, and add labels. Sort by newest or by name, filter and search.","rsc|manage"],
+ ["Labels","Labels for exercises and resources","Group your exercises and resources (for example “Grade 9”, “Unit 3”). Add them when creating or editing, or with the Labels button. Only you see labels.","ex|manage"],
+ ["Labels","Manage labels","Rename or delete a label everywhere at once with “Manage labels” in Exercises or Resources → Manage.","ex|manage"],
+ ["Lessons","Add a lesson","Date and time, what you did, homework, and a comment for parents (students never see comments). Tick exercises as homework and choose their due dates.","les"],
+ ["Lessons","Usual lesson days and time","Set each student’s usual days and time so “Add a lesson” and homework due dates are filled in for you.","les"],
+ ["Lessons","Google Sheets","Connect each student’s Google Sheet so every lesson you save is written there too, and read old lessons back.","les"],
+ ["Lessons","Lesson reports","Print, save as PDF, download or share a lesson report or a month report, in Vietnamese or English. Add that day’s exercise results; each exercise starts on a new page. “Mark sent” remembers which reports you sent.","les"],
+ ["Students","Add students and PINs","Add a student with a name and PIN, see their PIN, change it, or remove the student. See who was online and what is open or late.","stu||addst"],
+ ["Progress","Progress","For all students or one student: exercises given, on time, late and missing, average first-try and final scores, and retries, over the last 4 weeks, 12 weeks or all time.","prog||pg_s"],
+ ["Parent reports","Exercise results for parents","Choose a student and exercises, show only mistakes or all questions, pick the language, add a comment, then print, save as PDF, download pictures (one long picture or one per exercise) or share.","rep||rx_go"],
+ ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
+ ["Settings","Backup","Download a backup of everything. Keep it private: it contains PINs and answer keys.","set||bk_dl"],
+ ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten.","set"],
+ ["Everywhere","Formatting codes","The toolbar (B, I, U, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","ex|create|qt"],
+ ["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
+ ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
+ ["Everywhere","Remembered filters","Sort and filter choices on Overview, Exercises, Resources, Students and Progress are remembered on each device. Search boxes start empty.",""],
+ ["What students see","To-do","Their exercises with “Due today / Due tomorrow” labels, a This week calendar, and the homework from their latest lesson.",""],
+ ["What students see","Practise my mistakes","10 random questions they got wrong in finished exercises, checked straight away. It never changes scores.",""],
+ ["What students see","Retries, rewrites and feedback","They see your feedback, can retry when you allow it, and see their earlier wrong answers for each question.",""],
+ ["What students see","Resources and word search","Their resources with a search box that highlights the word they look for, and “Look up a word” while doing exercises.",""],
+ ["What students see","My progress and My lessons","Their own scores and their lesson notes and homework (never your comments).",""]];
+let guideQ="";
+function guideHTML(){
+ const v=nrmS(guideQ.trim()),words=v.split(" ").filter(Boolean);
+ const hit=GUIDE.filter(g=>{if(!words.length)return true;const toks=nrmS(g[0]+" "+g[1]+" "+g[2]).split(/[^a-z0-9]+/);return words.every(w=>toks.some(t=>t.startsWith(w)))});
+ const areas=[...new Set(hit.map(g=>g[0]))];
+ return `<div class="panel" id="guide"><h2>Guide: everything this site can do</h2><p class="sub">Search for a feature, or press “Open” to go straight to it.</p>
+ <div class="row" style="margin:10px 0 14px;align-items:flex-end"><div style="flex:1;min-width:220px;max-width:460px"><label for="hg_q" style="margin-top:0">Search the guide</label><input id="hg_q" type="search" value="${esc(guideQ)}" placeholder="e.g. PIN, backup, redo, labels" autocomplete="off"></div><span class="sub" aria-live="polite" style="padding-bottom:10px">Showing ${hit.length} of ${GUIDE.length}</span></div>
+ <div id="hg_list">${areas.map(a=>`<details class="gsec" ${words.length?"open":""}><summary><b>${esc(a)}</b> <span class="sub">(${hit.filter(g=>g[0]===a).length})</span></summary>${hit.filter(g=>g[0]===a).map(g=>`<div class="gitem"><div><b>${esc(g[1])}</b><div class="sub" style="margin-top:2px">${esc(g[2])}</div></div>${g[3]?`<button data-go="${esc(g[3])}">Open</button>`:""}</div>`).join("")}</details>`).join("")||`<p class="empty">Nothing found. Try another word.</p>`}</div></div>`}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="hg_q"){guideQ=e.target.value;const pos=e.target.selectionStart;render();const i=document.getElementById("hg_q");if(i){i.focus();try{i.setSelectionRange(pos,pos)}catch(x){}}const L=document.getElementById("hg_list");if(L)hlMark(L,nrmS(guideQ.trim()).split(" ").filter(Boolean)[0]||"")}});
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-go]"):null;if(!b)return;const[t,sub,anchor]=b.dataset.go.split("|");
+ tab=t;if(t==="ex"&&sub)exSub=sub;if(t==="rsc"&&sub)rscSub=sub;view=null;render();window.scrollTo(0,0);
+ if(anchor)setTimeout(()=>{const el=document.getElementById(anchor);if(!el)return;el.scrollIntoView({block:"center"});el.classList.add("goflash");if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(el.tagName))try{el.focus({preventScroll:true})}catch(x){};setTimeout(()=>el.classList.remove("goflash"),2200)},60)});
+function settingsHTML(){return guideHTML()+settingsHTMLMail()+backupHTML()+restoreHTML()}
 function bind20(){
  bindRestore();const b=document.getElementById("bk_dl");if(!b)return;
  b.onclick=async()=>{b.disabled=true;toast("Preparing the backup…");
