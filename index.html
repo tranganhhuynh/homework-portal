@@ -181,6 +181,7 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .goflash{outline:3px solid #f2b705;outline-offset:3px;transition:outline-color 2s}
 .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none}
 .prcard{border-left:5px solid #7b61ff;margin-bottom:14px}.prq{padding:10px 0;border-bottom:1px solid var(--line)}.prq:last-of-type{border-bottom:0}.prq input.pr_in:not([type=radio]){margin-top:6px;max-width:520px}
+.fbq{margin:6px 0 0;padding:8px 12px;border-left:4px solid #f2b705;background:#fffbea;border-radius:8px}
 .wrchip{margin-left:10px;font-size:.85em;background:#fff4cc;color:#7a5a00;border:1px solid #f2d36b;border-radius:99px;padding:2px 10px;white-space:nowrap}.wrbox{border-left:5px solid #f2b705}
 .prchip{margin-left:10px;font-size:.85em;background:#f1edff;color:#4b3aa8;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .hwcard{border-left:5px solid #3aa66a}
@@ -2292,10 +2293,10 @@ function fbEditor(t,b,tid,sid){
  const latest=i=>hl?(hl.ans||[])[i]:(b.ans||[])[i];
  const nl=x=>esc(x==null||x===""?"(no answer)":x).replace(/\n/g,"<br>");
  const rwBtn=item=>{if(item<0||!(t.quiz&&t.quiz[item]&&t.quiz[item].t==="open"))return"";const on=b.retry&&(b.wrong||[]).includes(item);return on?`<div class="sub" style="margin:6px 0">✏️ ${esc(s.name)} is rewriting this answer now.</div>`:`<div style="margin:6px 0"><button data-askrw="${tid}|${sid}|${item}">Ask ${esc(s.name)} to rewrite this answer</button></div>`};
- const box=(item,label,ans)=>`<div style="margin-top:14px"><b>${label}</b>${ans?`<div class="qtxt" style="margin:6px 0">${ans}</div>`:""}${rwBtn(item)}<label for="fb_c_${item}">Feedback</label><textarea id="fb_c_${item}" class="fmt" data-fb="${item}" style="min-height:70px">${esc((f[item]||{}).comment||"")}</textarea><label for="fb_m_${item}">Mark (optional, for example 8/10)</label><input id="fb_m_${item}" data-fbm="${item}" value="${esc((f[item]||{}).mark||"")}" style="max-width:220px"></div>`;
+ const box=(item,label,ans,qq)=>`<div style="margin-top:14px"><b>${label}</b>${qq?`<div class="fbq">${fmtText(qq)}</div>`:""}${ans?`${qq?`<div class="sub" style="margin-top:8px">${esc(s.name)}’s answer</div>`:""}<div class="qtxt" style="margin:6px 0">${ans}</div>`:""}${rwBtn(item)}<label for="fb_c_${item}">Feedback</label><textarea id="fb_c_${item}" class="fmt" data-fb="${item}" style="min-height:70px">${esc((f[item]||{}).comment||"")}</textarea><label for="fb_m_${item}">Mark (optional, for example 8/10)</label><input id="fb_m_${item}" data-fbm="${item}" value="${esc((f[item]||{}).mark||"")}" style="max-width:220px"></div>`;
  const opens=(t.quiz||[]).map((q,i)=>({q,i})).filter(x=>x.q.t==="open");
  return `<div class="panel" style="margin-top:14px;box-shadow:none"><h3>Your feedback for ${esc(s.name)}</h3><div class="sub">${esc(s.name)} sees this next to their answers.</div>`+
-  opens.map(x=>box(x.i,"Question "+qNum(t,x.i)+" (open writing)",nl(latest(x.i)))).join("")+
+  opens.map(x=>box(x.i,"Question "+qNum(t,x.i)+" (open writing)",nl(latest(x.i)),x.q.q||"")).join("")+
   box(-1,t.kind==="text"?"Writing":"Overall comment",t.kind==="text"?nl(b.text):"")+
   `<p><button class="p" data-fbsave="${tid}|${sid}">Save feedback</button></p></div>`;
 }
