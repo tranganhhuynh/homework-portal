@@ -2135,13 +2135,13 @@ async function prLoad(){if(PR.loading||!user)return;PR.loading=true;const forId=
  PR.loading=false;if(!user||user.id!==forId){PR.pool=null;return}if(user.role==="student"&&tab==="todo")render()}
 function prStart(){const pool=(PR.pool||[]).slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
  PR.set=pool.slice(0,10);PR.ans={};PR.checked=false;render();const c=document.getElementById("prcard");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"})}
-const prOk=(it,v)=>{if(v==null||v==="")return false;if(it.q.t==="mc")return +v===+it.a;return String(it.a).split("|").some(k=>nrmA(k)===nrmA(v))};
+const prOk=(it,v)=>{if(v==null||v==="")return false;const acc=Array.isArray(it.acc)?it.acc:[];if(it.q.t==="mc")return +v===+it.a||acc.some(x=>String(x)===String(v));return String(it.a).split("|").concat(acc).some(k=>nrmA(k)===nrmA(v))};
 const prKey=it=>it.q.t==="mc"?fmtText((it.q.o||[])[it.a]):esc(String(it.a).split("|")[0]);
 function prCardHTML(){
  if(PR.uid!==user.id){PR.uid=user.id;PR.pool=null;PR.set=null;PR.ans={};PR.checked=false;PR.missing=false}
  if(PR.missing)return"";if(PR.pool===null){prLoad();return""}
  const n=PR.pool.length;
- if(!PR.set)return `<div class="panel prcard" id="prcard"><h3 style="margin:0 0 8px">🎯 Practise my mistakes</h3>${n?`<p style="margin:0 0 10px">You have <b>${n}</b> question${n===1?"":"s"} you got wrong before. Practise ${Math.min(10,n)} at a time. This doesn’t change your scores.</p><button class="p" id="pr_start">Start practising</button>`:`<p class="sub" style="margin:0">Nothing to practise yet. Questions you get wrong in finished exercises will appear here.</p>`}</div>`;
+ if(!PR.set)return `<div class="panel prcard" id="prcard"><h3 style="margin:0 0 8px">🎯 Practise my mistakes</h3>${n?`<p style="margin:0 0 10px">You have <b>${n}</b> question${n===1?"":"s"} you got wrong before. Practise ${Math.min(10,n)} at a time. This doesn’t change your scores.</p><button class="p" id="pr_start">Start practising</button>`:`<p class="sub" style="margin:0">Nothing to practise yet. Questions you get wrong will appear here once you have finished the exercise (all retries used, or everything right).</p>`}</div>`;
  const right=PR.checked?PR.set.filter((it,k)=>prOk(it,PR.ans[k])).length:0;
  return `<div class="panel prcard" id="prcard"><h3 style="margin:0 0 8px">🎯 Practise my mistakes</h3>${PR.checked?`<div class="note" role="status" style="margin-bottom:10px"><b>${right} / ${PR.set.length} right.</b> ${right===PR.set.length?"Excellent! 🎉":"Look at the correct answers below, then try a new set."}</div>`:`<p class="sub" style="margin:0 0 6px">Answer the questions, then press “Check my answers”.</p>`}
  ${PR.set.map((it,k)=>{const v=PR.ans[k],ok=PR.checked&&prOk(it,v);
@@ -2432,7 +2432,7 @@ const GUIDE=[
  ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
  ["Everywhere","Remembered filters","Sort and filter choices on Overview, Exercises, Resources, Students and Progress are remembered on each device. Search boxes start empty.",""],
  ["What students see","To-do","Their exercises with “Due today / Due tomorrow” labels, a This week calendar, and the homework from their latest lesson.",""],
- ["What students see","Practise my mistakes","10 random questions they got wrong in finished exercises, checked straight away. It never changes scores.",""],
+ ["What students see","Practise my mistakes","10 random questions they got wrong, only from exercises they can no longer change (all retries used, or everything right), so it never gives away answers for a retry. Answers you accepted with Mark correct count as right. It never changes scores.",""],
  ["What students see","Retries, rewrites and feedback","They see your feedback, can retry when you allow it, and see their earlier wrong answers for each question.",""],
  ["What students see","Resources and word search","Their resources with a search box that highlights the word they look for, and “Look up a word” while doing exercises.",""],
  ["What students see","My progress and My lessons","Their own scores and their lesson notes and homework (never your comments).",""]];
