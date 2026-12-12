@@ -116,6 +116,11 @@ details.ovs summary{list-style-position:inside}
 .asgt thead th{position:sticky;top:0;background:#eaf4fd;z-index:2}
 .asgt th:first-child,.asgt td:first-child{position:sticky;left:0;z-index:1;min-width:170px;max-width:260px;border-right:1px solid var(--line)}
 .asgt thead th:first-child{z-index:3}
+table.exrt,#pv table.exrt{border-collapse:collapse;width:100%;margin:10px 0}
+table.exrt th,table.exrt td,#pv table.exrt th,#pv table.exrt td{border:1px solid #444;padding:6px 8px;text-align:left;vertical-align:top}
+table.exrt th,#pv table.exrt th{background:#eee;text-align:center;vertical-align:middle;white-space:nowrap;-webkit-print-color-adjust:exact;print-color-adjust:exact;position:static}
+table.exrt th:first-child,#pv table.exrt th:first-child{width:45%;white-space:normal}
+table.exrt th .sub{color:#555}
 .rep table.eqt{table-layout:fixed}.rep table.eqt th,.rep table.eqt td{overflow-wrap:anywhere}
 .scroll.stk{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
 .stk table,table.stk{table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0;width:100%}
@@ -260,7 +265,7 @@ function render0(){
  if(user.preview)freeze();
  bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();
 }
-function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,select,textarea"))return;const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");let e=0;Array.from(t.rows[0].cells).forEach((c,i)=>{if(i&&!c.textContent.trim()){c.style.width="150px";e++}});const v=t.classList.contains("vocab"),f=v?200:170,o=v?240:105;if(v){t.classList.add("vauto");const L=[];for(let i=0;i<n;i++){let m=0;Array.from(t.rows).forEach(r=>{if(r.cells[i]){const x=(r.cells[i].querySelector('select')?'x'.repeat(12):r.cells[i].textContent).split(/\n/).reduce((a,l)=>Math.max(a,l.trim().length),0);m=Math.max(m,Math.min(x,48))}});L.push(Math.max(m,11))}const T=L.reduce((a,b)=>a+b,0);L.forEach((x,i)=>{t.rows[0].cells[i].style.width=(x/T*100).toFixed(1)+"%"});return}
+function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,select,textarea"))return;const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");let e=0;Array.from(t.rows[0].cells).forEach((c,i)=>{if(i&&!c.textContent.trim()){c.style.width="150px";e++}});const v=t.classList.contains("vocab"),f=v?200:170,o=v?240:105;if(v){t.classList.add("vauto");const L=[];for(let i=0;i<n;i++){let m=0;Array.from(t.rows).forEach(r=>{if(r.cells[i]){const x=(r.cells[i].querySelector('select')?'x'.repeat(12):r.cells[i].textContent).split(/\n/).reduce((a,l)=>Math.max(a,l.trim().length),0);m=Math.max(m,Math.min(x,48))}});L.push(Math.max(m,11))}const T=L.reduce((a,b)=>a+b,0);L.forEach((x,i)=>{t.rows[0].cells[i].style.width=(x/T*100).toFixed(1)+"%"});return}
 t.rows[0].cells[0].style.width=f+"px";t.style.minWidth=(f+(n-1-e)*o+e*150)+"px"})}catch(e){}}
 function lastName(){try{return localStorage.getItem("last_name")||""}catch(e){return""}}
 function loginHTML(){return `<div class="login"><h1>Ms Anh’s Homework Portal</h1><p>Log in with your name and PIN.</p>
@@ -2110,7 +2115,7 @@ function exBlock(t,sid,T,lang,mode){
   if(mode!=="all"&&!bad1)return"";
   return `<tr><td>${qn}</td><td>${keyHTML(q)}</td>${hist.map(h=>cell(h,i,q)).join("")}</tr>`}).join("");
  return head+`<div class="stats">${stat(first+" / "+n+" ("+pc(first)+"%)",T.first)}${stat(final+" / "+n+" ("+pc(final)+"%)",T.final)}${stat(hist.length,T.attempts)}</div>`+
-  (rows?`<div class="scroll"><table><thead><tr><th>${T.qn}</th><th>${T.correct}</th>${hist.map((h,k)=>`<th>${T.att1} ${k+1}${h.at?`<div class="sub" style="font-weight:400">${T.dt1} ${lang==="vi"?new Date(h.at).toLocaleDateString("vi-VN",{day:"numeric",month:"numeric"}):new Date(h.at).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</div>`:""}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="right">${T.nomist}</p>`)+fbPart(t,sid,T,rows&&mode==="all"?"all":"")+`</div>`;
+  (rows?`<div class="scroll"><table class="exrt"><thead><tr><th>${T.qn}</th><th>${T.correct}</th>${hist.map((h,k)=>`<th>${T.att1} ${k+1}${h.at?`<div class="sub" style="font-weight:400">${T.dt1} ${lang==="vi"?new Date(h.at).toLocaleDateString("vi-VN",{day:"numeric",month:"numeric"}):new Date(h.at).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</div>`:""}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`:`<p class="right">${T.nomist}</p>`)+fbPart(t,sid,T,rows&&mode==="all"?"all":"")+`</div>`;
 }
 function exReport(stu){
  const lang=rx.lang==="vi"?"vi":"en",T=RT[lang],cm=(rx.comment||"").trim();
