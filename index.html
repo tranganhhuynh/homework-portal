@@ -180,6 +180,7 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .gitem{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.gitem:first-of-type{border-top:0}.gitem button{flex:none}
 .goflash{outline:3px solid #f2b705;outline-offset:3px;transition:outline-color 2s}
 .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none}
+.lftot{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#f1f5fb;border:1px solid var(--line);font-weight:700;white-space:nowrap}.lftot.bad{color:#b3261e;background:#fdecec}
 .cmh{border:1px dashed #c9d3e6;border-radius:12px;padding:8px 14px;margin:6px 0 8px;background:#fbfcff}.cmh summary{cursor:pointer}
 .prcard{border-left:5px solid #7b61ff;margin-bottom:14px}.prq{padding:10px 0;border-bottom:1px solid var(--line)}.prq:last-of-type{border-bottom:0}.prq input.pr_in:not([type=radio]){margin-top:6px;max-width:520px}
 .fbq{margin:6px 0 0}
@@ -1337,6 +1338,8 @@ document.addEventListener("click",async e=>{const t=e.target;if(!t)return;
   data[k]=L.join("|")===d.join("|")?[]:L});
  t.disabled=true;try{await q(sb.from("comment_phrases").upsert({id:1,data,updated_at:new Date().toISOString()}));S.cph=data;S.cphOk=true;toast("Phrases saved")}
  catch(err){say("Could not save the phrases: "+(err.message||err)+(/comment_phrases/.test(String(err.message||err))?"\n\nRun update-35.sql in Supabase first.":""))}t.disabled=false;render()});
+function lesTotTxt(a,b){const n=lesDur(a,b);if(n)return lesHM(n)+(n>=60?" ("+(n%60?(n/60).toFixed(2).replace(/0$/,"")+" hours":(n/60)+(n===60?" hour":" hours"))+")":" ("+n+" min)");return a&&b?"End is before start":"—"}
+document.addEventListener("input",e=>{if(e.target&&(e.target.id==="lf_s"||e.target.id==="lf_e")){const o=document.getElementById("lf_tot"),s=document.getElementById("lf_s"),en=document.getElementById("lf_e");if(o&&s&&en){o.textContent=lesTotTxt(s.value,en.value);o.classList.toggle("bad",!!(s.value&&en.value&&!lesDur(s.value,en.value)))}}});
 function lesFormHTML(s){
  const f=les.form;f.hw_due=f.hw_due||{};
  const mine=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived).sort((a,b)=>dueOf(b,s.id).localeCompare(dueOf(a,s.id))).slice(0,40);
@@ -1344,7 +1347,7 @@ function lesFormHTML(s){
  const exs=extra.concat(mine),others=S.tasks.filter(t=>!t.archived&&!exs.includes(t)).sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:"base"}));
  const defDue=t=>f.hw_due[t.id]||(t.assigned.includes(s.id)?dueOf(t,s.id):(lesNextDay(s.id,f.day||iso(Date.now()),false,false)||iso(new Date((f.day||iso(Date.now()))+"T12:00:00").getTime()+7*864e5)));
  return `<div class="panel" id="lesform" style="margin:10px 0;border:2px solid var(--acc)"><h3 style="margin-top:0">${f.id?"Edit lesson":"New lesson"} · ${esc(s.name)}</h3>
-  <div class="row" style="align-items:flex-end"><div><label for="lf_d" style="margin-top:0">Date</label><input type="date" id="lf_d" value="${esc(f.day)}"></div><div><label for="lf_s" style="margin-top:0">Start</label><input type="time" id="lf_s" value="${esc(f.start_t)}"></div><div><label for="lf_e" style="margin-top:0">End</label><input type="time" id="lf_e" value="${esc(f.end_t)}"></div></div>
+  <div class="row" style="align-items:flex-end"><div><label for="lf_d" style="margin-top:0">Date</label><input type="date" id="lf_d" value="${esc(f.day)}"></div><div><label for="lf_s" style="margin-top:0">Start</label><input type="time" id="lf_s" value="${esc(f.start_t)}"></div><div><label for="lf_e" style="margin-top:0">End</label><input type="time" id="lf_e" value="${esc(f.end_t)}"></div><div><label for="lf_tot" style="margin-top:0">Total</label><output id="lf_tot" for="lf_s lf_e" aria-live="polite" class="lftot">${lesTotTxt(f.start_t,f.end_t)}</output></div></div>
   <label for="lf_c">Lesson (Nội dung)</label><textarea id="lf_c" class="fmt" style="min-height:70px">${esc(f.content)}</textarea>
   <label for="lf_h">Homework (Bài tập)</label><textarea id="lf_h" class="fmt" style="min-height:60px" placeholder="e.g. Workbook p.12, learn 10 words">${esc(f.homework)}</textarea>
   <fieldset class="note" style="margin-top:8px;border:1px solid var(--line)"><legend><b>Add exercises from the site as homework</b></legend><div class="sub" style="margin-bottom:6px">Tick an exercise and choose its due date. When you save, ${esc(s.name)} gets the exercise with that due date (or the due date is changed).</div>
