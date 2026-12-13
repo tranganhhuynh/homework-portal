@@ -180,6 +180,7 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .gitem{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.gitem:first-of-type{border-top:0}.gitem button{flex:none}
 .goflash{outline:3px solid #f2b705;outline-offset:3px;transition:outline-color 2s}
 .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none}
+.cmh{border:1px dashed #c9d3e6;border-radius:12px;padding:8px 14px;margin:6px 0 8px;background:#fbfcff}.cmh summary{cursor:pointer}
 .prcard{border-left:5px solid #7b61ff;margin-bottom:14px}.prq{padding:10px 0;border-bottom:1px solid var(--line)}.prq:last-of-type{border-bottom:0}.prq input.pr_in:not([type=radio]){margin-top:6px;max-width:520px}
 .fbq{margin:6px 0 0}
 .fbov{padding:10px 14px 14px;border-left:4px solid #f2b705;background:#fffbea;border-radius:10px}
@@ -791,6 +792,7 @@ async function loadAll(uid,keep,silent){
   if(T&&s2.lesOk){try{(await q(sb.from("lesson_comments").select("*"))||[]).forEach(r=>s2.lcom[r.lesson_id]=r.comment)}catch(e){}try{(await q(sb.from("lesson_sheets").select("*"))||[]).forEach(r=>s2.lsheet[r.student_id]={url:r.sheet_url,prefix:r.tab_prefix,days:r.usual_days||"",start:r.usual_start||"",end:r.usual_end||""})}catch(e){}try{const c=await q(sb.from("lesson_config").select("*"));s2.lcfg=(c&&c[0])||null}catch(e){}}
   s2.labels={};s2.labelsOk=false;if(T){try{const lr=await q(sb.from("item_labels").select("*"));s2.labelsOk=true;lr.forEach(r=>{const k=r.kind+"|"+r.item_id;(s2.labels[k]=s2.labels[k]||[]).push(r.label)})}catch(e){}}
   let fbr=[];try{fbr=await q(sb.from("feedback").select("*"))}catch(e){}
+  try{const cr=await q(sb.from("comment_phrases").select("data").eq("id",1));s2.cph=(cr&&cr[0]&&cr[0].data)||{};s2.cphOk=true}catch(e){s2.cph={};s2.cphOk=false}
   s2.fb={};s2.fbRows=fbr;fbr.forEach(r=>{const k=r.exercise_id+"_"+r.student_id;(s2.fb[k]=s2.fb[k]||{})[r.item]={comment:r.comment||"",mark:r.mark||"",at:r.updated_at}});s2.exSig={};s2.kSig={};s2.aSig={};s2.tasks.forEach(t=>{s2.exSig[t.id]=sigEx(t);if(t.quiz)s2.kSig[t.id]=sigKey(t);s2.aSig[t.id]=sigAsg(t)});
   s2.resSig={};s2.accKeys={};s2.res.forEach(r=>{s2.resSig[r.id]=sigR(r);s2.accKeys[r.id]=ra.filter(a=>a.resource_id===r.id).map(a=>a.student_id)});
   S=s2;sortStudents();
@@ -1276,6 +1278,65 @@ function lesHTML(){
  }
  return h+`</div>`;
 }
+/* ===== Comment helper (Lessons): drop-downs that write the parents' comment ===== */
+const CPH=[
+ ["done","Bài tập về nhà: đã làm chưa?",false,["Đã làm đầy đủ","Làm chưa đầy đủ","Chưa làm bài tập","Nộp bài muộn"]],
+ ["quality","Bài tập về nhà: làm thế nào?",false,["Làm tốt, ít lỗi","Làm khá, còn một số lỗi","Còn nhiều lỗi, cần xem lại"]],
+ ["und","Bài học hôm nay: hiểu bài thế nào?",false,["Hiểu bài nhanh, làm bài tốt","Hiểu bài, cần luyện thêm","Chưa nắm chắc, cần ôn lại"]],
+ ["focus","Bài học hôm nay: thái độ",false,["Tích cực, tập trung","Khá tập trung","Hôm nay còn mất tập trung"]],
+ ["attn","Cần chú ý (chọn nhiều)",true,["chính tả","thì của động từ","số ít/số nhiều","mạo từ a/an/the","giới từ","từ loại","cấu trúc câu","phát âm/trọng âm","đọc kĩ đề","kiểm tra lại bài"]],
+ ["advice","Lời khuyên (chọn nhiều)",true,["Ôn từ vựng hằng ngày","Làm lại các câu sai trên web (Practise my mistakes)","Đọc lại ngữ pháp trên Homework Portal"]],
+ ["close","Câu kết",false,["Con tiến bộ so với buổi trước","Cố gắng phát huy nhé","Cần cố gắng hơn ở buổi sau"]]];
+const cphList=k=>{const v=S.cph&&S.cph[k];return Array.isArray(v)&&v.length?v:(CPH.find(x=>x[0]===k)||[0,0,0,[]])[3]};
+const cmhWeb=()=>{try{return localStorage.getItem("cmhWeb")!=="0"}catch(e){return true}};
+function cmhLast(sid,day,id){return lesOf(sid).find(l=>l.day<day&&l.id!==id)||null}
+function cmhWebText(sid,last){if(!last)return"";const L=(last.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(Boolean);if(!L.length)return"";
+ return "Bài trên web: "+L.map(t=>{const b=sub(t.id,sid),st=status(t,sid)[0],n=autoN(t);
+  const r=b.status==="submitted"?(n?"đạt "+b.score+"/"+n:"đã nộp")+(st==="late"?" (nộp muộn)":""):st==="draft"?"đang làm dở":"chưa làm";return t.title+": "+r}).join("; ")+"."}
+function cmhHTML(s){const f=les.form,last=cmhLast(s.id,f.day||iso(Date.now()),f.id),c=les.cmh||(les.cmh={attn:[],advice:[]});
+ const sel=(k,lab)=>`<div><label for="cmh_${k}" style="margin-top:0">${esc(lab)}</label><select id="cmh_${k}" class="cmh_s" data-k="${k}" style="width:auto;max-width:100%"><option value="">—</option>${cphList(k).map(v=>`<option ${c[k]===v?"selected":""}>${esc(v)}</option>`).join("")}</select></div>`;
+ const chk=(k,lab)=>`<div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">${esc(lab)}</div><div class="row" style="gap:6px">${cphList(k).map(v=>`<label class="pick" style="margin:0"><input type="checkbox" class="cmh_c" data-k="${k}" value="${esc(v)}" ${(c[k]||[]).includes(v)?"checked":""}><span>${esc(v)}</span></label>`).join("")}</div></div>`;
+ const web=cmhWebText(s.id,last);
+ return `<details class="cmh" ${les.cmhOpen?"open":""}><summary><b>✍️ Comment helper</b> <span class="sub">pick phrases, then “Add to comment”</span></summary>
+  <div class="sub" style="margin:6px 0">Last lesson: ${last?fmt(last.day)+(last.homework?" · homework: "+esc(plainFmt(last.homework).split("\n")[0].slice(0,80)):""):"none before this date"}</div>
+  ${web?`<label class="pick" style="margin:4px 0"><input type="checkbox" id="cmh_web" ${cmhWeb()?"checked":""}><span>Include web exercise results: ${esc(web.replace(/^Bài trên web: /,""))}</span></label>`:""}
+  <div class="row" style="align-items:flex-end;margin-top:6px">${sel("done",CPH[0][1])}${sel("quality",CPH[1][1])}</div>
+  <div class="row" style="align-items:flex-end;margin-top:6px">${sel("und",CPH[2][1])}${sel("focus",CPH[3][1])}</div>
+  ${chk("attn",CPH[4][1])}${chk("advice",CPH[5][1])}
+  <div class="row" style="align-items:flex-end;margin-top:6px">${sel("close",CPH[6][1])}</div>
+  <p class="row" style="margin:10px 0 0"><button type="button" class="p" id="cmh_add">Add to comment</button><button type="button" id="cmh_clear">Clear choices</button><span class="sub">You can change the phrases in Settings → Comment helper phrases.</span></p></details>`}
+function cmhBuild(s){const f=les.form,c=les.cmh||{},name=s.name,low=x=>x?x.charAt(0).toLowerCase()+x.slice(1):"";
+ const last=cmhLast(s.id,f.day||iso(Date.now()),f.id),web=document.getElementById("cmh_web")&&document.getElementById("cmh_web").checked?cmhWebText(s.id,last):"";
+ const out=[];const hw=[c.done&&name+" "+low(c.done),c.quality&&low(c.quality)].filter(Boolean).join(", ");
+ if(hw||web)out.push("• Bài tập về nhà: "+(hw?hw.charAt(0).toUpperCase()+hw.slice(1)+".":"")+(web?(hw?" ":"")+web:""));
+ const content=plainFmt(document.getElementById("lf_c")?document.getElementById("lf_c").value:f.content||"").split("\n").map(x=>x.trim()).filter(Boolean).join("; ");
+ const td=[c.und&&low(c.und),c.focus&&low(c.focus)].filter(Boolean).join(", ");
+ if(td||content)out.push("• Bài học hôm nay: "+(content?"Hôm nay "+name+" học: "+content+".":"")+(td?(content?" ":"")+name+" "+td+".":""));
+ const nx=[(c.attn||[]).length?"Cần chú ý: "+c.attn.join(", ")+".":"",(c.advice||[]).length?c.advice.join(". ")+".":"",c.close?c.close+".":""].filter(Boolean).join(" ");
+ if(nx)out.push("• Nhận xét: "+nx);
+ return out.join("\n")}
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.classList)return;if(!les||!les.form)return;les.cmh=les.cmh||{attn:[],advice:[]};
+ if(t.classList.contains("cmh_s"))les.cmh[t.dataset.k]=t.value;
+ else if(t.classList.contains("cmh_c")){const k=t.dataset.k,L=les.cmh[k]||(les.cmh[k]=[]);les.cmh[k]=t.checked?L.concat(t.value).filter((v,i,a)=>a.indexOf(v)===i):L.filter(v=>v!==t.value)}
+ else if(t.id==="cmh_web"){try{localStorage.setItem("cmhWeb",t.checked?"1":"0")}catch(x){}}});
+document.addEventListener("toggle",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("cmh"))les.cmhOpen=e.target.open},true);
+document.addEventListener("click",e=>{const t=e.target;if(!t||!les||!les.form)return;
+ if(t.id==="cmh_clear"){les.cmh={attn:[],advice:[]};document.querySelectorAll(".cmh_s").forEach(x=>x.value="");document.querySelectorAll(".cmh_c").forEach(x=>x.checked=false);return}
+ if(t.id!=="cmh_add")return;const s=S.students.find(x=>x.id===les.sid);if(!s)return;const txt=cmhBuild(s);
+ if(!txt)return say("Choose at least one phrase first.");
+ const ta=document.getElementById("lf_m");ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n":"")+txt;ta.dispatchEvent(new Event("input",{bubbles:true}));les.form.comment=ta.value;
+ ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);toast("Added to the comment. You can still edit it.")});
+function cphSettingsHTML(){
+ return `<div class="panel" id="cphset" style="margin-bottom:14px"><h2>Comment helper phrases</h2><p class="sub">The phrases in the ✍️ Comment helper (Lessons → Add a lesson). One phrase per line. Leave a list empty to use the original phrases.</p>
+ ${S.cphOk?"":`<div class="note" style="margin:8px 0">To save your own phrases, run <b>update-35.sql</b> in Supabase first. Until then the original phrases are used.</div>`}
+ ${CPH.map(([k,lab])=>`<label for="cph_${k}">${esc(lab)}</label><textarea id="cph_${k}" data-cph="${k}" style="min-height:${k==="attn"?110:72}px">${esc(cphList(k).join("\n"))}</textarea>`).join("")}
+ <p class="row" style="margin-top:12px"><button class="p" id="cph_save">Save phrases</button><button id="cph_reset">Put back the original phrases</button></p></div>`}
+document.addEventListener("click",async e=>{const t=e.target;if(!t)return;
+ if(t.id==="cph_reset"){if(!confirm("Put back the original phrases in every list? (Press “Save phrases” afterwards to keep them.)"))return;CPH.forEach(([k,,,d])=>{const ta=document.getElementById("cph_"+k);if(ta)ta.value=d.join("\n")});return}
+ if(t.id!=="cph_save")return;const data={};CPH.forEach(([k,,,d])=>{const ta=document.getElementById("cph_"+k);const L=(ta?ta.value:"").split("\n").map(x=>x.trim()).filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).slice(0,40);
+  data[k]=L.join("|")===d.join("|")?[]:L});
+ t.disabled=true;try{await q(sb.from("comment_phrases").upsert({id:1,data,updated_at:new Date().toISOString()}));S.cph=data;S.cphOk=true;toast("Phrases saved")}
+ catch(err){say("Could not save the phrases: "+(err.message||err)+(/comment_phrases/.test(String(err.message||err))?"\n\nRun update-35.sql in Supabase first.":""))}t.disabled=false;render()});
 function lesFormHTML(s){
  const f=les.form;f.hw_due=f.hw_due||{};
  const mine=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived).sort((a,b)=>dueOf(b,s.id).localeCompare(dueOf(a,s.id))).slice(0,40);
@@ -1289,7 +1350,7 @@ function lesFormHTML(s){
   <fieldset class="note" style="margin-top:8px;border:1px solid var(--line)"><legend><b>Add exercises from the site as homework</b></legend><div class="sub" style="margin-bottom:6px">Tick an exercise and choose its due date. When you save, ${esc(s.name)} gets the exercise with that due date (or the due date is changed).</div>
    ${exs.map(t=>{const on=(f.hw_ex||[]).includes(t.id),has=t.assigned.includes(s.id);return `<div class="row lfxrow" style="margin:4px 0;align-items:center;flex-wrap:wrap"><label class="pick" style="margin:0;flex:1;min-width:220px"><input type="checkbox" class="lf_x" value="${t.id}" ${on?"checked":""}><span>${esc(t.title)}${has?"":` <span class="sub">· not given to ${esc(s.name)} yet</span>`}</span></label><label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">Due <input type="date" class="lf_xd" data-x="${t.id}" value="${esc(defDue(t))}" ${on?"":"disabled"} aria-label="Due date for ${esc(t.title)}" style="width:auto"></label></div>`}).join("")||`<div class="sub">${esc(s.name)} has no exercises yet.</div>`}
    ${others.length?`<div class="row" style="margin-top:8px;align-items:flex-end"><div><label for="lf_xadd" style="margin-top:0">Add another exercise</label><select id="lf_xadd" style="width:auto;max-width:100%"><option value="">Choose an exercise…</option>${others.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select></div></div>`:""}</fieldset>
-  <label for="lf_m">Comment for parents (Nhận xét)</label><textarea id="lf_m" class="fmt" style="min-height:70px">${esc(f.comment)}</textarea>
+  <label for="lf_m">Comment for parents (Nhận xét)</label>${cmhHTML(s)}<textarea id="lf_m" class="fmt" style="min-height:70px">${esc(f.comment)}</textarea>
   <div class="sub">Only parents see this, in the Google Sheet. Students never see it on the site.</div>
   <p class="row" style="margin-top:12px"><button class="p" id="lf_save" ${les.busy?"disabled":""}>Save</button><button id="lf_cancel">Cancel</button></p></div>`;
 }
@@ -1462,8 +1523,8 @@ function bindLes(){
  document.querySelectorAll("[data-lprm]").forEach(b=>b.onclick=()=>{pv={kind:"lesm",id:les.sid,ym:b.dataset.lprm,lang:rx.lang,cm:true};pvRender()});
  if(g("les_tidy"))g("les_tidy").onclick=()=>lesTidy([les.sid]);
  if(g("les_tidyall"))g("les_tidyall").onclick=()=>lesTidy(S.students.map(x=>x.id));
- if(g("les_add"))g("les_add").onclick=()=>{const last=lesOf(les.sid)[0],sh=lesSheet(les.sid);les.form={id:null,day:lesNextDay(les.sid,iso(Date.now()),true,true)||iso(Date.now()),start_t:sh.start||(last?last.start_t:""),end_t:sh.end||(last?last.end_t:""),content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
- document.querySelectorAll("[data-led]").forEach(b=>b.onclick=()=>{const l=S.lessons.find(x=>x.id===b.dataset.led);if(!l)return;les.form={id:l.id,oldDay:l.day,day:l.day,start_t:l.start_t,end_t:l.end_t,content:l.content,homework:l.homework,hw_ex:(l.hw_ex||[]).slice(),comment:(S.lcom||{})[l.id]||""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})});
+ if(g("les_add"))g("les_add").onclick=()=>{les.cmh=null;const last=lesOf(les.sid)[0],sh=lesSheet(les.sid);les.form={id:null,day:lesNextDay(les.sid,iso(Date.now()),true,true)||iso(Date.now()),start_t:sh.start||(last?last.start_t:""),end_t:sh.end||(last?last.end_t:""),content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
+ document.querySelectorAll("[data-led]").forEach(b=>b.onclick=()=>{les.cmh=null;const l=S.lessons.find(x=>x.id===b.dataset.led);if(!l)return;les.form={id:l.id,oldDay:l.day,day:l.day,start_t:l.start_t,end_t:l.end_t,content:l.content,homework:l.homework,hw_ex:(l.hw_ex||[]).slice(),comment:(S.lcom||{})[l.id]||""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})});
  document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.ldel);if(!l)return;const sh=lesSheet(l.student_id);
   if(!confirm("Delete the lesson on "+fmt(l.day)+"?"+(lesConn()&&sh.url?" Its row in the Google Sheet will also be emptied.":"")))return;
   try{await q(sb.from("lessons").delete().eq("id",l.id));S.lessons=S.lessons.filter(x=>x.id!==l.id)}catch(e){return say("Could not delete: "+(e.message||e))}
@@ -2436,6 +2497,8 @@ const GUIDE=[
  ["Labels","Labels for exercises and resources","Group your exercises and resources (for example “Grade 9”, “Unit 3”). Add them when creating or editing, or with the Labels button. Only you see labels.","ex|manage"],
  ["Labels","Manage labels","Rename or delete a label everywhere at once with “Manage labels” in Exercises or Resources → Manage.","ex|manage"],
  ["Lessons","Add a lesson","Date and time, what you did, homework, and a comment for parents (students never see comments). Tick exercises as homework and choose their due dates.","les"],
+ ["Lessons","Comment helper","In Add a lesson, pick phrases about last lesson’s homework (with the web exercise results if you tick it), today’s lesson and things to work on, then press “Add to comment”. You can still edit the comment.","les"],
+ ["Settings","Comment helper phrases","Change, add or remove the phrases in the Comment helper lists yourself. One phrase per line.","set||cphset"],
  ["Lessons","Usual lesson days and time","Set each student’s usual days and time so “Add a lesson” and homework due dates are filled in for you.","les"],
  ["Lessons","Google Sheets","Connect each student’s Google Sheet so every lesson you save is written there too, and read old lessons back.","les"],
  ["Lessons","Lesson reports","Print, save as PDF, download or share a lesson report or a month report, in Vietnamese or English. Add that day’s exercise results; each exercise starts on a new page. “Mark sent” remembers which reports you sent.","les"],
@@ -2470,7 +2533,7 @@ document.addEventListener("click",e=>{if(e.target&&e.target.id==="hg_clear"){gui
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-go]"):null;if(!b)return;const[t,sub,anchor]=b.dataset.go.split("|");
  tab=t;if(t==="ex"&&sub)exSub=sub;if(t==="rsc"&&sub)rscSub=sub;view=null;render();window.scrollTo(0,0);
  if(anchor)setTimeout(()=>{const el=document.getElementById(anchor);if(!el)return;el.scrollIntoView({block:"center"});el.classList.add("goflash");if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(el.tagName))try{el.focus({preventScroll:true})}catch(x){};setTimeout(()=>el.classList.remove("goflash"),2200)},60)});
-function settingsHTML(){return guideHTML()+settingsHTMLMail()+backupHTML()+restoreHTML()}
+function settingsHTML(){return guideHTML()+settingsHTMLMail()+cphSettingsHTML()+backupHTML()+restoreHTML()}
 function bind20(){
  bindRestore();const b=document.getElementById("bk_dl");if(!b)return;
  b.onclick=async()=>{b.disabled=true;toast("Preparing the backup…");
