@@ -1226,7 +1226,9 @@ const lesTime=l=>[l.start_t,l.end_t].filter(Boolean).join("–");
 const lesConn=()=>!!(S.lcfg&&S.lcfg.script_url&&S.lcfg.script_key);
 const lesSheet=sid=>(S.lsheet||{})[sid]||{url:"",prefix:"",days:"",start:"",end:""};
 const lesBySes=sid=>lesSheet(sid).countBy==="sessions";
-const lesDays=sid=>String(lesSheet(sid).days||"").split(",").filter(x=>/^[0-6]$/.test(x)).map(Number);
+/* Usual days are saved as "1@15:00-16:30,4@17:00-18:30" (day 0 = Sunday). Older "1,4" uses the one start/end for every day. */
+function lesSched(sid){const sh=lesSheet(sid),out={};String(sh.days||"").split(",").forEach(x=>{const m=/^([0-6])(?:@(\d{2}:\d{2})?-(\d{2}:\d{2})?)?$/.exec(x.trim());if(m)out[+m[1]]={s:m[2]||(m[0].includes("@")?"":sh.start||""),e:m[3]||(m[0].includes("@")?"":sh.end||"")}});return out}
+const lesDays=sid=>Object.keys(lesSched(sid)).map(Number);
 function lesNextDay(sid,from,inclusive,skipTaken){const ds=lesDays(sid);if(!ds.length)return"";const taken=new Set(lesOf(sid).map(l=>l.day));
  for(let k=inclusive?0:1;k<21;k++){const d=new Date(from+"T12:00:00");d.setDate(d.getDate()+k);const v=iso(d.getTime());if(ds.includes(d.getDay())&&!(skipTaken&&taken.has(v)))return v}return""}
 function lesHwText(f){const ex=(f.hw_ex||[]).map(id=>S.tasks.find(t=>t.id===id)).filter(Boolean).map(t=>"• "+t.title);return [String(f.homework||"").trim(),...ex].filter(Boolean).join("\n")}
@@ -1265,8 +1267,9 @@ function lesHTML(){
    <label for="les_sp">Tab name beginning (only if the file is shared with another student)</label><input id="les_sp" value="${esc(sh.prefix||"")}" style="max-width:220px" placeholder="e.g. Pooh">
    <div class="sub">Leave empty when the tabs are called like “2026.12”. Write “Pooh” when they are called “Pooh 2026.12”.</div>
    <fieldset style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px"><legend><b>Usual lesson days and time (optional)</b></legend><div class="sub">Used to fill in the date and time when you press “Add a lesson”, and the homework due date (the next lesson). You can always change them in the form.</div>
-    <div class="row" style="margin:6px 0">${[1,2,3,4,5,6,0].map(d=>`<label class="pick" style="margin:0"><input type="checkbox" class="les_day" value="${d}" ${lesDays(s.id).includes(d)?"checked":""}><span>${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d]}</span></label>`).join("")}</div>
-    <div class="row" style="align-items:flex-end"><div><label for="les_ust" style="margin-top:0">Start</label><input type="time" id="les_ust" value="${esc(sh.start||"")}"></div><div><label for="les_uet" style="margin-top:0">End</label><input type="time" id="les_uet" value="${esc(sh.end||"")}"></div></div></fieldset>
+    <div class="lessched">${(()=>{const sc=lesSched(s.id);return [1,2,3,4,5,6,0].map(d=>{const on=!!sc[d],t=sc[d]||{s:"",e:""};const nm=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d];
+     return `<div class="row lesday" style="align-items:center;margin:4px 0;gap:8px"><label class="pick" style="margin:0;min-width:84px"><input type="checkbox" class="les_day" value="${d}" ${on?"checked":""}><span>${nm}</span></label><input type="time" class="les_ds" data-d="${d}" value="${esc(t.s)}" ${on?"":"disabled"} aria-label="${nm} start" style="width:auto"><span class="sub">to</span><input type="time" class="les_de" data-d="${d}" value="${esc(t.e)}" ${on?"":"disabled"} aria-label="${nm} end" style="width:auto"></div>`}).join("")})()}</div>
+</fieldset>
    <fieldset style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px"><legend><b>Count lessons by</b></legend><div class="sub">How ${esc(s.name)}’s lessons are added up in the lesson list, the Total box and the month report.</div>
     <div class="row" style="margin:6px 0"><label class="pick" style="margin:0"><input type="radio" name="les_cnt" value="hours" ${lesBySes(s.id)?"":"checked"}><span>Hours</span></label><label class="pick" style="margin:0"><input type="radio" name="les_cnt" value="sessions" ${lesBySes(s.id)?"checked":""}><span>Sessions (buổi) — 1 lesson = 1 session</span></label></div></fieldset>
    <p><button id="les_ssave">Save settings</button></p></details>`;
@@ -1516,9 +1519,10 @@ function bindLes(){
   if(!(S.lcfg&&S.lcfg.script_key))return say("First press “Make my secret key and copy the script”.");
   try{await q(sb.from("lesson_config").upsert({id:1,script_url:u,script_key:S.lcfg.script_key}));S.lcfg.script_url=u;les.connOpen=true;toast("Saved");render()}catch(e){say("Could not save: "+(e.message||e))}};
  if(g("les_test"))g("les_test").onclick=async()=>{g("les_test").disabled=true;try{await gs("ping",{});say("Connected. The site can talk to your Google script.")}catch(e){say("Not connected: "+(e.message||e))}finally{const b=g("les_test");if(b)b.disabled=false}};
- if(g("les_ssave"))g("les_ssave").onclick=async()=>{const url=g("les_su").value.trim(),prefix=g("les_sp").value.trim(),days=[...document.querySelectorAll(".les_day")].filter(c=>c.checked).map(c=>c.value).join(","),start=g("les_ust").value,end=g("les_uet").value,cnt=(document.querySelector('input[name="les_cnt"]:checked')||{}).value==="sessions"?"sessions":"hours";
+ if(g("les_ssave"))g("les_ssave").onclick=async()=>{const url=g("les_su").value.trim(),prefix=g("les_sp").value.trim(),sel=[...document.querySelectorAll(".les_day")].filter(c=>c.checked).map(c=>{const d=c.value,a=(document.querySelector('.les_ds[data-d="'+d+'"]')||{}).value||"",b=(document.querySelector('.les_de[data-d="'+d+'"]')||{}).value||"";return{d,a,b}}),
+   bad=sel.find(x=>x.a&&x.b&&lesMin(x.b)<=lesMin(x.a)),days=sel.map(x=>x.d+"@"+x.a+"-"+x.b).join(","),start=(sel[0]||{}).a||"",end=(sel[0]||{}).b||"",cnt=(document.querySelector('input[name="les_cnt"]:checked')||{}).value==="sessions"?"sessions":"hours";
   if(url&&!/^https:\/\/docs\.google\.com\/spreadsheets\/d\//.test(url))return say("Paste the link of the Google Sheet file. It starts with https://docs.google.com/spreadsheets/d/");
-  if(start&&end&&lesMin(end)<=lesMin(start))return say("The usual end time must be after the start time.");
+  if(bad)return say("On "+["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][+bad.d]+" the end time must be after the start time.");
   const old=lesSheet(les.sid),urlChanged=url!==old.url||prefix!==old.prefix;let note="";
   try{let cntSaved=true;try{await q(sb.from("lesson_sheets").upsert({student_id:les.sid,sheet_url:url,tab_prefix:prefix,usual_days:days,usual_start:start,usual_end:end,count_by:cnt}))}
    catch(e){const m=String(e.message||e);if(/count_by/.test(m)){cntSaved=false;await q(sb.from("lesson_sheets").upsert({student_id:les.sid,sheet_url:url,tab_prefix:prefix,usual_days:days,usual_start:start,usual_end:end}))}
@@ -1532,7 +1536,7 @@ function bindLes(){
  document.querySelectorAll("[data-lprm]").forEach(b=>b.onclick=()=>{pv={kind:"lesm",id:les.sid,ym:b.dataset.lprm,lang:rx.lang,cm:true};pvRender()});
  if(g("les_tidy"))g("les_tidy").onclick=()=>lesTidy([les.sid]);
  if(g("les_tidyall"))g("les_tidyall").onclick=()=>lesTidy(S.students.map(x=>x.id));
- if(g("les_add"))g("les_add").onclick=()=>{les.cmh=null;const last=lesOf(les.sid)[0],sh=lesSheet(les.sid);les.form={id:null,day:lesNextDay(les.sid,iso(Date.now()),true,true)||iso(Date.now()),start_t:sh.start||(last?last.start_t:""),end_t:sh.end||(last?last.end_t:""),content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
+ if(g("les_add"))g("les_add").onclick=()=>{les.cmh=null;const last=lesOf(les.sid)[0],sh=lesSheet(les.sid);const nd=lesNextDay(les.sid,iso(Date.now()),true,true),sc=nd?lesSched(les.sid)[new Date(nd+"T12:00:00").getDay()]:null;les.form={id:null,day:nd||iso(Date.now()),start_t:(sc&&sc.s)||sh.start||(last?last.start_t:""),end_t:(sc&&sc.e)||sh.end||(last?last.end_t:""),content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
  document.querySelectorAll("[data-led]").forEach(b=>b.onclick=()=>{les.cmh=null;const l=S.lessons.find(x=>x.id===b.dataset.led);if(!l)return;les.form={id:l.id,oldDay:l.day,day:l.day,start_t:l.start_t,end_t:l.end_t,content:l.content,homework:l.homework,hw_ex:(l.hw_ex||[]).slice(),comment:(S.lcom||{})[l.id]||""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})});
  document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.ldel);if(!l)return;const sh=lesSheet(l.student_id);
   if(!confirm("Delete the lesson on "+fmt(l.day)+"?"+(lesConn()&&sh.url?" Its row in the Google Sheet will also be emptied.":"")))return;
@@ -1540,6 +1544,9 @@ function bindLes(){
   if(lesConn()&&sh.url){try{const r=await gs("delete",{fileUrl:sh.url,prefix:sh.prefix||"",date:l.day});les.msg=r.found?`Deleted. The row in tab “${r.tab}” was emptied.`:"Deleted on the site. It was not found in the Google Sheet."}catch(e){les.msg="Deleted on the site, but the Google Sheet could not be changed: "+(e.message||e)}}else les.msg="Deleted.";
   if(les.form&&les.form.id===l.id)les.form=null;render()});
  if(g("lf_save"))g("lf_save").onclick=lesSave;
+ document.querySelectorAll(".les_day").forEach(c=>c.onchange=()=>{const d=c.value,a=document.querySelector('.les_ds[data-d="'+d+'"]'),b=document.querySelector('.les_de[data-d="'+d+'"]');[a,b].forEach(x=>{if(x)x.disabled=!c.checked});
+  if(c.checked&&a&&!a.value){const prev=[...document.querySelectorAll(".les_ds")].find(x=>!x.disabled&&x.value&&x!==a);if(prev){a.value=prev.value;const pe=document.querySelector('.les_de[data-d="'+prev.dataset.d+'"]');if(pe&&b)b.value=pe.value}}if(c.checked&&a)a.focus()});
+ if(g("lf_d"))g("lf_d").addEventListener("change",()=>{if(les.form&&!les.form.id){const sc=lesSched(les.sid)[new Date(g("lf_d").value+"T12:00:00").getDay()];if(sc&&sc.s&&sc.e){g("lf_s").value=sc.s;g("lf_e").value=sc.e;g("lf_s").dispatchEvent(new Event("input",{bubbles:true}))}}});
  document.querySelectorAll("[data-lsent]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.lsent);if(!l)return;await lesMarkSent(l.id,!l.report_sent);render()});
  document.querySelectorAll(".lf_x").forEach(c=>c.onchange=()=>{const d=document.querySelector('.lf_xd[data-x="'+c.value+'"]');if(d)d.disabled=!c.checked});
  if(g("lf_xadd"))g("lf_xadd").onchange=()=>{const id=g("lf_xadd").value;if(!id)return;lesKeep();if(!les.form.hw_ex.includes(id))les.form.hw_ex.push(id);render();const d=document.querySelector('.lf_xd[data-x="'+id+'"]');if(d)d.focus()};
@@ -2509,7 +2516,7 @@ const GUIDE=[
  ["Lessons","Comment helper","In Add a lesson, pick phrases about last lesson’s homework (with the web exercise results if you tick it), today’s lesson and things to work on, then press “Add to comment”. You can still edit the comment.","les"],
  ["Settings","Comment helper phrases","Change, add or remove the phrases in the Comment helper lists yourself. One phrase per line.","set||cphset"],
  ["Lessons","Count lessons by hours or sessions","For each student, choose whether lessons are added up in hours or in sessions (buổi, 1 lesson = 1 session). Used in the lesson list, the Total box and the month report.","les"],
- ["Lessons","Usual lesson days and time","Set each student’s usual days and time so “Add a lesson” and homework due dates are filled in for you.","les"],
+ ["Lessons","Usual lesson days and time","Set each student’s usual lesson days, each with its own start and end time, so “Add a lesson” (and changing its date) and homework due dates are filled in for you.","les"],
  ["Lessons","Google Sheets","Connect each student’s Google Sheet so every lesson you save is written there too, and read old lessons back.","les"],
  ["Lessons","Lesson reports","Print, save as PDF, download or share a lesson report or a month report, in Vietnamese or English. Add that day’s exercise results; each exercise starts on a new page. “Mark sent” remembers which reports you sent.","les"],
  ["Students","Add students and PINs","Add a student with a name and PIN, see their PIN, change it, or remove the student. See who was online and what is open or late.","stu||addst"],
