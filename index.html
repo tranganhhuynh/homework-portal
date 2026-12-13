@@ -1281,8 +1281,8 @@ function lesHTML(){
 }
 /* ===== Comment helper (Lessons): drop-downs that write the parents' comment ===== */
 const CPH=[
- ["done","Bài tập về nhà: đã làm chưa?",false,["Đã làm đầy đủ","Làm chưa đầy đủ","Chưa làm bài tập","Nộp bài muộn"]],
- ["quality","Bài tập về nhà: làm thế nào?",false,["Làm tốt, ít lỗi","Làm khá, còn một số lỗi","Còn nhiều lỗi, cần xem lại"]],
+ ["hwtype","Bài tập về nhà: các loại bài (mỗi dòng một loại)",true,["Từ vựng","Bài tập được giao"]],
+ ["hwres","Bài tập về nhà: nhận xét cho từng loại",false,["Đã làm đầy đủ, làm tốt","Đã làm đầy đủ, còn một số lỗi","Đã làm nhưng còn nhiều lỗi, cần xem lại","Làm chưa đầy đủ","Chưa làm","Nộp muộn"]],
  ["und","Bài học hôm nay: hiểu bài thế nào?",false,["Hiểu bài nhanh, làm bài tốt","Hiểu bài, cần luyện thêm","Chưa nắm chắc, cần ôn lại"]],
  ["focus","Bài học hôm nay: thái độ",false,["Tích cực, tập trung","Khá tập trung","Hôm nay còn mất tập trung"]],
  ["attn","Cần chú ý (chọn nhiều)",true,["chính tả","thì của động từ","số ít/số nhiều","mạo từ a/an/the","giới từ","từ loại","cấu trúc câu","phát âm/trọng âm","đọc kĩ đề","kiểm tra lại bài"]],
@@ -1301,7 +1301,8 @@ function cmhHTML(s){const f=les.form,last=cmhLast(s.id,f.day||iso(Date.now()),f.
  return `<details class="cmh" ${les.cmhOpen?"open":""}><summary><b>✍️ Comment helper</b> <span class="sub">pick phrases, then “Add to comment”</span></summary>
   <div class="sub" style="margin:6px 0">Last lesson: ${last?fmt(last.day)+(last.homework?" · homework: "+esc(plainFmt(last.homework).split("\n")[0].slice(0,80)):""):"none before this date"}</div>
   ${web?`<label class="pick" style="margin:4px 0"><input type="checkbox" id="cmh_web" ${cmhWeb()?"checked":""}><span>Include web exercise results: ${esc(web.replace(/^Bài trên web: /,""))}</span></label>`:""}
-  <div class="row" style="align-items:flex-end;margin-top:6px">${sel("done",CPH[0][1])}${sel("quality",CPH[1][1])}</div>
+  <div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">Bài tập về nhà: choose a comment for each type (leave “—” to skip it)</div>
+   ${cphList("hwtype").map((ty,k)=>`<div class="row cmhhw" style="align-items:center;margin:4px 0"><label for="cmh_hw${k}" style="margin:0;min-width:160px">${esc(ty)}</label><select id="cmh_hw${k}" class="cmh_hw" data-t="${esc(ty)}" style="width:auto;max-width:100%"><option value="">—</option>${cphList("hwres").map(v=>`<option ${(c.hw||{})[ty]===v?"selected":""}>${esc(v)}</option>`).join("")}</select></div>`).join("")}</div>
   <div class="row" style="align-items:flex-end;margin-top:6px">${sel("und",CPH[2][1])}${sel("focus",CPH[3][1])}</div>
   ${chk("attn",CPH[4][1])}${chk("advice",CPH[5][1])}
   <div class="row" style="align-items:flex-end;margin-top:6px">${sel("close",CPH[6][1])}</div>
@@ -1310,18 +1311,19 @@ function cmhBuild(s){const f=les.form,c=les.cmh||{},name=s.name,low=x=>x?x.charA
  const last=cmhLast(s.id,f.day||iso(Date.now()),f.id),web=document.getElementById("cmh_web")&&document.getElementById("cmh_web").checked?cmhWebText(s.id,last):"";
  const content=plainFmt(document.getElementById("lf_c")?document.getElementById("lf_c").value:f.content||"").split("\n").map(x=>x.trim()).filter(Boolean).join("; ");
  const parts=[
-  ["Bài tập về nhà",[c.done&&name+" "+low(c.done),c.quality&&cap(c.quality),web]],
+  ["Bài tập về nhà",[...cphList("hwtype").filter(ty=>(c.hw||{})[ty]).map(ty=>ty+": "+low(c.hw[ty])),web]],
   ["Bài học hôm nay",[content&&"Hôm nay "+name+" học: "+content,c.und&&name+" "+low(c.und),c.focus&&cap(c.focus)]],
   ["Nhận xét",[(c.attn||[]).length&&"Cần chú ý: "+c.attn.join(", "),...(c.advice||[]),c.close]]]
   .map(([h,L])=>[h,L.filter(Boolean).map(x=>"• "+dot(String(x)))]).filter(([h,L])=>L.length);
  return parts.map(([h,L],k)=>"[b][u]"+(k+1)+". "+h+":[/u][/b]\n"+L.join("\n")).join("\n")}
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.classList)return;if(!les||!les.form)return;les.cmh=les.cmh||{attn:[],advice:[]};
  if(t.classList.contains("cmh_s"))les.cmh[t.dataset.k]=t.value;
+ else if(t.classList.contains("cmh_hw")){les.cmh.hw=les.cmh.hw||{};if(t.value)les.cmh.hw[t.dataset.t]=t.value;else delete les.cmh.hw[t.dataset.t]}
  else if(t.classList.contains("cmh_c")){const k=t.dataset.k,L=les.cmh[k]||(les.cmh[k]=[]);les.cmh[k]=t.checked?L.concat(t.value).filter((v,i,a)=>a.indexOf(v)===i):L.filter(v=>v!==t.value)}
  else if(t.id==="cmh_web"){try{localStorage.setItem("cmhWeb",t.checked?"1":"0")}catch(x){}}});
 document.addEventListener("toggle",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("cmh"))les.cmhOpen=e.target.open},true);
 document.addEventListener("click",e=>{const t=e.target;if(!t||!les||!les.form)return;
- if(t.id==="cmh_clear"){les.cmh={attn:[],advice:[]};document.querySelectorAll(".cmh_s").forEach(x=>x.value="");document.querySelectorAll(".cmh_c").forEach(x=>x.checked=false);return}
+ if(t.id==="cmh_clear"){les.cmh={attn:[],advice:[]};document.querySelectorAll(".cmh_s,.cmh_hw").forEach(x=>x.value="");document.querySelectorAll(".cmh_c").forEach(x=>x.checked=false);return}
  if(t.id!=="cmh_add")return;const s=S.students.find(x=>x.id===les.sid);if(!s)return;const txt=cmhBuild(s);
  if(!txt)return say("Choose at least one phrase first.");
  const ta=document.getElementById("lf_m");ta.value=(ta.value.trim()?ta.value.replace(/\s+$/,"")+"\n":"")+txt;ta.dispatchEvent(new Event("input",{bubbles:true}));les.form.comment=ta.value;
