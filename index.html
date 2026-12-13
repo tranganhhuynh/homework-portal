@@ -1492,7 +1492,7 @@ function lesStudentHTML(id){
  const list=(S.lessons||[]).filter(l=>l.student_id===id).sort((a,b)=>b.day.localeCompare(a.day));
  if(!S.lesOk||!list.length)return `<div class="panel"><h2>My lessons</h2><div class="empty">No lessons yet.</div></div>`;
  return `<div class="panel"><h2>My lessons</h2>${list.map(l=>{const ex=(l.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(Boolean);
-  return `<div class="lescard"><div><b>${fmt(l.day)}</b>${lesTime(l)?` <span class="sub">· ${esc(lesTime(l))}</span>`:""}</div>${l.content?`<div style="margin-top:4px"><span class="sub">Lesson:</span> ${fmtText(l.content||"")}</div>`:""}${l.homework||ex.length?`<div style="margin-top:4px"><span class="sub">Homework:</span> ${fmtText(l.homework||"")}${ex.length?`<div class="row" style="margin:6px 0 0">${ex.map(t=>t.assigned.includes(id)&&!t.archived?`<button data-open="${t.id}">📝 ${esc(t.title)}</button>`:`<span class="sub">📝 ${esc(t.title)}</span>`).join("")}</div>`:""}</div>`:""}</div>`}).join("")}</div>`;
+  return `<div class="lescard"><div><b>${fmt(l.day)}</b>${lesTime(l)?` <span class="sub">· ${esc(lesTime(l))}</span>`:""}</div>${l.content?`<div style="margin-top:8px"><div class="sub">Lesson:</div><div>${fmtText(l.content||"")}</div></div>`:""}${l.homework||ex.length?`<div style="margin-top:8px"><div class="sub">Homework:</div>${l.homework?`<div>${fmtText(l.homework)}</div>`:""}${ex.length?`<div class="row" style="margin:6px 0 0">${ex.map(t=>t.assigned.includes(id)&&!t.archived?`<button data-open="${t.id}">📝 ${esc(t.title)}</button>`:`<span class="sub">📝 ${esc(t.title)}</span>`).join("")}</div>`:""}</div>`:""}</div>`}).join("")}</div>`;
 }
 
 const RT={
