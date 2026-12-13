@@ -1260,7 +1260,7 @@ function lesHTML(){
  const s=S.students.find(x=>x.id===les.sid);
  if(s){
   const sh=lesSheet(s.id),list=lesOf(s.id);
-  h+=`<details style="margin-top:12px" ${sh.url?"":"open"}><summary><b>${esc(s.name)}’s Google Sheet and usual lesson time</b>${sh.url?` · <a href="${esc(sh.url)}" target="_blank" rel="noopener">Open the sheet ↗</a>`:" · not set yet"}</summary>
+  h+=`<details style="margin-top:12px" ${sh.url?"":"open"}><summary><b>${esc(s.name)}’s settings: Google Sheet, usual lesson time, counting</b> <span class="sub">· counted in ${lesBySes(s.id)?"sessions":"hours"}</span>${sh.url?` · <a href="${esc(sh.url)}" target="_blank" rel="noopener">Open the sheet ↗</a>`:" · not set yet"}</summary>
    <label for="les_su">Link to the Google Sheet file</label><input id="les_su" value="${esc(sh.url||"")}" placeholder="https://docs.google.com/spreadsheets/d/…">
    <label for="les_sp">Tab name beginning (only if the file is shared with another student)</label><input id="les_sp" value="${esc(sh.prefix||"")}" style="max-width:220px" placeholder="e.g. Pooh">
    <div class="sub">Leave empty when the tabs are called like “2026.12”. Write “Pooh” when they are called “Pooh 2026.12”.</div>
