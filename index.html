@@ -1306,16 +1306,15 @@ function cmhHTML(s){const f=les.form,last=cmhLast(s.id,f.day||iso(Date.now()),f.
   ${chk("attn",CPH[4][1])}${chk("advice",CPH[5][1])}
   <div class="row" style="align-items:flex-end;margin-top:6px">${sel("close",CPH[6][1])}</div>
   <p class="row" style="margin:10px 0 0"><button type="button" class="p" id="cmh_add">Add to comment</button><button type="button" id="cmh_clear">Clear choices</button><span class="sub">You can change the phrases in Settings → Comment helper phrases.</span></p></details>`}
-function cmhBuild(s){const f=les.form,c=les.cmh||{},name=s.name,low=x=>x?x.charAt(0).toLowerCase()+x.slice(1):"";
+function cmhBuild(s){const f=les.form,c=les.cmh||{},name=s.name,low=x=>x?x.charAt(0).toLowerCase()+x.slice(1):"",cap=x=>x?x.charAt(0).toUpperCase()+x.slice(1):"",dot=x=>/[.!?]$/.test(x)?x:x+".";
  const last=cmhLast(s.id,f.day||iso(Date.now()),f.id),web=document.getElementById("cmh_web")&&document.getElementById("cmh_web").checked?cmhWebText(s.id,last):"";
- const out=[];const hw=[c.done&&name+" "+low(c.done),c.quality&&low(c.quality)].filter(Boolean).join(", ");
- if(hw||web)out.push("• Bài tập về nhà: "+(hw?hw.charAt(0).toUpperCase()+hw.slice(1)+".":"")+(web?(hw?" ":"")+web:""));
  const content=plainFmt(document.getElementById("lf_c")?document.getElementById("lf_c").value:f.content||"").split("\n").map(x=>x.trim()).filter(Boolean).join("; ");
- const td=[c.und&&low(c.und),c.focus&&low(c.focus)].filter(Boolean).join(", ");
- if(td||content)out.push("• Bài học hôm nay: "+(content?"Hôm nay "+name+" học: "+content+".":"")+(td?(content?" ":"")+name+" "+td+".":""));
- const nx=[(c.attn||[]).length?"Cần chú ý: "+c.attn.join(", ")+".":"",(c.advice||[]).length?c.advice.join(". ")+".":"",c.close?c.close+".":""].filter(Boolean).join(" ");
- if(nx)out.push("• Nhận xét: "+nx);
- return out.join("\n")}
+ const parts=[
+  ["Bài tập về nhà",[c.done&&name+" "+low(c.done),c.quality&&cap(c.quality),web]],
+  ["Bài học hôm nay",[content&&"Hôm nay "+name+" học: "+content,c.und&&name+" "+low(c.und),c.focus&&cap(c.focus)]],
+  ["Nhận xét",[(c.attn||[]).length&&"Cần chú ý: "+c.attn.join(", "),...(c.advice||[]),c.close]]]
+  .map(([h,L])=>[h,L.filter(Boolean).map(x=>"• "+dot(String(x)))]).filter(([h,L])=>L.length);
+ return parts.map(([h,L],k)=>"[b][u]"+(k+1)+". "+h+":[/u][/b]\n"+L.join("\n")).join("\n")}
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.classList)return;if(!les||!les.form)return;les.cmh=les.cmh||{attn:[],advice:[]};
  if(t.classList.contains("cmh_s"))les.cmh[t.dataset.k]=t.value;
  else if(t.classList.contains("cmh_c")){const k=t.dataset.k,L=les.cmh[k]||(les.cmh[k]=[]);les.cmh[k]=t.checked?L.concat(t.value).filter((v,i,a)=>a.indexOf(v)===i):L.filter(v=>v!==t.value)}
