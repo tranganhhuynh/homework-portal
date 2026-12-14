@@ -195,6 +195,18 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .goflash{outline:3px solid #f2b705;outline-offset:3px;transition:outline-color 2s}
 .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none}
 .lftot{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#f1f5fb;border:1px solid var(--line);font-weight:700;white-space:nowrap}.lftot.bad{color:#b3261e;background:#fdecec}
+.tmcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 12px}
+.tmcards div{background:#f1f5fb;border-radius:10px;padding:10px 12px}
+.tmcards span{display:block;font-size:.8rem;color:var(--mut,#66708f)}
+.tmcards b{font-size:1.2rem}
+.tmkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--mut,#66708f);margin-bottom:8px}
+.tmkey i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#tmprog h3{margin:22px 0 4px}
+#tmprog h3+.sub{margin-top:0}
+.tmbar{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:.9rem}
+.tmd{width:9.5em;flex:none}.tmn{width:6.5em;flex:none;text-align:right}
+.tmt{flex:1;height:14px;background:#eef2f8;border-radius:5px;overflow:hidden;display:flex}
+.tm-ex{background:#378ADD}.tm-srs{background:#1D9E75}.tm-mis{background:#D85A30}.tm-res{background:#9aa3b5}.tm-other{background:#d3d9e4}
 .cmh{border:1px dashed #c9d3e6;border-radius:12px;padding:8px 14px;margin:6px 0 8px;background:#fbfcff}.cmh summary{cursor:pointer}
 .prcard{border-left:5px solid #7b61ff;margin-bottom:14px}.prq{padding:10px 0;border-bottom:1px solid var(--line)}.prq:last-of-type{border-bottom:0}.prq input.pr_in:not([type=radio]){margin-top:6px;max-width:520px}
 .fbq{margin:6px 0 0}
@@ -1618,7 +1630,14 @@ const pinCell=s=>`<td>${s.pin?`<span class="pinv" data-pv="${s.id}">••••
 const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 function beat(){if(!user||user.role!=="student"||user.preview||!sb||document.visibilityState==="hidden")return;sb.rpc("heartbeat",{p_ex:open||null}).then(()=>{},()=>{})}
-function startBeat(){clearInterval(beatT);lastOpen=open;beat();beatT=setInterval(beat,60000)}
+/* ⏱ Time on the site (update-38): once a minute, a student who touched, typed or scrolled in the last 2 minutes
+   and has the site on screen adds one minute for what they are doing (log_minute; the server keeps at most one per 50 s). */
+let lastAct=0,timeOff=false;
+["pointerdown","keydown","input","wheel","touchstart","scroll"].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+function timeArea(){if(tab==="work"&&open)return["ex",open];if((tab==="todo"||tab==="res")&&SRS.ses)return["srs",SRS.ses.rid||null];if(tab==="todo"&&PR.set)return["mis",null];if(tab==="res")return["res",null];return["other",null]}
+function tickMin(){if(timeOff||!user||user.role!=="student"||user.preview||!sb||document.visibilityState==="hidden"||Date.now()-lastAct>120000)return;
+ const[a,i]=timeArea();sb.rpc("log_minute",{p_area:a,p_item:i}).then(r=>{if(r&&r.error&&/log_minute|function|schema cache/i.test(r.error.message||""))timeOff=true},()=>{})}
+function startBeat(){clearInterval(beatT);lastOpen=open;beat();beatT=setInterval(()=>{beat();tickMin()},60000)}
 function stopBeat(){clearInterval(beatT);beatT=null}
 function trackOpen(){if(user&&user.role==="student"&&!user.preview&&open){try{localStorage.setItem("last_ex_"+user.id,open)}catch(e){}}
  if(user&&user.role==="student"&&!user.preview&&lastOpen!==open){lastOpen=open;beat()}}
@@ -1818,7 +1837,7 @@ function progressHTML(){
   body=`<div class="panel"><h2>Progress: all students</h2><div class="scroll"><table><thead><tr><th>Student</th><th>Assigned</th><th>On time</th><th>Late</th><th>Missing</th><th>Avg first try</th><th>Avg final</th><th>Retries</th><th></th></tr></thead><tbody>`+
    S.students.map(s=>{const st=pgStats(pgRows(s.id,pg.days));return `<tr><td>${esc(s.name)}</td><td>${st.assigned}</td><td>${st.ontime}</td><td>${st.late}</td><td>${st.missing}</td><td>${pctTxt(st.avgFirst)}</td><td>${pctTxt(st.avgFinal)}</td><td>${st.retries}</td><td><button data-pgopen="${s.id}">Open</button></td></tr>`}).join("")+`</tbody></table></div></div>`;
  }else body=`<div class="panel"><h2>Progress: ${esc(S.students.find(s=>s.id===pg.sid).name)}</h2>${pgDetail(pg.sid,false)}</div>`;
- return pgControls(true)+body+srsProgHTML();
+ return pgControls(true)+body+timeProgHTML()+srsProgHTML();
 }
 const myProgressHTML=()=>pgControls(false)+`<div class="panel"><h2>My progress</h2>${pgDetail(user.id,true)}</div>`;
 function bind9(){
@@ -1826,6 +1845,7 @@ function bind9(){
  if($("#pg_p"))$("#pg_p").onchange=e=>{pg.days=+e.target.value;render()};
  if($("#pg_s"))$("#pg_s").onchange=e=>{pg.sid=e.target.value;render()};
  document.querySelectorAll("[data-pgopen]").forEach(b=>b.onclick=()=>{pg.sid=b.dataset.pgopen;render()});
+ if($("#tm_allv"))$("#tm_allv").onclick=()=>{TM.allv=!TM.allv;render()};
  
 }
 function wordSearchHTML(){
@@ -2605,6 +2625,7 @@ const GUIDE=[
  ["Lessons","Google Sheets","Connect each student’s Google Sheet so every lesson you save is written there too, and read old lessons back.","les"],
  ["Lessons","Lesson reports","Print, save as PDF, download or share a lesson report or a month report, in Vietnamese or English. Add that day’s exercise results; each exercise starts on a new page. “Mark sent” remembers which reports you sent.","les"],
  ["Students","Add students and PINs","Add a student with a name and PIN, see their PIN, change it, or remove the student. See who was online and what is open or late.","stu||addst"],
+ ["Progress","Time on the site","The “⏱ Time on the site” box shows how long each student really used the site (touching, typing or scrolling), split into exercises, vocabulary reviews, Practise my mistakes, reading resources and other pages. Choose one student for minutes per day or week, every visit with what they did, and time per exercise. Follows the Student and Period menus. Counted from the day update-38.sql was run.","prog||tmprog"],
  ["Progress","Vocabulary reviews","The “🧠 Vocabulary reviews” box shows, for each student with reviews on: words learned, words to review today, new words, cards answered in the last 7 days and the words they forget most.","prog"],
  ["Progress","Progress","For all students or one student: exercises given, on time, late and missing, average first-try and final scores, and retries, over the last 4 weeks, 12 weeks or all time.","prog||pg_s"],
  ["Parent reports","Exercise results for parents","Choose a student and exercises, show only mistakes or all questions, pick the language, add a comment, then print, save as PDF, download pictures (one long picture or one per exercise) or share.","rep||rx_go"],
@@ -2882,6 +2903,47 @@ document.addEventListener("click",async e=>{const b=e.target&&e.target.closest?e
  s.show={};document.querySelectorAll("[data-srshow]").forEach(c=>s.show[c.dataset.srshow]=c.checked);
  const per={};document.querySelectorAll("[data-srper]").forEach(x=>{if(x.value==="")return;const[sid,k]=x.dataset.srper.split("|");(per[sid]=per[sid]||{})[k]=/^(btn|nNew|nMax)$/.test(k)?+x.value:x.value});s.per=per;
  b.disabled=true;await srsSaveSet("Review settings saved");b.disabled=false});
+/* Teacher: ⏱ Time on the site (Progress tab, update-38). Follows the Progress Student and Period menus. */
+let TM={key:"",data:null,loading:false,missing:false,allv:false};
+const TMA=[["ex","Exercises"],["srs","Vocabulary reviews"],["mis","Practise my mistakes"],["res","Reading resources"],["other","Other pages"]];
+const fmtMin=m=>{m=Math.round(m||0);if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+" h"+(r?" "+r+" min":"")};
+const tmFrom=()=>pg.days?new Date(Date.now()-pg.days*864e5).toISOString():null;
+const tmOne=()=>pg.sid!=="all"&&S.students.some(s=>s.id===pg.sid);
+async function tmLoad(key){TM.loading=true;
+ try{const r=tmOne()?await sb.rpc("time_report",{p_student:pg.sid,p_from:tmFrom()}):await sb.rpc("time_summary",{p_from:tmFrom()});
+  if(r.error)throw r.error;if(TM.key!==key)return;TM.data=r.data||(tmOne()?{days:[],visits:[]}:[])}
+ catch(e){if(TM.key!==key)return;if(/time_report|time_summary|function|schema cache/i.test(String(e.message||e)))TM.missing=true;TM.data=null;TM.err=String(e.message||e)}
+ TM.loading=false;if(user&&user.role==="teacher"&&tab==="prog"&&TM.key===key)render()}
+function tmName(a,i){if(a==="ex"){const t=S.tasks.find(x=>x.id===i);return t?t.title:(i?"(deleted exercise)":"Exercises")}
+ if(a==="srs"){const r=i&&S.res.find(x=>x.id===i);return "Vocabulary review"+(r?" · "+r.title:"")}
+ return {mis:"Practise my mistakes",res:"Reading resources",other:"Other pages"}[a]||a}
+const tmBar=(by,max)=>`<span class="tmt">${TMA.map(([a])=>by[a]?`<span class="tm-${a}" style="width:${Math.max(1,by[a]/max*100)}%"></span>`:"").join("")}</span>`;
+const tmKey=()=>`<div class="tmkey">${TMA.map(([a,l])=>`<span><i class="tm-${a}"></i>${l}</span>`).join("")}</div>`;
+function tmWeek(d){const x=new Date(d+"T00:00:00Z"),k=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-k);return x.toISOString().slice(0,10)}
+function timeProgHTML(){
+ if(TM.missing||!user||user.role!=="teacher")return"";
+ const key=pg.sid+"|"+pg.days;
+ if(TM.key!==key){TM.key=key;TM.data=null;TM.allv=false;TM.err="";TM.at=Date.now();tmLoad(key)}
+ else if(!TM.loading&&Date.now()-(TM.at||0)>60000){TM.at=Date.now();tmLoad(key)}
+ const per=pg.days?`the last ${pg.days/7} weeks`:"all time",head=`<div class="panel" id="tmprog"><h2>⏱ Time on the site</h2><p class="sub">Minutes while the student was really using the site (touching, typing or scrolling in the last 2 minutes), ${per}. Counted from the day this was switched on.</p>`;
+ if(!TM.data)return head+`<div class="empty">${TM.loading?"Loading…":TM.err?"Could not load the times: "+esc(TM.err):"Loading…"}</div></div>`;
+ if(!tmOne()){const by={};(TM.data||[]).forEach(r=>{(by[r.student_id]=by[r.student_id]||{})[r.area]=+r.minutes});
+  return head+`<div class="scroll"><table class="stk"><thead><tr><th>Student</th><th>Total</th>${TMA.map(([,l])=>`<th>${l}</th>`).join("")}<th></th></tr></thead><tbody>${S.students.map(s=>{const b=by[s.id]||{},tot=TMA.reduce((n,[a])=>n+(b[a]||0),0);
+   return `<tr><td>${esc(s.name)}</td><td><b>${fmtMin(tot)}</b></td>${TMA.map(([a])=>`<td>${b[a]?fmtMin(b[a]):`<span class="sub">–</span>`}</td>`).join("")}<td><button data-pgopen="${s.id}">Open</button></td></tr>`}).join("")}</tbody></table></div></div>`}
+ const st=S.students.find(s=>s.id===pg.sid),D=TM.data.days||[],V=TM.data.visits||[],tot={};D.forEach(r=>{tot[r.a]=(tot[r.a]||0)+r.m});
+ const all=TMA.reduce((n,[a])=>n+(tot[a]||0),0);
+ if(!all)return head+`<div class="empty">No time recorded for ${esc(st.name)} in ${per} yet.</div></div>`;
+ let h=head+`<div class="tmcards"><div><span>Total</span><b>${fmtMin(all)}</b></div>${TMA.map(([a,l])=>`<div><span>${l}</span><b>${fmtMin(tot[a]||0)}</b></div>`).join("")}</div>`+tmKey();
+ const wk=!pg.days||pg.days>28,G={};D.forEach(r=>{const k=wk?tmWeek(r.d):r.d;(G[k]=G[k]||{})[r.a]=(G[k][r.a]||0)+r.m});
+ const ks=Object.keys(G).sort().reverse(),sum=k=>TMA.reduce((n,[a])=>n+(G[k][a]||0),0),mx=Math.max(...ks.map(sum));
+ h+=`<h3>${wk?"Minutes per week":"Minutes per day"}</h3><p class="sub">${wk?"Weeks start on Monday.":"Days with no time are left out."}</p>`+ks.map(k=>`<div class="tmbar"><span class="tmd">${wk?"Week of "+fmt(k):fmt(k)}</span>${tmBar(G[k],mx)}<span class="tmn">${fmtMin(sum(k))}</span></div>`).join("");
+ const vv=TM.allv?V:V.slice(0,15),hm=x=>x.slice(11,16);
+ h+=`<h3>Visits</h3><p class="sub">A new visit starts after more than 10 minutes without activity. Newest first.</p><div class="scroll"><table class="stk"><thead><tr><th>Day</th><th>From – to</th><th>Minutes</th><th>What ${esc(st.name)} did</th></tr></thead><tbody>${vv.map(v=>`<tr><td>${fmt(v.s.slice(0,10))}</td><td>${hm(v.s)} – ${hm(v.e)}</td><td>${v.m}</td><td>${(v.p||[]).map(p=>`${esc(tmName(p.a,p.i))} <span class="sub">(${p.m})</span>`).join(", ")}</td></tr>`).join("")}</tbody></table></div>`+(V.length>15?`<p><button id="tm_allv">${TM.allv?"Show only the latest 15 visits":`Show all ${V.length} visits`}</button></p>`:"");
+ const E={};D.filter(r=>r.a==="ex").forEach(r=>{const k=r.i||"";E[k]=(E[k]||0)+r.m});
+ const es=Object.keys(E).sort((a,b)=>E[b]-E[a]);
+ if(es.length)h+=`<h3>Time per exercise</h3><div class="scroll"><table class="stk"><thead><tr><th>Exercise</th><th>Minutes</th><th>Status</th></tr></thead><tbody>${es.map(i=>{const t=S.tasks.find(x=>x.id===i);
+   return `<tr><td>${esc(t?t.title:i?"(deleted exercise)":"(exercise not known)")}</td><td>${E[i]}</td><td>${t&&t.assigned.includes(st.id)?badge(status(t,st.id)):`<span class="sub">–</span>`}</td></tr>`}).join("")}</tbody></table></div>`;
+ return h+`</div>`}
 /* Teacher: Progress tab box */
 function srsProgHTML(){
  if(!S.srs||!S.srs.ok)return"";
