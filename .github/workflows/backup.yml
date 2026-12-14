@@ -1,5 +1,6 @@
 # Optional weekly backup of your portal data, encrypted, saved as a downloadable file in the Actions tab.
 # Set up the two secrets described in SETUP.md (section 12) before turning this on.
+# The table list must match BK_TABLES in index.html (the "Download a backup now" button).
 name: weekly-encrypted-backup
 on:
   schedule:
@@ -16,9 +17,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir out
-          for t in profiles exercises exercise_keys exercise_students submissions resources resource_access student_pins app_settings feedback; do
+          : > missing.txt
+          for t in profiles exercises exercise_keys exercise_students submissions resources resource_access student_pins app_settings feedback item_labels lessons lesson_comments lesson_sheets lesson_config srs_settings srs_cards comment_phrases; do
             if ! curl -fsS "$URL/rest/v1/$t?select=*&limit=1" -H "apikey: $KEY" -o /dev/null; then
               echo "Skipping $t (table not found)"
+              echo "$t" >> missing.txt
               continue
             fi
             : > "out/$t.ndjson"
@@ -35,6 +38,17 @@ jobs:
             echo "Saved $t: $(jq length "out/$t.json") rows"
           done
           rm -f page.json
+          # One file in the same format as the site's "Download a backup now",
+          # so it can be used with Settings -> Restore from a backup.
+          jq -n --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --rawfile miss missing.txt \
+            '{app:"homework-portal",exported_at:$at,tables:{},missing:($miss|split("\n")|map(select(length>0)))}' > portal-backup.json
+          for f in out/*.json; do
+            t=$(basename "$f" .json)
+            jq --arg t "$t" --slurpfile rows "$f" '.tables[$t]=$rows[0]' portal-backup.json > tmp.json && mv tmp.json portal-backup.json
+          done
+          mv portal-backup.json out/portal-backup.json
+          rm -f missing.txt
+          echo "Made out/portal-backup.json"
       - name: Pack and encrypt
         env:
           PASS: ${{ secrets.BACKUP_PASSPHRASE }}
