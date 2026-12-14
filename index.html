@@ -2425,7 +2425,7 @@ function bind18(){
   }catch(e){say("Could not save feedback: "+(e.message||e)+"\n\nIf this says the table does not exist, run update-13.sql in Supabase first.")}
  });
 }
-const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","lessons","lesson_comments","lesson_sheets","lesson_config","srs_settings","srs_cards"];
+const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","lessons","lesson_comments","lesson_sheets","lesson_config","srs_settings","srs_cards","comment_phrases"];
 async function exportBackup(){
  const out={app:"homework-portal",exported_at:new Date().toISOString(),tables:{},missing:[]};
  for(const t of BK_TABLES){
@@ -2489,6 +2489,7 @@ async function rsRun(){
  await doTab("Google Sheet link(s)","lesson_sheets",(T.lesson_sheets||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id");
  await doTab("Google Sheets connection","lesson_config",T.lesson_config||[],"id");
  await doTab("review setting(s)","srs_settings",T.srs_settings||[],"id");
+ await doTab("Comment helper phrase list(s)","comment_phrases",T.comment_phrases||[],"id");
  await doTab("word review row(s)","srs_cards",(T.srs_cards||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id,word_key");
  try{await loadAll(user.id,true)}catch(e){log.push("Restored, but the page could not refresh itself. Press Refresh.")}
  return log.length?log:["Nothing needed restoring."];
