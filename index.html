@@ -58,6 +58,12 @@ td button{padding:3px 9px;font-size:.85rem}
 a{color:var(--link)}
 .note{background:color-mix(in srgb,var(--warn) 14%,transparent);border-radius:8px;padding:10px 12px;font-size:.9rem;margin-bottom:16px}
 .vocab td:first-child{font-weight:600}
+.tp{border-left:5px solid #2f9e8f}.tpp{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}.tpdone{color:#1b7f43;font-weight:700}
+.srbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#cfd8e6;width:260px;max-width:100%;margin-top:6px}.srbar i{display:block;height:100%}
+.srw{font-size:1.5rem;font-weight:700;margin:6px 0}.srm{font-size:1.1rem;margin:6px 0}.srex{font-style:italic;margin:6px 0;white-space:pre-line}.srhint{font-family:ui-monospace,Menlo,monospace;letter-spacing:.05em;margin:8px 0;color:#445}
+.srbtns button{display:flex;flex-direction:column;align-items:center;min-width:92px;line-height:1.2}.srbtns button .sub{font-size:.75rem;font-weight:400}.sragain{border-color:#e9a5a5}
+.srl{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#f1faf8;border:1px solid #cfe9e4;border-radius:12px;padding:10px 12px;margin:6px 0}
+.srtg.has{background:#d9f3ef;border-color:#2f9e8f}
 .empty{color:var(--mute);padding:14px 0}
 @media print{:root:root:root{--bg:#fff;--surf:#fff;--ink:#000;--mute:#444;--line:#999;--late:#a00;--ok:#060;--warn:#850;color-scheme:light}.noprint,.tabs,.top{display:none!important}.wrap{padding:0}.panel{border:0;padding:0}}
 .rep h2{margin-bottom:4px}.rep .stats,#pv .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0}.rep .stat,#pv .stat{border:1px solid var(--line);border-radius:8px;padding:8px 12px}.rep .stat b,#pv .stat b{display:block;font-size:1.5rem}.rep .cm{border-left:4px solid var(--acc);padding:4px 14px;margin-top:16px;white-space:pre-wrap}
@@ -305,7 +311,7 @@ function studentHTML(){
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
  const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}${t.lockS&&!doneSt(t)?` <span class="lockchip" title="Resources and word search are switched off from the moment you open this exercise until you submit it">🔒 Closed book</span>`:""}</div></div><span class="badges">${fbNew(t.id,id)?`<span class="badge s-submitted">New feedback</span>`:""}${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}</span></div>`).join(""):`<div class="empty">Nothing here.</div>`;
  return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}<button data-tab="les" class="${tab==="les"?"on":""}">My lessons</button>${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
- (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+prCardHTML()+lesHwCard(id)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():resStudent());
+ (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+todayHTML()+lesHwCard(id)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():(SRS.ses?srsSesHTML():"")+resStudent());
 }
 
 /* ===== Teacher screens ===== */
@@ -507,7 +513,7 @@ function resCard(r){
  else if(r.type==="grammar")inner=head(esc(r.title))+`${r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}<details class="gdet"><summary>Open the lesson</summary><div class="gbody">${gbView((r.words&&r.words.blocks)||[],r.id)}</div></details>`;
  else if(r.type==="wordforms")inner=head(esc(r.title)," · "+nW(((r.words&&r.words.wf&&r.words.wf.rows)||[]).length))+`${r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}<div class="row" style="margin:6px 0"><input type="search" class="vsearch" data-ws="${r.id}" placeholder="Search a word…" aria-label="Search in ${esc(r.title)}" style="max-width:340px"><button data-vprac="${r.id}">Practise this list</button></div><details class="gdet" data-wd="${r.id}"><summary>Open the word forms</summary><div class="gbody">${wfView(r.words&&r.words.wf,r.id)}</div></details>`;
  else if(r.type==="link")inner=head(`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)} ↗</a>`);
- else{const V=vocabTable(r),tc=vTopicCol(V.cols);inner=head(esc(r.title)," · "+nW(V.rows.length))+`${r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}<div class="row" style="margin:6px 0"><input type="search" class="vsearch" data-vs="${r.id}" placeholder="Search a word…" aria-label="Search in ${esc(r.title)}" style="max-width:340px"><button data-vprac="${r.id}">Practise this list</button></div><details class="gdet" data-vd="${r.id}"><summary>Open the list</summary><div class="scroll"><table class="vocab"><thead><tr>${V.cols.map((c,k)=>k===tc?`<th>${vTopicSel(r.id,V,tc)}</th>`:`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${V.rows.map(row=>`<tr${tc>=0?` data-tp="${esc(vTopicOf(row[tc]))}" style="display:none"`:""}>${row.map(c=>`<td>${fmtText(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>${tc>=0?`<div class="sub vhint" style="margin:8px 2px">Choose a topic in the heading to see its words. Or type in the search box to look in all topics.</div>`:""}<div class="sub vnone" hidden>No matching words.</div></details>`}
+ else{const V=vocabTable(r),tc=vTopicCol(V.cols);inner=head(esc(r.title)," · "+nW(V.rows.length))+`${r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}<div class="row" style="margin:6px 0"><input type="search" class="vsearch" data-vs="${r.id}" placeholder="Search a word…" aria-label="Search in ${esc(r.title)}" style="max-width:340px"><button data-vprac="${r.id}">Practise this list</button></div>${srsListHTML(r)}<details class="gdet" data-vd="${r.id}"><summary>Open the list</summary><div class="scroll"><table class="vocab"><thead><tr>${V.cols.map((c,k)=>k===tc?`<th>${vTopicSel(r.id,V,tc)}</th>`:`<th>${esc(c)}</th>`).join("")}${srsShowNext(r)?`<th>Next review</th>`:""}</tr></thead><tbody>${V.rows.map(row=>`<tr${tc>=0?` data-tp="${esc(vTopicOf(row[tc]))}" style="display:none"`:""}>${row.map(c=>`<td>${fmtText(c)}</td>`).join("")}${srsShowNext(r)?`<td>${srsNextCell(r,row)}</td>`:""}</tr>`).join("")}</tbody></table></div>${tc>=0?`<div class="sub vhint" style="margin:8px 2px">Choose a topic in the heading to see its words. Or type in the search box to look in all topics.</div>`:""}<div class="sub vnone" hidden>No matching words.</div></details>`}
  return `<div class="res rc" id="rc-${esc(r.id)}" style="border-left-color:${ty[3]}"><div style="flex:1">${inner}${(()=>{const body=(r.type!=="vocab"&&r.type!=="grammar"&&r.type!=="wordforms"&&r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:"")+(r.type==="text"?textBlocksView(r)+picsHTML(r):"");return r.type==="text"&&r.words&&r.words.fold&&body?`<details class="gdet"><summary>Open the lesson</summary><div class="gbody">${body}</div></details>`:body})()}${(user&&user.role==="student"&&(r.notes||{})[user.id])?`<div class="rnote"><b>Note from Ms Anh:</b> <span>${fmtText(r.notes[user.id])}</span></div>`:""}</div></div>`;
 }
 const acc=r=>Array.isArray(r.to)?r.to:"all";
@@ -814,6 +820,7 @@ async function loadAll(uid,keep,silent){
   s2.labels={};s2.labelsOk=false;if(T){try{const lr=await q(sb.from("item_labels").select("*"));s2.labelsOk=true;lr.forEach(r=>{const k=r.kind+"|"+r.item_id;(s2.labels[k]=s2.labels[k]||[]).push(r.label)})}catch(e){}}
   let fbr=[];try{fbr=await q(sb.from("feedback").select("*"))}catch(e){}
   try{const cr=await q(sb.from("comment_phrases").select("data").eq("id",1));s2.cph=(cr&&cr[0]&&cr[0].data)||{};s2.cphOk=true}catch(e){s2.cph={};s2.cphOk=false}
+  await srsLoad(s2,T);
   s2.fb={};s2.fbRows=fbr;fbr.forEach(r=>{const k=r.exercise_id+"_"+r.student_id;(s2.fb[k]=s2.fb[k]||{})[r.item]={comment:r.comment||"",mark:r.mark||"",at:r.updated_at}});s2.exSig={};s2.kSig={};s2.aSig={};s2.tasks.forEach(t=>{s2.exSig[t.id]=sigEx(t);if(t.quiz)s2.kSig[t.id]=sigKey(t);s2.aSig[t.id]=sigAsg(t)});
   s2.resSig={};s2.accKeys={};s2.res.forEach(r=>{s2.resSig[r.id]=sigR(r);s2.accKeys[r.id]=ra.filter(a=>a.resource_id===r.id).map(a=>a.student_id)});
   S=s2;sortStudents();
@@ -984,7 +991,7 @@ function rscMatrixHTML(){
   <div><label for="mx_m_rsc" style="margin-top:0">Show</label><select id="mx_m_rsc" data-mx="rsc|show" style="width:auto">${mxOpt([["all","All resources"],["none","Shared with nobody"],["some","Shared with someone"]],f.show)}</select></div>`,"resource");
  const rows=shown.map(r=>{
   const acts=`<div class="rowact"><button data-rview="${r.id}" aria-label="View ${esc(r.title)}">${resView===r.id?"Hide":"View"}</button><button data-redit="${r.id}" aria-label="Edit ${esc(r.title)}">Edit</button><button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button>${lblBtn("res",r.id,r.title)}<button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
-  return `<tr><td>${esc(r.title)}<div class="sub">${TL[r.type]}${r.type==="vocab"?" · "+nW(vocabTable(r).rows.length):""}${none(r)?" · Not shared with anyone":""}</div>${lblChips("res",r.id)}${acts}</td>${cols.map(s=>{const on=canSee(r,s);return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-tg="${r.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} access to ${esc(r.title)}">${on?"✓":""}</button>${on?`<button class="nb ${(r.notes||{})[s.id]?"has":""}" data-nb="${r.id}|${s.id}" aria-label="Notes for ${esc(s.name)} on ${esc(r.title)}${(r.notes||{})[s.id]?" (has a note)":""}">Notes</button>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-all="${r.id}">Everyone</button></div></td>`}</tr>`}).join("");
+  return `<tr><td>${esc(r.title)}<div class="sub">${TL[r.type]}${r.type==="vocab"?" · "+nW(vocabTable(r).rows.length):""}${none(r)?" · Not shared with anyone":""}</div>${lblChips("res",r.id)}${acts}</td>${cols.map(s=>{const on=canSee(r,s);return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-tg="${r.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} access to ${esc(r.title)}">${on?"✓":""}</button>${on?`<button class="nb ${(r.notes||{})[s.id]?"has":""}" data-nb="${r.id}|${s.id}" aria-label="Notes for ${esc(s.name)} on ${esc(r.title)}${(r.notes||{})[s.id]?" (has a note)":""}">Notes</button>${srsTgBtn(r,s)}`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-all="${r.id}">Everyone</button></div></td>`}</tr>`}).join("");
  return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2>${S.students.length?"":`<div class="note">You have no students yet. Resources shared with “Everyone” will be visible to students you add later.</div>`}<p class="sub">Select a box to give or take away a student’s access. Next to each tick, <b>Notes</b> lets you add a note only that student sees (for example a username and password). “Everyone” shares the resource with all students, including new ones.</p>${bar}`+
   (shown.length?(()=>{const f=asgFix(cols.length,130,stu?0:120,240);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Resource</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No resources match these filters.</div>`)+mxFoot("rsc",shown.length,total)+`</div>`;
 }
@@ -1805,7 +1812,7 @@ function progressHTML(){
   body=`<div class="panel"><h2>Progress: all students</h2><div class="scroll"><table><thead><tr><th>Student</th><th>Assigned</th><th>On time</th><th>Late</th><th>Missing</th><th>Avg first try</th><th>Avg final</th><th>Retries</th><th></th></tr></thead><tbody>`+
    S.students.map(s=>{const st=pgStats(pgRows(s.id,pg.days));return `<tr><td>${esc(s.name)}</td><td>${st.assigned}</td><td>${st.ontime}</td><td>${st.late}</td><td>${st.missing}</td><td>${pctTxt(st.avgFirst)}</td><td>${pctTxt(st.avgFinal)}</td><td>${st.retries}</td><td><button data-pgopen="${s.id}">Open</button></td></tr>`}).join("")+`</tbody></table></div></div>`;
  }else body=`<div class="panel"><h2>Progress: ${esc(S.students.find(s=>s.id===pg.sid).name)}</h2>${pgDetail(pg.sid,false)}</div>`;
- return pgControls(true)+body;
+ return pgControls(true)+body+srsProgHTML();
 }
 const myProgressHTML=()=>pgControls(false)+`<div class="panel"><h2>My progress</h2>${pgDetail(user.id,true)}</div>`;
 function bind9(){
@@ -1832,7 +1839,7 @@ function bind10(){const inp=document.getElementById("wq");if(!inp)return;
 let resDraft=null;
 function openResEditor(id){
  const r=S.res.find(x=>x.id===id);if(!r)return;
- if(r.type==="vocab"){const V=vocabTable(r);resDraft={id,type:"vocab",orig:r.title,title:r.title,desc:r.description||"",cols:V.cols.slice(),rows:V.rows.map(x=>x.slice())}}
+ if(r.type==="vocab"){const V=vocabTable(r);resDraft={id,type:"vocab",orig:r.title,title:r.title,desc:r.description||"",cols:V.cols.slice(),rows:V.rows.map(x=>x.slice()),srs:{...(V.srs||{})}}}
  else if(r.type==="wordforms")resDraft={id,type:"wordforms",orig:r.title,title:r.title,desc:r.description||"",wf:wfToText(r.words&&r.words.wf),wfs:wfClone(r.words&&r.words.wf)};
  else if(r.type==="grammar")resDraft={id,type:"grammar",orig:r.title,title:r.title,desc:r.description||"",gb:JSON.parse(JSON.stringify((r.words&&r.words.blocks)||[]))};
  else resDraft={id,type:r.type,orig:r.title,title:r.title,url:r.url||"",desc:r.description||"",pics:((r.words&&r.words.pics)||[]).slice(),gb:r.type==="text"?JSON.parse(JSON.stringify(textBlocks(r))):undefined,fold:!!(r.words&&r.words.fold)};
@@ -1846,7 +1853,7 @@ function applyDraft(){
   const cols=d.cols.map(c=>c.trim());if(cols.some(c=>!c))return"Every column needs a heading.";
   const rows=d.rows.map(row=>cols.map((_,i)=>String(row[i]||"").trim())).filter(row=>row.some(Boolean));
   if(!rows.length)return"The list needs at least one word.";
-  r.words={cols,rows};
+  r.words={cols,rows};if(d.srs&&Object.keys(d.srs).length)r.words.srs={...d.srs};
  }
  if(d.type==="wordforms"){try{const x=d.wfs;if(x.cols.some(c=>!String(c).trim()))return"Every column needs a heading.";r.words={wf:wfParse(wfToText({cols:x.cols.map(c=>c.trim()),rows:x.rows.map(r=>r.map(c=>String(c||"").trim())).filter(r=>r.some(Boolean)),mean:x.mean.filter(m=>m.w.trim()||m.m.trim()).map(m=>({w:m.w.trim(),t:m.t,m:m.m.trim()}))}))}}catch(err){return err.message}}
  if(d.type==="grammar"){const b=gbClean(d.gb);if(!b.length)return"Add at least one block with some content.";r.words={blocks:b}}
@@ -1875,7 +1882,7 @@ function resEditorHTML(){
  else if(d.type==="vocab")body=`<h3 style="margin-top:16px">Words (${d.rows.length})</h3>
   <label for="re_find">Find a word to edit</label><div class="row" style="margin:0;align-items:center"><input type="search" id="re_find" class="vsearch" style="max-width:320px" autocomplete="off"><button id="re_dups" type="button">Find duplicates</button></div>
   <div class="note" style="margin-top:12px"><b>Add a word</b> (it is added at the end of the list)<div class="row" style="margin-top:6px">${d.cols.map((c,i)=>`<input class="re_new" data-c="${i}" placeholder="${esc(c)}" aria-label="New word: ${esc(c)}" style="max-width:190px">`).join("")}<button id="re_add">Add word</button></div></div>
-  <div class="note" style="margin-top:12px"><b>Columns</b><div class="sub">Use ◀ ▶ above a heading to move a column, ✕ to delete it. Add a new column here (it goes at the end, then move it where you want).</div><div class="row" style="margin-top:6px"><input id="re_cname" placeholder="New column heading, e.g. Topic" aria-label="New column heading" style="max-width:260px"><button id="re_cadd">Add column</button></div></div>
+  <div class="note" style="margin-top:12px"><b>Columns</b><div class="sub">Use ◀ ▶ above a heading to move a column, ✕ to delete it. Add a new column here (it goes at the end, then move it where you want).</div><div class="row" style="margin-top:6px"><input id="re_cname" placeholder="New column heading, e.g. Topic" aria-label="New column heading" style="max-width:260px"><button id="re_cadd">Add column</button></div></div>${srsEdHTML(d)}
   <div class="scroll" style="margin-top:12px"><table><thead><tr>${d.cols.map((c,i)=>`<th><div class="colctl"><button data-re_cmv="${i}|-1" ${i===0?"disabled":""} aria-label="Move column ${esc(c)} left" title="Move left">◀</button><button data-re_cmv="${i}|1" ${i===d.cols.length-1?"disabled":""} aria-label="Move column ${esc(c)} right" title="Move right">▶</button><button data-re_cdel="${i}" aria-label="Delete column ${esc(c)}" title="Delete this column">✕</button></div><input class="re_col" data-c="${i}" value="${esc(c)}" aria-label="Column heading ${i+1}"></th>`).join("")}<th></th></tr></thead><tbody>${d.rows.map((row,r)=>`<tr>${d.cols.map((_,c)=>`<td><textarea class="re_cell" data-r="${r}" data-c="${c}" rows="${Math.max(1,String(row[c]||"").split("\n").length)}" aria-label="${esc(d.cols[c])}, row ${r+1}" style="min-height:0;min-width:120px">${esc(row[c]||"")}</textarea></td>`).join("")}<td style="white-space:nowrap"><button data-re_rmv="${r}|-1" ${r===0?"disabled":""} aria-label="Move row ${r+1} up" title="Move up">▲</button><button data-re_rmv="${r}|1" ${r===d.rows.length-1?"disabled":""} aria-label="Move row ${r+1} down" title="Move down">▼</button><button data-re_del="${r}" aria-label="Delete row ${r+1}">Delete</button></td></tr>`).join("")}</tbody></table></div>
   <div class="note" style="margin-top:12px"><b>Add many words from a CSV file</b><div class="sub">Use the same columns as this list. A heading row is fine, it is skipped when it matches.</div><div class="row" style="margin-top:6px"><input type="file" id="re_csv" accept=".csv,.tsv,.txt" aria-label="CSV file with more words" style="max-width:320px"><button id="re_csvgo">Add rows from file</button></div>${fmtNote("Works in every cell. Practice and questions made from the list use the words without the codes, so answers are never marked wrong because of formatting.")}</div>`;
  else if(d.type==="text")body=`<label>Pictures</label>${(d.pics||[]).map((p,i)=>`<div class="row" style="margin:6px 0"><img src="${p}" alt="Picture ${i+1}" style="max-width:200px;max-height:120px;border-radius:8px"><button data-re_picdel="${i}">Remove</button></div>`).join("")}<input type="file" id="re_pic" accept="image/*" multiple aria-label="Add pictures"><div class="sub">Up to 8 pictures.</div>`;else body=``;
@@ -2418,7 +2425,7 @@ function bind18(){
   }catch(e){say("Could not save feedback: "+(e.message||e)+"\n\nIf this says the table does not exist, run update-13.sql in Supabase first.")}
  });
 }
-const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","lessons","lesson_comments","lesson_sheets","lesson_config"];
+const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","lessons","lesson_comments","lesson_sheets","lesson_config","srs_settings","srs_cards"];
 async function exportBackup(){
  const out={app:"homework-portal",exported_at:new Date().toISOString(),tables:{},missing:[]};
  for(const t of BK_TABLES){
@@ -2481,6 +2488,8 @@ async function rsRun(){
  if((T.lesson_comments||[]).length){try{const have=new Set((await q(sb.from("lessons").select("id"))).map(x=>x.id));await doTab("lesson comment(s)","lesson_comments",T.lesson_comments.filter(r=>have.has(r.lesson_id)),"lesson_id")}catch(e){log.push("Lesson comments could not be restored: "+(e.message||e))}}
  await doTab("Google Sheet link(s)","lesson_sheets",(T.lesson_sheets||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id");
  await doTab("Google Sheets connection","lesson_config",T.lesson_config||[],"id");
+ await doTab("review setting(s)","srs_settings",T.srs_settings||[],"id");
+ await doTab("word review row(s)","srs_cards",(T.srs_cards||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id,word_key");
  try{await loadAll(user.id,true)}catch(e){log.push("Restored, but the page could not refresh itself. Press Refresh.")}
  return log.length?log:["Nothing needed restoring."];
 }
@@ -2530,6 +2539,8 @@ const GUIDE=[
  ["Exercises","Sort and filter exercises","Sort by due date (latest or earliest first) or by name, show exercises given to someone, to nobody, or archived, filter by label and search. Your choices are remembered on this device.","ex|manage|mx_q_ex"],
  ["Resources","Add a resource","Links, vocabulary lists, text and pictures, grammar lessons and word forms. Lists can be imported from CSV; repeated words are found for you. Long sections can be folded.","rsc|create|ra_title"],
  ["Resources","Who can see what","Give or take away a student’s access, share with “Everyone” (including new students), and add a note only that student sees (for example a username and password).","rsc|manage"],
+ ["Resources","🧠 Review on or off for a student","On a vocabulary list shared with a student, press “🧠 Review: off” to put the list’s words into that student’s daily reviews (spaced repetition). Switching it off pauses the reviews; progress is kept. A word in two lists counts once.","rsc|manage"],
+ ["Resources","Columns used for reviews","When you edit a vocabulary list, “🧠 Columns used for reviews” shows which columns are the word, meaning, example and word type. They are found from the headings; change them only if the wrong one is used. Changing a word’s spelling starts that word again.","rsc|manage"],
  ["Resources","Edit, print and labels","Edit a resource, print or save it as PDF, and add labels. Sort by newest or by name, filter and search.","rsc|manage"],
  ["Labels","Labels for exercises and resources","Group your exercises and resources (for example “Grade 9”, “Unit 3”). Add them when creating or editing, or with the Labels button. Only you see labels.","ex|manage"],
  ["Labels","Manage labels","Rename or delete a label everywhere at once with “Manage labels” in Exercises or Resources → Manage.","ex|manage"],
@@ -2541,9 +2552,11 @@ const GUIDE=[
  ["Lessons","Google Sheets","Connect each student’s Google Sheet so every lesson you save is written there too, and read old lessons back.","les"],
  ["Lessons","Lesson reports","Print, save as PDF, download or share a lesson report or a month report, in Vietnamese or English. Add that day’s exercise results; each exercise starts on a new page. “Mark sent” remembers which reports you sent.","les"],
  ["Students","Add students and PINs","Add a student with a name and PIN, see their PIN, change it, or remove the student. See who was online and what is open or late.","stu||addst"],
+ ["Progress","Vocabulary reviews","The “🧠 Vocabulary reviews” box shows, for each student with reviews on: words learned, words to review today, new words, cards answered in the last 7 days and the words they forget most.","prog"],
  ["Progress","Progress","For all students or one student: exercises given, on time, late and missing, average first-try and final scores, and retries, over the last 4 weeks, 12 weeks or all time.","prog||pg_s"],
  ["Parent reports","Exercise results for parents","Choose a student and exercises, show only mistakes or all questions, pick the language, add a comment, then print, save as PDF, download pictures (one long picture or one per exercise) or share.","rep||rx_go"],
  ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
+ ["Settings","Vocabulary reviews","Settings for spaced repetition: 2 or 4 review buttons, how often a card asks students to type the word, what a typing card shows, strict or forgiving spelling, new words and reviews a day, and different settings for one student.","set||srs_btn"],
  ["Settings","Backup","Download a backup of everything. Keep it private: it contains PINs and answer keys.","set||bk_dl"],
  ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten.","set"],
  ["Everywhere","Formatting codes","The toolbar (B, I, U, S, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [-]strikethrough[/-], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","ex|create|qt"],
@@ -2552,6 +2565,7 @@ const GUIDE=[
  ["Everywhere","Remembered filters","Sort and filter choices on Overview, Exercises, Resources, Students and Progress are remembered on each device. Search boxes start empty.",""],
  ["What students see","To-do","Their exercises with “Due today / Due tomorrow” labels, a This week calendar, and the homework from their latest lesson.",""],
  ["What students see","Practise my mistakes","10 random questions they got wrong, only from exercises they can no longer change (all retries used, or everything right), so it never gives away answers for a retry. Answers you accepted with Mark correct count as right. It never changes scores.",""],
+ ["What students see","⭐ Today’s practice and 🧠 word reviews","Students with reviews on see “⭐ Today’s practice” on their To-do page: words to review, new words to learn (up to the daily limit) and Practise my mistakes. Some cards ask them to type the word; the site then decides Again or Good. Each vocabulary list shows their progress, a Review button and a “Next review” column.",""],
  ["What students see","Retries, rewrites and feedback","They see your feedback, can retry when you allow it, and see their earlier wrong answers for each question.",""],
  ["What students see","Resources and word search","Their resources with a search box that highlights the word they look for, and “Look up a word” while doing exercises.",""],
  ["What students see","My progress and My lessons","Their own scores and their lesson notes and homework (never your comments).",""]];
@@ -2571,7 +2585,7 @@ document.addEventListener("click",e=>{if(e.target&&e.target.id==="hg_clear"){gui
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-go]"):null;if(!b)return;const[t,sub,anchor]=b.dataset.go.split("|");
  tab=t;if(t==="ex"&&sub)exSub=sub;if(t==="rsc"&&sub)rscSub=sub;view=null;render();window.scrollTo(0,0);
  if(anchor)setTimeout(()=>{const el=document.getElementById(anchor);if(!el)return;el.scrollIntoView({block:"center"});el.classList.add("goflash");if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(el.tagName))try{el.focus({preventScroll:true})}catch(x){};setTimeout(()=>el.classList.remove("goflash"),2200)},60)});
-function settingsHTML(){return guideHTML()+settingsHTMLMail()+cphSettingsHTML()+backupHTML()+restoreHTML()}
+function settingsHTML(){return guideHTML()+settingsHTMLMail()+srsSettingsHTML()+cphSettingsHTML()+backupHTML()+restoreHTML()}
 function bind20(){
  bindRestore();const b=document.getElementById("bk_dl");if(!b)return;
  b.onclick=async()=>{b.disabled=true;toast("Preparing the backup…");
@@ -2636,6 +2650,201 @@ function bind(){
   $$("[data-fill]").forEach(r=>r.oninput=()=>{const b=ens();b.ans=b.ans||[];b.ans[+r.dataset.fill]=r.value;save()});
  }
 }
+/* ===== 🧠 Vocabulary reviews: spaced repetition (SM-2) ===== */
+const SRD={btn:2,typ:"some",spell:"strict",nNew:10,nMax:50,show:{m:true,ex:true,ty:true,hint:true}};
+const SRS={ses:null,more:false,uid:null,warned:false};
+const vnDay=(off=0)=>new Date(Date.now()+7*36e5+off*864e5).toISOString().slice(0,10);
+const dayAdd=(d,n)=>{const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const dayDiff=(a,b)=>Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/864e5);
+async function qAll(build){let from=0,all=[];for(;;){const r=await q(build().range(from,from+999));all=all.concat(r||[]);if(!r||r.length<1000)break;from+=1000}return all}
+async function srsLoad(s2,T){
+ s2.srs={ok:false,set:{},cards:{},log:[]};
+ try{const r=await q(sb.from("srs_settings").select("data").eq("id",1));s2.srs.set=(r&&r[0]&&r[0].data)||{};
+  const cards=await qAll(()=>sb.from("srs_cards").select("*"));
+  const log=await qAll(()=>sb.from("srs_log").select("student_id,word_key,grade,was_new,day").gte("day",vnDay(T?-7:-1)));
+  cards.forEach(c=>{(s2.srs.cards[c.student_id]=s2.srs.cards[c.student_id]||{})[c.word_key]=c});s2.srs.log=log;s2.srs.ok=true;
+  if(T){try{await q(sb.from("srs_log").delete().lt("day",vnDay(-90)))}catch(e){}}
+ }catch(e){}
+}
+const srsKey=w=>nrmS(plainFmt(w==null?"":w)).replace(/\s+/g," ").trim();
+const srsAlts=w=>plainFmt(w.w).split(/\/|\||\n/).map(x=>x.trim()).filter(Boolean);
+function srsCols(r){
+ const V=vocabTable(r),c=V.cols.map(x=>plainFmt(x).toLowerCase().trim()),o=V.srs||{},find=f=>c.findIndex(f);
+ let w=find(x=>/^(word|words|vocabulary|vocab|term|terms|phrase|phrases)$/.test(x));if(w<0)w=0;
+ let m=find((x,i)=>i!==w&&/meaning|definition|english/.test(x)&&!/vietnam|tiếng việt/.test(x));
+ const ex=find((x,i)=>i!==w&&/example|sentence/.test(x)),ty=find((x,i)=>i!==w&&/^(word ?)?type$|part of speech|^pos$|word class|^class$/.test(x));
+ if(m<0)m=find((x,i)=>i!==w&&i!==ex&&i!==ty&&!/topic|vietnam|tiếng việt|pronun|ipa|note|unit|lesson/.test(x));
+ const by=(k,def)=>{if(!(k in o))return def;if(o[k]==="")return -1;const i=V.cols.indexOf(o[k]);return i<0?def:i};
+ return{w:by("w",w),m:by("m",m),ex:by("ex",ex),ty:by("ty",ty)};
+}
+const srsOnList=(rid,sid)=>{const on=((S.srs&&S.srs.set&&S.srs.set.on)||{})[rid];return Array.isArray(on)&&on.includes(sid)};
+function srsWords(sid,rid){
+ const st=S.students.find(x=>x.id===sid)||{id:sid},out=[],seen=new Set();
+ S.res.filter(r=>r.type==="vocab"&&(!rid||r.id===rid)&&srsOnList(r.id,sid)&&canSee(r,st)).forEach(r=>{const V=vocabTable(r),C=srsCols(r);
+  V.rows.forEach(row=>{const w=row[C.w],k=srsKey(w);if(!k||seen.has(k))return;seen.add(k);
+   out.push({k,w,m:C.m>=0?row[C.m]||"":"",ex:C.ex>=0?row[C.ex]||"":"",ty:C.ty>=0?row[C.ty]||"":"",rid:r.id})})});
+ return out;
+}
+function srsCfg(sid){const s=(S.srs&&S.srs.set)||{},p=(s.per||{})[sid]||{},o={...SRD};
+ ["btn","typ","spell","nNew","nMax"].forEach(k=>{if(s[k]!=null&&s[k]!=="")o[k]=s[k];if(p[k]!=null&&p[k]!=="")o[k]=p[k]});
+ o.btn=+o.btn===4?4:2;o.nNew=+o.nNew||10;o.nMax=+o.nMax||50;o.show={...SRD.show,...(s.show||{})};return o}
+function srsStat(sid,rid){
+ const W=srsWords(sid,rid),C=((S.srs&&S.srs.cards)||{})[sid]||{},t=vnDay(),cfg=srsCfg(sid);
+ const L=((S.srs&&S.srs.log)||[]).filter(x=>x.student_id===sid&&x.day===t);
+ const newT=new Set(L.filter(x=>x.was_new).map(x=>x.word_key)).size,revT=new Set(L.filter(x=>!x.was_new).map(x=>x.word_key)).size;
+ const due=W.filter(w=>C[w.k]&&C[w.k].due<=t).sort((a,b)=>C[a.k].due<C[b.k].due?-1:C[a.k].due>C[b.k].due?1:0);
+ const fresh=W.filter(w=>!C[w.k]),learned=W.filter(w=>C[w.k]&&C[w.k].reps>0).length,learning=W.filter(w=>C[w.k]&&!C[w.k].reps).length;
+ const revLeft=Math.max(0,cfg.nMax-revT),newLeft=Math.max(0,cfg.nNew-newT);
+ let next=null,nextN=0;W.forEach(w=>{const c=C[w.k];if(c&&c.due>t){if(!next||c.due<next){next=c.due;nextN=1}else if(c.due===next)nextN++}});
+ return{W,C,t,cfg,due,fresh,learned,learning,revT,newT,revLeft,newLeft,toRev:Math.min(due.length,revLeft),toNew:Math.min(fresh.length,newLeft),next,nextN};
+}
+const srsWhen=(t,d)=>{const n=dayDiff(t,d);return n<=0?"today":n===1?"tomorrow":n<14?"in "+n+" days":fmt(d)};
+const nWd=n=>n+" word"+(n===1?"":"s");
+function srsBar(st){const T=st.W.length||1,a=st.learned/T*100,b=st.learning/T*100;
+ return `<div class="srbar" role="img" aria-label="${st.learned} learned, ${st.learning} learning, ${st.fresh.length} new"><i style="width:${a}%;background:#2f9e8f"></i><i style="width:${b}%;background:#f2b705"></i></div>`}
+/* SM-2: grade 1 Again, 2 Hard, 3 Good, 4 Easy */
+function srsNext(o,g,t){let ivl=o?o.ivl:0,ease=o?+o.ease:2.5,reps=o?o.reps:0,lapses=o?o.lapses:0;
+ if(g===1){if(reps>0)lapses++;reps=0;ivl=1;ease=Math.max(1.3,ease-0.2)}
+ else{if(reps===0)ivl=g===4?4:1;else if(reps===1)ivl=g===2?3:g===3?6:8;else ivl=Math.max(ivl+1,Math.round(ivl*(g===2?1.2:g===3?ease:ease*1.3)));
+  if(g===2)ease=Math.max(1.3,ease-0.15);if(g===4)ease=Math.min(5,ease+0.15);reps++}
+ ivl=Math.min(ivl,3650);return{due:dayAdd(t,ivl),ivl,ease:Math.round(ease*100)/100,reps,lapses,last_day:t}}
+function lev1(a,b){if(a===b)return true;if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;
+ while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}
+ return d+(a.length-i)+(b.length-j)<=1}
+function srsGap(w){let ex=plainFmt(w.ex),hit=false;
+ srsAlts(w).sort((a,b)=>b.length-a.length).forEach(a=>{const re=new RegExp("(^|[^\\p{L}])("+a.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")(?=[^\\p{L}]|$)","giu");
+  ex=ex.replace(re,(m,p)=>{hit=true;return p+"_____"})});return{txt:ex,hit}}
+function srsHint(w){const a=srsAlts(w)[0]||"",n=(a.match(/\p{L}/gu)||[]).length;let first=true;
+ return a.split("").map(ch=>/\s/.test(ch)?"  ":/\p{L}/u.test(ch)?(first?(first=false,ch):"_"):ch).join(" ")+` (${n} letter${n===1?"":"s"})`}
+const srsCanType=(w,cfg)=>!!((cfg.show.m&&plainFmt(w.m).trim())||(cfg.show.ex&&w.ex&&srsGap(w).hit));
+function srsPrep(){const s=SRS.ses,it=s&&s.q[s.i];if(!it)return;const cfg=srsCfg(s.sid);
+ it.typing=(s.kind!=="new"||it.re)&&srsCanType(it.w,cfg)&&(cfg.typ==="always"||(cfg.typ==="some"&&Math.random()<1/3));
+ s.phase="front";s.inp="";s.res=null}
+function srsStart(kind,rid){const st=srsStat(user.id,rid);
+ const L=kind==="new"?st.fresh.slice(0,st.newLeft):st.due.slice(0,st.revLeft);
+ if(!L.length)return toast(kind==="new"?"No new words left for today":"No words to review today");
+ SRS.ses={kind,rid:rid||null,sid:user.id,q:L.map(w=>({w,re:false})),i:0,first:0,n:L.length};
+ srsPrep();render();srsFocus(true)}
+function srsFocus(top){setTimeout(()=>{const c=document.getElementById("srcard");if(top&&c&&c.scrollIntoView)c.scrollIntoView({block:"start"});const i=document.getElementById("sr_in");if(i&&!i.disabled)try{i.focus()}catch(e){}},30)}
+async function srsWrite(card,log){if(user.preview)return;
+ try{await q(sb.from("srs_cards").upsert(card,{onConflict:"student_id,word_key"}));await q(sb.from("srs_log").insert(log))}
+ catch(e){if(!SRS.warned){SRS.warned=true;say("Your review could not be saved. Check your internet, then press Refresh.\n\n("+(e.message||e)+")")}}}
+function srsGrade(g){const s=SRS.ses,it=s&&s.q[s.i];if(!it)return;const k=it.w.k,t=vnDay();
+ if(!it.re){if(g>1)s.first++;
+  if(!user.preview){const C=(S.srs.cards[s.sid]=S.srs.cards[s.sid]||{}),old=C[k],wasNew=!old,card={student_id:s.sid,word_key:k,...srsNext(old,g,t)},log={student_id:s.sid,word_key:k,grade:g,was_new:wasNew,day:t};
+   C[k]=card;S.srs.log.push(log);srsWrite(card,log)}}
+ if(g===1&&(it.tries||0)<3)s.q.push({w:it.w,re:true,tries:(it.tries||0)+1});
+ s.i++;srsPrep();render();srsFocus(false)}
+function srsCheck(){const s=SRS.ses,it=s.q[s.i],inp=document.getElementById("sr_in");if(inp)s.inp=inp.value;const v=srsKey(s.inp);if(!v)return;
+ const alts=srsAlts(it.w).map(srsKey),ok=alts.includes(v),near=!ok&&srsCfg(s.sid).spell==="forgive"&&alts.some(a=>a.length>=4&&lev1(a,v));
+ s.res={ok,near};s.phase="typed";render();setTimeout(()=>{const b=document.getElementById("sr_next");if(b)try{b.focus()}catch(e){}},30)}
+function srsInfo(w,o){const g=o.gap?srsGap(w):null;
+ return `${o.m&&plainFmt(w.m).trim()?`<div class="srm">${fmtText(w.m)}</div>`:""}${o.ex&&w.ex?`<div class="srex">${g?esc(g.txt):fmtText(w.ex)}</div>`:""}${o.ty&&plainFmt(w.ty).trim()?`<div class="sub srty">${fmtText(w.ty)}</div>`:""}`}
+function srsSesHTML(){const s=SRS.ses;
+ const head=`<div class="row" style="justify-content:space-between;margin:0 0 10px"><h3 style="margin:0">🧠 ${s.kind==="new"?"New words":"Review"}${s.i<s.q.length?` · ${s.i+1} / ${s.q.length}`:""}</h3><button id="sr_stop">${s.i<s.q.length?"Stop":"Close"}</button></div>`;
+ if(s.i>=s.q.length){const st=srsStat(s.sid,s.rid);
+  return `<div class="panel tp" id="srcard">${head}<p style="margin:0 0 6px"><b>Finished! 🎉</b> ${nWd(s.n)} · ${s.first} right the first time.</p><p class="sub" style="margin:0">${st.next?`Next review: ${srsWhen(st.t,st.next)} (${nWd(st.nextN)}).`:""}${st.toRev?` Still to review today: ${st.toRev}.`:""}</p><p class="row" style="margin:12px 0 0">${st.toRev?`<button class="p" data-srgo="rev|${s.rid||""}">Review ${nWd(st.toRev)}</button>`:""}${st.toNew?`<button ${st.toRev?"":`class="p"`} data-srgo="new|${s.rid||""}">Learn ${st.toNew} new word${st.toNew===1?"":"s"}</button>`:""}<button id="sr_end">Done</button></p></div>`}
+ const it=s.q[s.i],w=it.w,cfg=srsCfg(s.sid),C=((S.srs.cards||{})[s.sid]||{})[w.k],isNew=!C&&!it.re,full=srsInfo(w,{m:1,ex:1,ty:1});
+ let body;
+ if(it.typing&&s.phase==="front")body=`<div class="sub" style="margin-bottom:6px">✍️ Type the word</div>${srsInfo(w,{m:cfg.show.m,ex:cfg.show.ex,gap:true,ty:cfg.show.ty})}${cfg.show.hint?`<div class="srhint" aria-label="Hint">${esc(srsHint(w))}</div>`:""}
+  <div class="row" style="margin:10px 0 0"><input id="sr_in" value="${esc(s.inp||"")}" aria-label="Type the word" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:320px"><button class="p" id="sr_check">Check</button></div>`;
+ else if(it.typing&&s.res)body=`${s.res.ok?`<div class="right">✓ Correct</div>`:s.res.near?`<div class="right">✓ Almost! Check the spelling: <b>${fmtText(w.w)}</b></div>`:`<div><span class="wrong">✗ Not quite.</span> You wrote: ${esc(s.inp)}</div>`}
+  <div class="srw">${fmtText(w.w)}</div>${full}<p class="row" style="margin:12px 0 0"><button class="p" id="sr_next" data-srg="${s.res.ok||s.res.near?3:1}">Next</button></p>`;
+ else if(s.phase==="front")body=`${isNew?`<span class="rchip" style="background:#d9f3e0">New word</span>`:""}<div class="srw">${fmtText(w.w)}</div><p class="row" style="margin:12px 0 0"><button class="p" id="sr_show">Show the answer</button></p>`;
+ else{const t=vnDay(),hint=g=>{const n=srsNext(C,g,t).ivl;return n<=1?(g===1?"again soon":"tomorrow"):n+" days"};
+  const B=cfg.btn===4?[[1,"Again"],[2,"Hard"],[3,"Good"],[4,"Easy"]]:[[1,"Again"],[3,"Good"]];
+  body=`<div class="srw">${fmtText(w.w)}</div>${full}<div class="row srbtns" style="margin:12px 0 0">${B.map(([g,l])=>`<button class="${g===3?"p":""} ${g===1?"sragain":""}" data-srg="${g}">${l}<span class="sub">${it.re?"":hint(g)}</span></button>`).join("")}</div>`}
+ return `<div class="panel tp" id="srcard">${head}<div class="srbody">${body}</div></div>`;
+}
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+function todayHTML(){
+ if(SRS.uid!==user.id){SRS.uid=user.id;SRS.ses=null;SRS.more=false}
+ if(SRS.ses)return srsSesHTML();
+ if(PR.set||!(S.srs&&S.srs.ok)||!srsWords(user.id).length)return prCardHTML();
+ prCardHTML();
+ const st=srsStat(user.id),n=PR.pool?PR.pool.length:0,prToday=lsGet("prd:"+user.id)===st.t;
+ const revDone=st.toRev===0,prDone=PR.missing||PR.pool===null||!n||prToday;
+ const nextTxt=st.next?`next review ${srsWhen(st.t,st.next)} (${nWd(st.nextN)})`:"";
+ if(revDone&&prDone&&!SRS.more&&(st.revT||prToday||(!st.toNew&&st.W.length)))return `<div class="panel tp" id="tpcard"><span class="tpdone">⭐ ${st.revT||prToday?"All practice done for today ✓":"Nothing to practise today ✓"}</span> <span class="sub">${[st.revT?nWd(st.revT)+" reviewed":"",nextTxt].filter(Boolean).map(x=>"· "+x).join(" ")}</span> <button id="sr_more" style="margin-left:8px">Practise more</button></div>`;
+ const newBtn=(p)=>st.toNew?`<button ${p?`class="p"`:""} data-srgo="new|">Learn ${st.toNew} new word${st.toNew===1?"":"s"}</button>`:"";
+ let rev;
+ if(st.toRev)rev=`<div><b>🧠 Words to review: ${st.toRev}</b><div class="sub">${st.learned} learned · ${st.fresh.length} new</div>${srsBar(st)}</div><div class="row" style="margin:0"><button class="p" data-srgo="rev|">Start review</button>${newBtn(false)}</div>`;
+ else{const lim=st.due.length&&!st.revLeft;
+  rev=`<div>${st.revT?`<span class="tpdone">🧠 Reviews done ✓</span>`:st.W.length&&!Object.keys(st.C).length?`<b>🧠 New words to learn: ${st.fresh.length}</b>`:lim?`<b>🧠 Today’s review limit reached</b>`:`<b>🧠 No words to review today</b>`} <span class="sub">${lim?`· ${nWd(st.due.length)} wait for tomorrow`:nextTxt?"· "+nextTxt:""}</span>${!st.toNew&&st.fresh.length?`<div class="sub">${st.fresh.length} new word${st.fresh.length===1?"":"s"} left · today’s new words are done</div>`:""}${srsBar(st)}</div><div class="row" style="margin:0">${newBtn(true)}</div>`}
+ let mis="";
+ if(!PR.missing){if(PR.pool===null)mis=`<div class="sub">Loading your mistakes…</div>`;
+  else if(!n)mis=`<div><b>🎯 Practise my mistakes</b><div class="sub">Nothing yet. Questions you get wrong appear here once you have finished the exercise.</div></div>`;
+  else if(prToday&&!SRS.more)mis=`<div><span class="tpdone">🎯 Mistakes practised today ✓</span></div><div class="row" style="margin:0"><button id="pr_start">Practise again</button></div>`;
+  else mis=`<div><b>🎯 Practise my mistakes: ${n} question${n===1?"":"s"}</b><div class="sub">From exercises you have finished. ${Math.min(10,n)} at a time.</div></div><div class="row" style="margin:0"><button class="p" id="pr_start">Start practising</button></div>`}
+ return `<div class="panel tp" id="tpcard"><h3 style="margin:0 0 4px">⭐ Today’s practice</h3><p class="sub" style="margin:0">A few minutes a day. It never changes your scores.</p><div class="tpp">${rev}</div>${mis?`<div class="tpp">${mis}</div>`:""}${SRS.more?`<p style="margin:8px 0 0"><button id="sr_less">Close</button></p>`:""}</div>`;
+}
+function srsListHTML(r){
+ if(!user||user.role!=="student"||!S.srs||!S.srs.ok||!srsOnList(r.id,user.id))return"";
+ const st=srsStat(user.id,r.id);if(!st.W.length)return"";
+ const btn=st.toRev?`<button class="p" data-srgo="rev|${r.id}">Review ${nWd(st.toRev)}</button>`:st.toNew?`<button class="p" data-srgo="new|${r.id}">Learn ${st.toNew} new word${st.toNew===1?"":"s"}</button>`:`<button disabled>Nothing to review today</button>`;
+ return `<div class="srl"><div><b>🧠 Reviews:</b> ${st.learned} of ${nWd(st.W.length)} learned${st.next&&!st.toRev?` <span class="sub">· next review ${srsWhen(st.t,st.next)}</span>`:""}${srsBar(st)}</div>${btn}</div>`;
+}
+const srsShowNext=r=>!!(user&&user.role==="student"&&S.srs&&S.srs.ok&&srsOnList(r.id,user.id));
+function srsNextCell(r,row){const C=srsCols(r),k=srsKey(row[C.w]),c=(((S.srs||{}).cards||{})[user.id]||{})[k];
+ if(!k)return"";if(!c)return `<span class="sub">New</span>`;const t=vnDay();return c.due<=t?"<b>Today</b>":srsWhen(t,c.due).replace(/^./,x=>x.toUpperCase())}
+/* Teacher: switch per student (Resources → Manage) */
+function srsTgBtn(r,s){if(r.type!=="vocab")return"";const o=srsOnList(r.id,s.id);
+ return `<button class="nb srtg ${o?"has":""}" data-srs="${r.id}|${s.id}" aria-pressed="${o}" aria-label="Vocabulary reviews for ${esc(s.name)} on ${esc(r.title)}: ${o?"on":"off"}">🧠 Review: ${o?"on":"off"}</button>`}
+async function srsSaveSet(msg){
+ try{await q(sb.from("srs_settings").upsert({id:1,data:S.srs.set,updated_at:new Date().toISOString()}));if(msg)toast(msg)}
+ catch(e){say("Could not save the review settings: "+(e.message||e)+(/srs_settings/.test(String(e.message||e))?"\n\nRun update-37.sql in Supabase first.":""))}}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-srs]"):null;if(!b)return;
+ if(!S.srs||!S.srs.ok)return say("To use vocabulary reviews, run update-37.sql in Supabase first.");
+ const[rid,sid]=b.dataset.srs.split("|"),on=S.srs.set.on=S.srs.set.on||{},L=new Set(on[rid]||[]),st=S.students.find(x=>x.id===sid),r=S.res.find(x=>x.id===rid);
+ L.has(sid)?L.delete(sid):L.add(sid);on[rid]=[...L];if(!on[rid].length)delete on[rid];
+ render();srsSaveSet((L.has(sid)?"Reviews on":"Reviews paused (progress kept)")+" for "+(st?st.name:"")+(r?" · "+r.title:""))});
+/* Student buttons */
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-srgo],[data-srg],#sr_show,#sr_check,#sr_stop,#sr_end,#sr_more,#sr_less"):null;if(!b||!user)return;
+ if(b.dataset.srgo){const[k,rid]=b.dataset.srgo.split("|");return srsStart(k,rid||undefined)}
+ if(b.dataset.srg)return srsGrade(+b.dataset.srg);
+ if(b.id==="sr_show"){SRS.ses.phase="back";return render()}
+ if(b.id==="sr_check")return srsCheck();
+ if(b.id==="sr_stop"||b.id==="sr_end"){SRS.ses=null;return render()}
+ if(b.id==="sr_more"){SRS.more=true;return render()}
+ if(b.id==="sr_less"){SRS.more=false;return render()}});
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="sr_in"&&SRS.ses)SRS.ses.inp=e.target.value});
+document.addEventListener("keydown",e=>{if(e.key!=="Enter"||!SRS.ses)return;if(e.target&&e.target.id==="sr_in"){e.preventDefault();srsCheck()}});
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("#pr_check"):null;if(b&&user&&user.role==="student"&&!user.preview)try{localStorage.setItem("prd:"+user.id,vnDay())}catch(x){}},true);
+/* Teacher: settings */
+function srsSettingsHTML(){
+ const ok=S.srs&&S.srs.ok,s=ok?S.srs.set:{},c={...SRD,...s,show:{...SRD.show,...(s.show||{})}},per=s.per||{};
+ const sel=(id,cur,opts,blank)=>`<select ${id}>${blank?`<option value="">${blank}</option>`:""}${opts.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`).join("")}</select>`;
+ const O={btn:[[2,"Again + Good (2 buttons)"],[4,"Again, Hard, Good, Easy (4 buttons)"]],typ:[["some","Sometimes (about 1 card in 3, at random)"],["always","Always"],["never","Never"]],spell:[["strict","Strict: any mistake = Again"],["forgive","Forgiving: 1 wrong letter still counts"]],nNew:[[5,5],[10,10],[20,20]],nMax:[[20,20],[30,30],[50,50],[100,100]]};
+ const short={btn:[[2,"2 buttons"],[4,"4 buttons"]],typ:[["some","Sometimes"],["always","Always"],["never","Never"]],spell:[["strict","Strict"],["forgive","Forgiving"]],nNew:O.nNew,nMax:O.nMax};
+ return `<div class="panel" id="srset"><h2>🧠 Vocabulary reviews</h2><p class="sub">Spaced repetition for vocabulary lists: each word comes back just before a student would forget it. Switch it on for a student in Resources → Manage (the “🧠 Review” button on a vocabulary list). Students find their words in “⭐ Today’s practice” on their To-do page.</p>
+ ${ok?"":`<div class="note" style="margin:8px 0">To use vocabulary reviews, run <b>update-37.sql</b> in Supabase first.</div>`}
+ <div class="grid2"><div><label for="srs_btn">Review buttons</label>${sel(`id="srs_btn"`,c.btn,O.btn)}</div><div><label for="srs_typ">“Type the word” cards</label>${sel(`id="srs_typ"`,c.typ,O.typ)}</div></div>
+ <div class="grid2"><div><label for="srs_spell">Spelling on typing cards</label>${sel(`id="srs_spell"`,c.spell,O.spell)}</div><div class="grid2" style="gap:10px"><div><label for="srs_nNew">New words a day</label>${sel(`id="srs_nNew"`,c.nNew,O.nNew)}</div><div><label for="srs_nMax">Most reviews a day</label>${sel(`id="srs_nMax"`,c.nMax,O.nMax)}</div></div></div>
+ <fieldset class="note" style="margin-top:12px;border:1px solid var(--line)"><legend><b>A typing card shows</b></legend>${[["m","Meaning"],["ex","Example sentence with a gap"],["ty","Word type"],["hint","First letter and number of letters"]].map(([k,l])=>`<label class="pick" style="margin:5px 0"><input type="checkbox" data-srshow="${k}" ${c.show[k]?"checked":""}><span>${l}</span></label>`).join("")}</fieldset>
+ ${S.students.length?`<h3 style="margin-top:16px">Different settings for one student</h3><div class="scroll"><table><thead><tr><th>Student</th><th>Buttons</th><th>Typing cards</th><th>Spelling</th><th>New a day</th><th>Reviews a day</th></tr></thead><tbody>${S.students.map(st=>`<tr><td>${esc(st.name)}</td>${["btn","typ","spell","nNew","nMax"].map(k=>`<td>${sel(`data-srper="${st.id}|${k}" aria-label="${esc(st.name)}: ${k}"`,(per[st.id]||{})[k]??"",short[k],"Default")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:""}
+ <p class="row" style="margin-top:12px"><button class="p" id="srs_save" ${ok?"":"disabled"}>Save review settings</button></p></div>`}
+document.addEventListener("click",async e=>{const b=e.target&&e.target.closest?e.target.closest("#srs_save"):null;if(!b||!S.srs||!S.srs.ok)return;
+ const $=id=>document.getElementById(id),s=S.srs.set;
+ ["btn","nNew","nMax"].forEach(k=>s[k]=+$("srs_"+k).value);["typ","spell"].forEach(k=>s[k]=$("srs_"+k).value);
+ s.show={};document.querySelectorAll("[data-srshow]").forEach(c=>s.show[c.dataset.srshow]=c.checked);
+ const per={};document.querySelectorAll("[data-srper]").forEach(x=>{if(x.value==="")return;const[sid,k]=x.dataset.srper.split("|");(per[sid]=per[sid]||{})[k]=/^(btn|nNew|nMax)$/.test(k)?+x.value:x.value});s.per=per;
+ b.disabled=true;await srsSaveSet("Review settings saved");b.disabled=false});
+/* Teacher: Progress tab box */
+function srsProgHTML(){
+ if(!S.srs||!S.srs.ok)return"";
+ const L=S.students.filter(s=>(pg.sid==="all"||!S.students.some(x=>x.id===pg.sid)||s.id===pg.sid)&&srsWords(s.id).length);if(!L.length)return"";
+ const wk=vnDay(-6);
+ return `<div class="panel" id="srprog"><h2>🧠 Vocabulary reviews</h2><p class="sub">Words from vocabulary lists with 🧠 Review switched on. “Reviews” counts the cards answered in the last 7 days.</p><div class="scroll"><table><thead><tr><th>Student</th><th>Learned</th><th>To review today</th><th>New</th><th>Reviews (7 days)</th><th>Hardest words</th></tr></thead><tbody>${L.map(s=>{const st=srsStat(s.id),lg=S.srs.log.filter(x=>x.student_id===s.id&&x.day>=wk),ok=lg.filter(x=>x.grade>1).length;
+  const W=new Map(st.W.map(w=>[w.k,w])),hard=Object.values(st.C).filter(c=>c.lapses>0&&W.has(c.word_key)).sort((a,b)=>b.lapses-a.lapses).slice(0,5);
+  return `<tr><td>${esc(s.name)}</td><td>${st.learned} of ${st.W.length}</td><td>${st.due.length}</td><td>${st.fresh.length}</td><td>${lg.length}${lg.length?` <span class="sub">(${Math.round(ok/lg.length*100)}% right)</span>`:""}</td><td>${hard.length?hard.map(c=>`${esc(plainFmt(W.get(c.word_key).w))} <span class="sub">forgot ${c.lapses}×</span>`).join("<br>"):`<span class="sub">None yet</span>`}</td></tr>`}).join("")}</tbody></table></div></div>`}
+/* Teacher: columns used for reviews (vocabulary list editor) */
+function srsEdHTML(d){const fake={words:{cols:d.cols,rows:[],srs:d.srs||{}}},auto=srsCols({words:{cols:d.cols,rows:[]}}),o=d.srs||{};
+ const sel=(k,lab,none)=>{const v=!(k in o)?"":o[k]===""?"-":o[k];
+  return `<div><label for="resrs_${k}">${lab}</label><select id="resrs_${k}" data-resrs="${k}"><option value="">Automatic${auto[k]>=0?" ("+esc(d.cols[auto[k]])+")":" (none)"}</option>${d.cols.map(c=>`<option value="${esc(c)}" ${v===c?"selected":""}>${esc(c)}</option>`).join("")}${none?`<option value="-" ${v==="-"?"selected":""}>None</option>`:""}</select></div>`};
+ return `<div class="note" style="margin-top:12px"><b>🧠 Columns used for reviews</b><div class="sub">Found from the headings. Change them only if the wrong column is used.</div><div class="grid2">${sel("w","Word",false)}${sel("m","Meaning",true)}</div><div class="grid2">${sel("ex","Example",true)}${sel("ty","Word type",true)}</div></div>`}
+document.addEventListener("change",e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.resrs||!resDraft)return;const k=t.dataset.resrs;resDraft.srs=resDraft.srs||{};
+ if(t.value==="")delete resDraft.srs[k];else resDraft.srs[k]=t.value==="-"?"":t.value});
+
 render();
 (async()=>{try{if(!sb)return;const{data}=await sb.auth.getSession();if(data.session)await loadAll(data.session.user.id)}catch(e){}})();
 </script>
