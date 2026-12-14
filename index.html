@@ -398,7 +398,7 @@ function qlistGenHTML(){
   ${(()=>{const tc=vTopicCol(V.cols);if(tc<0)return"";const cnt={};V.rows.forEach(x=>{const t=vTopicOf(x[tc]);cnt[t]=(cnt[t]||0)+1});const all=Object.keys(cnt);if(all.length<2)return"";const on=t=>!qg.topics||qg.topics.includes(t);
    return `<fieldset class="note" style="margin-top:12px;border:1px solid var(--line)"><legend><b>Topics to use</b></legend><div class="row" style="margin:4px 0"><button type="button" id="qg_tall">Tick all</button><button type="button" id="qg_tnone">Untick all</button><span class="sub" id="qg_tcount" role="status"></span></div>${all.map(t=>`<label class="pick" style="margin:5px 0"><input type="checkbox" class="qg_tp" data-tp="${esc(t)}" ${on(t)?"checked":""}><span>${esc(t)} <span class="sub">· ${cnt[t]} word${cnt[t]>1?"s":""}</span></span></label>`).join("")}</fieldset>`})()}
   <label for="qg_n">How many questions</label><select id="qg_n">${[5,10,15,20,0].map(n=>`<option value="${n}" ${qg.n===n?"selected":""}>${n||"All"}</option>`).join("")}</select>
-  <p><button id="qg_add" class="p">Add these questions</button></p><div class="sub">They are added as fill-in-the-blank questions below your current ones. You can edit or delete any of them, then save as usual. Students get a score, retries and a due date like any exercise.</div>`}
+  <p><button id="qg_add" class="p">Add these questions</button></p><div class="sub">They are added as fill-in-the-blank questions below your current ones. You can edit or delete any of them, then save as usual. Students get a score, retries and a due date like any exercise. Words whose answer would be shown in the question (for example “adjective of “active”” → active) are left out, so students cannot copy the answer.</div>`}
  return `<details class="note" style="margin-top:12px" ${r?"open":""}><summary><b>Make questions from a vocabulary or Word forms list</b></summary><label for="qg_res">List</label><select id="qg_res"><option value="">Choose a list…</option>${rs.map(x=>`<option value="${esc(x.id)}" ${x.id===qg.rid?"selected":""}>${esc(x.title)} (${TL[x.type]})</option>`).join("")}</select>${cols}</details>`;
 }
 function qlistGen(r,from,to,n,topics){
@@ -408,9 +408,18 @@ function qlistGen(r,from,to,n,topics){
  V.rows.forEach(row=>{const a=String(row[from]||"").trim(),b=String(row[to]||"").trim();if(!a||!b)return;
   const g=groups.get(key(a))||{a,ans:[]};alts(b).forEach(x=>{if(!g.ans.some(y=>key(y)===key(x)))g.ans.push(x)});groups.set(key(a),g)});
  let list=[...groups.values()].filter(g=>g.ans.length);
+ /* Leave out questions whose answer can be copied from the question: an accepted answer appears as a whole word
+    (or phrase) in what students are shown, e.g. clue “adjective of “active”” with answer “active” (word forms),
+    or a word that is in two columns (“increase” as noun and verb). Also leave out word-form “base word” clues,
+    which are not real questions. Asked by Anh 14 Dec 2026. */
+ const wds=x=>" "+nrmS(plainFmt(String(x))).toLowerCase().replace(/[^\p{L}\p{N}']+/gu," ").trim()+" ";
+ const copy=g=>{const sh=wds(g.a);return g.ans.some(x=>{const w=wds(x);return w.trim()&&sh.includes(w)})};
+ const isBase=g=>r.type==="wordforms"&&wds(g.a).trim()==="base word";
+ const all=list.length;list=list.filter(g=>!copy(g)&&!isBase(g));const left=all-list.length;
  list=list.map(g=>[Math.random(),g]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
  if(n)list=list.slice(0,n);
- return list.map(g=>({t:"fill",q:V.cols[from]+": "+g.a+" (write the "+V.cols[to].toLowerCase()+")",a:g.ans.join("|")}));
+ const out=list.map(g=>({t:"fill",q:V.cols[from]+": "+g.a+" (write the "+V.cols[to].toLowerCase()+")",a:g.ans.join("|")}));
+ out.left=left;return out;
 }
 function qbRead(){const $$=s=>document.querySelectorAll(s);if(!document.querySelector("#qt"))return;
  if(document.querySelector("#qwho")){qb.who=document.querySelector("#qwho").value;if(qb.who==="some")qb.whoSel=[...$$(".qwho_s")].filter(c=>c.checked).map(c=>c.dataset.sid);qb.whoDue=qb.whoDue||{};$$(".qwho_d").forEach(d=>{if(d.value)qb.whoDue[d.dataset.sid]=d.value})}
@@ -462,10 +471,10 @@ function bind2(){
    qg.from=+$("#qg_from").value;qg.to=+$("#qg_to").value;qg.n=+$("#qg_n").value;
    if(qg.from===qg.to)return say("Choose two different columns.");
    if(document.querySelectorAll(".qg_tp").length&&!document.querySelectorAll(".qg_tp:checked").length)return say("Tick at least one topic.");
-   const qs=qlistGen(r,qg.from,qg.to,qg.n,qg.topics);if(!qs.length)return say("This list has no words for those columns.");
+   const qs=qlistGen(r,qg.from,qg.to,qg.n,qg.topics);if(!qs.length)return say(qs.left?"Every question from these columns would show its own answer, so none were added. Try other columns.":"This list has no words for those columns.");
    const blank=q=>!String(q.q||"").trim()&&!String(q.a||"").trim()&&!(q.o||[]).some(x=>String(x).trim());
    qb.qs=qb.qs.filter(q=>!blank(q));qb.qs.push(...qs);if(!String(qb.title||"").trim())qb.title="Practice: "+r.title+(qg.topics&&qg.topics.length===1?" – "+qg.topics[0]:"");
-   render();toast(qs.length+" questions added")};
+   render();toast(qs.length+" questions added");if(qs.left)say(qs.left+(qs.left===1?" word was":" words were")+" left out because the answer would be shown in the question (for example “adjective of “active”” → active).")};
   if($("#qaddmc"))$("#qaddmc").onclick=()=>{qbRead();qb.qs.push({t:"mc",q:"",o:["","","",""],a:0});render()};
   if($("#qaddfill"))$("#qaddfill").onclick=()=>{qbRead();qb.qs.push({t:"fill",q:"",a:""});render()};
   if($("#qaddrw"))$("#qaddrw").onclick=()=>{qbRead();qb.qs.push({t:"rewrite",q:"",a:""});render()};
@@ -2606,7 +2615,7 @@ const GUIDE=[
  ["Exercises","Create an exercise","Write questions: multiple choice, fill in the blank, rewrite the sentence and open writing. Add text, pictures, audio or video between questions. A live preview shows what students will see.","ex|create|qt"],
  ["Exercises","Import questions from a CSV file","In the editor, “Add questions from a CSV file” puts the questions from a spreadsheet saved as CSV into the editor, so you can check them before pressing Create exercise. Formatting codes work in questions and options.","ex|create"],
  ["Exercises","Who can see this (when creating)","Choose Not shared, Everyone or Chosen students. Each student’s due date starts at their next usual lesson (set in Lessons) and you can change it before creating.","ex|create"],
- ["Exercises","Make questions from a resource list","Generate questions from one of your vocabulary or word form lists, and choose the topic.","ex|create"],
+ ["Exercises","Make questions from a resource list","Generate questions from one of your vocabulary or word form lists, and choose the topic. Questions whose answer would be shown in the question itself (for example “adjective of “active”” → active, or a word that is both noun and verb) are left out so students cannot copy the answer.","ex|create"],
  ["Exercises","Exercise settings","Number of retries, shuffle questions or options, lock word search and Resources during spelling tests, use in “Practise my mistakes”, and labels.","ex|create"],
  ["Exercises","Give an exercise to students","In Manage, tick a box to give an exercise to a student or take it away. Each tick has its own due date you can change for that student.","ex|manage|mx_q_ex"],
  ["Exercises","Edit, print, archive or delete","Each exercise in Manage has Edit, Print (student copy or with answers, as PDF), Labels, Practice on/off, Archive/Restore and Delete.","ex|manage"],
