@@ -16,18 +16,33 @@ jobs:
           KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: |
           set -euo pipefail
+          if [ -z "${URL:-}" ] || [ -z "${KEY:-}" ]; then
+            echo "STOPPED: the secret SUPABASE_URL or SUPABASE_SERVICE_KEY is missing (GitHub: Settings > Secrets and variables > Actions)."; exit 1
+          fi
+          URL="${URL%/}"
+          # New secret keys (sb_secret_...) go only in the apikey header; old service_role keys (eyJ...) also as Bearer.
+          H=(-H "apikey: $KEY")
+          case "$KEY" in eyJ*) H+=(-H "Authorization: Bearer $KEY");; esac
           mkdir out
           : > missing.txt
           for t in profiles exercises exercise_keys exercise_students submissions resources resource_access student_pins app_settings feedback item_labels lessons lesson_comments lesson_sheets lesson_config srs_settings srs_cards comment_phrases; do
-            if ! curl -fsS "$URL/rest/v1/$t?select=*&limit=1" -H "apikey: $KEY" -o /dev/null; then
+            code=$(curl -sS -o check.json -w '%{http_code}' "$URL/rest/v1/$t?select=*&limit=1" "${H[@]}" || echo 000)
+            if [ "$code" = "404" ]; then
               echo "Skipping $t (table not found)"
               echo "$t" >> missing.txt
               continue
             fi
+            if [ "$code" != "200" ]; then
+              echo "STOPPED at table $t: Supabase answered $code. $(cat check.json 2>/dev/null | head -c 300)"
+              if [ "$code" = "401" ] || [ "$code" = "403" ]; then
+                echo "The key was refused. Put the Supabase secret key (Project Settings > API Keys > Secret keys, or the service_role key) into the GitHub secret SUPABASE_SERVICE_KEY."
+              fi
+              exit 1
+            fi
             : > "out/$t.ndjson"
             offset=0
             while true; do
-              curl -fsS "$URL/rest/v1/$t?select=*&limit=1000&offset=$offset" -H "apikey: $KEY" > page.json
+              curl -fsS "$URL/rest/v1/$t?select=*&limit=1000&offset=$offset" "${H[@]}" > page.json
               n=$(jq length page.json)
               jq -c '.[]' page.json >> "out/$t.ndjson"
               if [ "$n" -lt 1000 ]; then break; fi
@@ -37,7 +52,10 @@ jobs:
             rm "out/$t.ndjson"
             echo "Saved $t: $(jq length "out/$t.json") rows"
           done
-          rm -f page.json
+          rm -f page.json check.json
+          if [ ! -s out/profiles.json ] || [ "$(jq length out/profiles.json)" = "0" ]; then
+            echo "STOPPED: no students or teacher were saved, so this backup would be empty."; exit 1
+          fi
           # One file in the same format as the site's "Download a backup now",
           # so it can be used with Settings -> Restore from a backup.
           jq -n --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --rawfile miss missing.txt \
