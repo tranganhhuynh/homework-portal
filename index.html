@@ -202,6 +202,8 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .tmkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;color:var(--mut,#66708f);margin-bottom:8px}
 .tmkey i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 #tmprog h3{margin:22px 0 4px}
+.tmtbl td:first-child{white-space:nowrap}
+.tmtbl td:last-child button{white-space:nowrap}
 #tmprog h3+.sub{margin-top:0}
 .tmbar{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:.9rem}
 .tmd{width:9.5em;flex:none}.tmn{width:6.5em;flex:none;text-align:right}
@@ -302,7 +304,7 @@ function render0(){
  if(user.preview)freeze();
  bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();
 }
-function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,select,textarea"))return;const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");let e=0;Array.from(t.rows[0].cells).forEach((c,i)=>{if(i&&!c.textContent.trim()){c.style.width="150px";e++}});const v=t.classList.contains("vocab"),f=v?200:170,o=v?240:105;if(v){t.classList.add("vauto");const L=[];for(let i=0;i<n;i++){let m=0;Array.from(t.rows).forEach(r=>{if(r.cells[i]){const x=(r.cells[i].querySelector('select')?'x'.repeat(12):r.cells[i].textContent).split(/\n/).reduce((a,l)=>Math.max(a,l.trim().length),0);m=Math.max(m,Math.min(x,48))}});L.push(Math.max(m,11))}const T=L.reduce((a,b)=>a+b,0);L.forEach((x,i)=>{t.rows[0].cells[i].style.width=(x/T*100).toFixed(1)+"%"});return}
+function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,select,textarea"))return;const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");if(t.classList.contains("vauto")&&!t.classList.contains("vocab"))return;let e=0;Array.from(t.rows[0].cells).forEach((c,i)=>{if(i&&!c.textContent.trim()){c.style.width="150px";e++}});const v=t.classList.contains("vocab"),f=v?200:170,o=v?240:105;if(v){t.classList.add("vauto");const L=[];for(let i=0;i<n;i++){let m=0;Array.from(t.rows).forEach(r=>{if(r.cells[i]){const x=(r.cells[i].querySelector('select')?'x'.repeat(12):r.cells[i].textContent).split(/\n/).reduce((a,l)=>Math.max(a,l.trim().length),0);m=Math.max(m,Math.min(x,48))}});L.push(Math.max(m,11))}const T=L.reduce((a,b)=>a+b,0);L.forEach((x,i)=>{t.rows[0].cells[i].style.width=(x/T*100).toFixed(1)+"%"});return}
 t.rows[0].cells[0].style.width=f+"px";t.style.minWidth=(f+(n-1-e)*o+e*150)+"px"})}catch(e){}}
 function lastName(){try{return localStorage.getItem("last_name")||""}catch(e){return""}}
 function loginHTML(){return `<div class="login"><h1>Ms Anh’s Homework Portal</h1><p>Log in with your name and PIN.</p>
@@ -1834,7 +1836,7 @@ const pgControls=(withStudent)=>`<div class="row" style="margin-bottom:14px;alig
 function progressHTML(){
  let body;
  if(pg.sid==="all"||!S.students.some(s=>s.id===pg.sid)){
-  body=`<div class="panel"><h2>Progress: all students</h2><div class="scroll"><table><thead><tr><th>Student</th><th>Assigned</th><th>On time</th><th>Late</th><th>Missing</th><th>Avg first try</th><th>Avg final</th><th>Retries</th><th></th></tr></thead><tbody>`+
+  body=`<div class="panel"><h2>Progress: all students</h2><div class="scroll"><table class="vauto tmtbl"><thead><tr><th>Student</th><th>Assigned</th><th>On time</th><th>Late</th><th>Missing</th><th>Avg first try</th><th>Avg final</th><th>Retries</th><th></th></tr></thead><tbody>`+
    S.students.map(s=>{const st=pgStats(pgRows(s.id,pg.days));return `<tr><td>${esc(s.name)}</td><td>${st.assigned}</td><td>${st.ontime}</td><td>${st.late}</td><td>${st.missing}</td><td>${pctTxt(st.avgFirst)}</td><td>${pctTxt(st.avgFinal)}</td><td>${st.retries}</td><td><button data-pgopen="${s.id}">Open</button></td></tr>`}).join("")+`</tbody></table></div></div>`;
  }else body=`<div class="panel"><h2>Progress: ${esc(S.students.find(s=>s.id===pg.sid).name)}</h2>${pgDetail(pg.sid,false)}</div>`;
  return pgControls(true)+body+timeProgHTML()+srsProgHTML();
@@ -2906,7 +2908,7 @@ document.addEventListener("click",async e=>{const b=e.target&&e.target.closest?e
 /* Teacher: ⏱ Time on the site (Progress tab, update-38). Follows the Progress Student and Period menus. */
 let TM={key:"",data:null,loading:false,missing:false,allv:false};
 const TMA=[["ex","Exercises"],["srs","Vocabulary reviews"],["mis","Practise my mistakes"],["res","Reading resources"],["other","Other pages"]];
-const fmtMin=m=>{m=Math.round(m||0);if(m<60)return m+" min";const h=Math.floor(m/60),r=m%60;return h+" h"+(r?" "+r+" min":"")};
+const fmtMin=m=>{m=Math.round(m||0);if(m<60)return m+"\u00a0min";const h=Math.floor(m/60),r=m%60;return h+"\u00a0h"+(r?"\u00a0"+r+"\u00a0min":"")};
 const tmFrom=()=>pg.days?new Date(Date.now()-pg.days*864e5).toISOString():null;
 const tmOne=()=>pg.sid!=="all"&&S.students.some(s=>s.id===pg.sid);
 async function tmLoad(key){TM.loading=true;
@@ -2928,7 +2930,7 @@ function timeProgHTML(){
  const per=pg.days?`the last ${pg.days/7} weeks`:"all time",head=`<div class="panel" id="tmprog"><h2>⏱ Time on the site</h2><p class="sub">Minutes while the student was really using the site (touching, typing or scrolling in the last 2 minutes), ${per}. Counted from the day this was switched on.</p>`;
  if(!TM.data)return head+`<div class="empty">${TM.loading?"Loading…":TM.err?"Could not load the times: "+esc(TM.err):"Loading…"}</div></div>`;
  if(!tmOne()){const by={};(TM.data||[]).forEach(r=>{(by[r.student_id]=by[r.student_id]||{})[r.area]=+r.minutes});
-  return head+`<div class="scroll"><table class="stk"><thead><tr><th>Student</th><th>Total</th>${TMA.map(([,l])=>`<th>${l}</th>`).join("")}<th></th></tr></thead><tbody>${S.students.map(s=>{const b=by[s.id]||{},tot=TMA.reduce((n,[a])=>n+(b[a]||0),0);
+  return head+`<div class="scroll"><table class="stk vauto tmtbl"><thead><tr><th>Student</th><th>Total</th>${TMA.map(([,l])=>`<th>${l}</th>`).join("")}<th></th></tr></thead><tbody>${S.students.map(s=>{const b=by[s.id]||{},tot=TMA.reduce((n,[a])=>n+(b[a]||0),0);
    return `<tr><td>${esc(s.name)}</td><td><b>${fmtMin(tot)}</b></td>${TMA.map(([a])=>`<td>${b[a]?fmtMin(b[a]):`<span class="sub">–</span>`}</td>`).join("")}<td><button data-pgopen="${s.id}">Open</button></td></tr>`}).join("")}</tbody></table></div></div>`}
  const st=S.students.find(s=>s.id===pg.sid),D=TM.data.days||[],V=TM.data.visits||[],tot={};D.forEach(r=>{tot[r.a]=(tot[r.a]||0)+r.m});
  const all=TMA.reduce((n,[a])=>n+(tot[a]||0),0);
@@ -2938,10 +2940,10 @@ function timeProgHTML(){
  const ks=Object.keys(G).sort().reverse(),sum=k=>TMA.reduce((n,[a])=>n+(G[k][a]||0),0),mx=Math.max(...ks.map(sum));
  h+=`<h3>${wk?"Minutes per week":"Minutes per day"}</h3><p class="sub">${wk?"Weeks start on Monday.":"Days with no time are left out."}</p>`+ks.map(k=>`<div class="tmbar"><span class="tmd">${wk?"Week of "+fmt(k):fmt(k)}</span>${tmBar(G[k],mx)}<span class="tmn">${fmtMin(sum(k))}</span></div>`).join("");
  const vv=TM.allv?V:V.slice(0,15),hm=x=>x.slice(11,16);
- h+=`<h3>Visits</h3><p class="sub">A new visit starts after more than 10 minutes without activity. Newest first.</p><div class="scroll"><table class="stk"><thead><tr><th>Day</th><th>From – to</th><th>Minutes</th><th>What ${esc(st.name)} did</th></tr></thead><tbody>${vv.map(v=>`<tr><td>${fmt(v.s.slice(0,10))}</td><td>${hm(v.s)} – ${hm(v.e)}</td><td>${v.m}</td><td>${(v.p||[]).map(p=>`${esc(tmName(p.a,p.i))} <span class="sub">(${p.m})</span>`).join(", ")}</td></tr>`).join("")}</tbody></table></div>`+(V.length>15?`<p><button id="tm_allv">${TM.allv?"Show only the latest 15 visits":`Show all ${V.length} visits`}</button></p>`:"");
+ h+=`<h3>Visits</h3><p class="sub">A new visit starts after more than 10 minutes without activity. Newest first.</p><div class="scroll"><table class="stk vauto tmtbl"><thead><tr><th>Day</th><th>From – to</th><th>Minutes</th><th>What ${esc(st.name)} did</th></tr></thead><tbody>${vv.map(v=>`<tr><td>${fmt(v.s.slice(0,10))}</td><td>${hm(v.s)} – ${hm(v.e)}</td><td>${v.m}</td><td>${(v.p||[]).map(p=>`${esc(tmName(p.a,p.i))} <span class="sub">(${p.m})</span>`).join(", ")}</td></tr>`).join("")}</tbody></table></div>`+(V.length>15?`<p><button id="tm_allv">${TM.allv?"Show only the latest 15 visits":`Show all ${V.length} visits`}</button></p>`:"");
  const E={};D.filter(r=>r.a==="ex").forEach(r=>{const k=r.i||"";E[k]=(E[k]||0)+r.m});
  const es=Object.keys(E).sort((a,b)=>E[b]-E[a]);
- if(es.length)h+=`<h3>Time per exercise</h3><div class="scroll"><table class="stk"><thead><tr><th>Exercise</th><th>Minutes</th><th>Status</th></tr></thead><tbody>${es.map(i=>{const t=S.tasks.find(x=>x.id===i);
+ if(es.length)h+=`<h3>Time per exercise</h3><div class="scroll"><table class="stk vauto tmtbl"><thead><tr><th>Exercise</th><th>Minutes</th><th>Status</th></tr></thead><tbody>${es.map(i=>{const t=S.tasks.find(x=>x.id===i);
    return `<tr><td>${esc(t?t.title:i?"(deleted exercise)":"(exercise not known)")}</td><td>${E[i]}</td><td>${t&&t.assigned.includes(st.id)?badge(status(t,st.id)):`<span class="sub">–</span>`}</td></tr>`}).join("")}</tbody></table></div>`;
  return h+`</div>`}
 /* Teacher: Progress tab box */
