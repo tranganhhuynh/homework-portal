@@ -2438,11 +2438,46 @@ async function exportBackup(){
 }
 function backupHTML(){
  let last=null;try{last=localStorage.getItem("bk_last")}catch(e){}
- return `<div class="panel" style="margin-top:14px"><h2>Backup</h2><p class="sub">Your free Supabase plan keeps no backups. Download one every few weeks, and after big changes.</p><div class="note">${last?`Last backup downloaded on this device: ${fmtY(last)}.`:"No backup downloaded on this device yet."}</div><p><button class="p" id="bk_dl">Download a backup now</button></p><div class="sub">The file contains your students’ names, PINs, answers and your exercise answer keys. Keep it private, for example on your own computer, and never in a shared folder or on GitHub. It does not contain your teacher password. A weekly automatic backup is also possible; see SETUP.md.</div></div>`;
+ return `<div class="panel" style="margin-top:14px"><h2>Backup</h2><p class="sub">Your free Supabase plan keeps no backups. Download one every week, and after big changes.</p><div class="note">${last?`Last backup downloaded on this device: ${fmtY(last)}.`:"No backup downloaded on this device yet."}</div><p><button class="p" id="bk_dl">Download a backup now</button></p><div class="sub">The file contains your students’ names, PINs, answers and your exercise answer keys. Keep it private, for example on your own computer, and never in a shared folder or on GitHub. It does not contain your teacher password. The weekly automatic backup on GitHub can be opened with “Restore from a backup” below, using your backup password.</div></div>`;
 }
 
 /* ===== Restore from backup (adds missing items only, never overwrites) ===== */
-let RST=null;
+let RST=null;let RSL=null;
+/* Locked weekly backups from GitHub (backup.yml): a .zip from GitHub holding backup-DATE.tar.gz.enc, made with
+   openssl enc -aes-256-cbc -pbkdf2 (PBKDF2-SHA256, 10000 rounds, "Salted__" + 8-byte salt), then tar.gz of out/*.json.
+   Unlocked only in this browser; the password is never stored or sent. */
+async function rsInflate(bytes,fmt){if(typeof DecompressionStream==="undefined")throw new Error("This browser is too old to open locked backups. Please use an up-to-date Chrome, Edge or Safari.");
+ return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream(fmt))).arrayBuffer())}
+async function rsUnzip(u){const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=-1;
+ for(let i=u.length-22;i>=Math.max(0,u.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+ if(e<0)throw new Error("This .zip file looks damaged.");
+ const cnt=dv.getUint16(e+10,true);let o=dv.getUint32(e+16,true);const list=[];
+ for(let k=0;k<cnt;k++){if(dv.getUint32(o,true)!==0x02014b50)break;const method=dv.getUint16(o+10,true),csize=dv.getUint32(o+20,true),nl=dv.getUint16(o+28,true),xl=dv.getUint16(o+30,true),cl=dv.getUint16(o+32,true),lo=dv.getUint32(o+42,true);
+  list.push({name:new TextDecoder().decode(u.subarray(o+46,o+46+nl)),method,csize,lo});o+=46+nl+xl+cl}
+ const f=list.find(x=>/\.enc$/i.test(x.name))||list.find(x=>/\.json$/i.test(x.name));
+ if(!f)throw new Error("There is no backup file inside this .zip.");
+ const st=f.lo+30+dv.getUint16(f.lo+26,true)+dv.getUint16(f.lo+28,true),data=u.subarray(st,st+f.csize);
+ if(f.method===0)return data;if(f.method===8)return rsInflate(data,"deflate-raw");throw new Error("This .zip file uses a packing method the site cannot read.")}
+async function rsDecrypt(u,pw){if(!(window.crypto&&crypto.subtle))throw new Error("This browser cannot unlock backups here. Please open the site from its normal https address.");
+ const salt=u.subarray(8,16),base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+ const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:10000},base,384));
+ const key=await crypto.subtle.importKey("raw",bits.subarray(0,32),"AES-CBC",false,["decrypt"]);
+ return new Uint8Array(await crypto.subtle.decrypt({name:"AES-CBC",iv:bits.subarray(32,48)},key,u.subarray(16)))}
+function rsTar(u){const files={},td=new TextDecoder(),str=(a,b)=>td.decode(u.subarray(a,b)).replace(/\0.*$/s,"").trim();
+ for(let o=0;o+512<=u.length;){if(u.subarray(o,o+512).every(x=>x===0))break;
+  const name=(str(o+345,o+500)?str(o+345,o+500)+"/":"")+str(o,o+100),size=parseInt(str(o+124,o+136)||"0",8)||0,type=String.fromCharCode(u[o+156]||48),mtime=parseInt(str(o+136,o+148)||"0",8)||0;
+  if(type==="0"||type==="\0")files[name]={data:u.subarray(o+512,o+512+size),mtime};o+=512+Math.ceil(size/512)*512}
+ return files}
+const isSalted=u=>u.length>16&&new TextDecoder().decode(u.subarray(0,8))==="Salted__";
+async function rsOpenLocked(buf,pw){let u=new Uint8Array(buf);
+ if(u[0]===0x50&&u[1]===0x4b)u=await rsUnzip(u);
+ if(!isSalted(u)){try{return JSON.parse(new TextDecoder().decode(u))}catch(e){throw new Error("This is not a backup file from this portal.")}}
+ let tarb;try{tarb=await rsInflate(await rsDecrypt(u,pw),"gzip")}catch(e){if(/too old|cannot unlock/.test(e.message||""))throw e;throw new Error("That password did not unlock the file. Check it and try again. (A backup made before you changed the password needs the old password.)")}
+ const files=rsTar(tarb),names=Object.keys(files),one=names.find(n=>/(^|\/)portal-backup\.json$/.test(n));
+ if(one)return JSON.parse(new TextDecoder().decode(files[one].data));
+ const tables={};let mt=0;names.forEach(n=>{const m=n.match(/(^|\/)([a-z_]+)\.json$/);if(m){tables[m[2]]=JSON.parse(new TextDecoder().decode(files[n].data));mt=Math.max(mt,files[n].mtime)}});
+ if(!Object.keys(tables).length)throw new Error("There is no portal data inside this backup.");
+ return {app:"homework-portal",exported_at:mt?new Date(mt*1000).toISOString():null,tables,missing:[]}}
 const rsKey=n=>String(n||"").trim().toLowerCase();
 async function rsScan(bk){
  const T=bk.tables||{};
@@ -2496,7 +2531,8 @@ async function rsRun(){
 }
 function restoreHTML(){
  let h=`<div class="panel" style="margin-top:14px"><h2>Restore from a backup</h2><p class="sub">Use this if something was deleted by mistake. It only puts back what is <b>missing</b>. It never changes or overwrites what you have now.</p>`;
- if(!RST)return h+`<label for="rs_file">Choose a backup file (.json)</label><input type="file" id="rs_file" accept=".json,application/json"></div>`;
+ if(!RST&&RSL)return h+`<div class="note">🔒 <b>${esc(RSL.name)}</b> is a locked weekly backup. Type your backup password (the one saved as BACKUP_PASSPHRASE in GitHub). It is used only on this device to unlock the file and is not saved.</div><label for="rs_pw">Backup password</label><div class="row" style="gap:6px;flex-wrap:nowrap"><input type="password" id="rs_pw" autocomplete="off" spellcheck="false" style="flex:1"><button type="button" id="rs_pwshow" aria-label="Show password" aria-pressed="false">👁 Show</button></div><p class="wrong" role="alert">${RSL.err?esc(RSL.err):""}</p><p><button class="p" id="rs_unlock" ${RSL.busy?"disabled":""}>${RSL.busy?"Unlocking…":"Unlock"}</button> <button id="rs_cancel">Cancel</button></p></div>`;
+ if(!RST)return h+`<label for="rs_file">Choose a backup file</label><input type="file" id="rs_file" accept=".json,.zip,.enc,application/json,application/zip"><div class="sub">Use a file from “Download a backup now” (.json), or a weekly backup downloaded from GitHub (the .zip file, or the .enc file inside it). For a weekly backup the site asks for your backup password.</div></div>`;
  const R=RST;
  if(R.msg)return h+`<div class="note" role="status">${R.msg}</div><p><button id="rs_cancel">Done</button></p></div>`;
  const grp=(title,arr,key,extra)=>arr.length?`<h3>${title} (${arr.length})</h3>${arr.map(x=>`<label class="chk"><input type="checkbox" data-rs="${key}" value="${esc(x.id)}" ${R["pick"+key].has(x.id)?"checked":""} ${extra&&extra(x)?"disabled":""}> ${esc(x.name||x.title)}${extra&&extra(x)?` <span class="sub">(${extra(x)})</span>`:""}</label>`).join("")}`:"";
@@ -2506,16 +2542,26 @@ function restoreHTML(){
  else h+=grp("Students missing",R.stu,"Stu",x=>x.pin?"":"no PIN in backup")+grp("Exercises missing",R.ex,"Ex")+grp("Resources missing",R.res,"Res")+`<p class="sub">Putting back a student also puts back their assignments, answers and feedback for exercises that still exist. A restored student gets the same PIN as in the backup.</p>`;
  return h+`<p>${none?"":`<button class="p" id="rs_go" ${R.busy?"disabled":""}>Restore ticked items</button> `}<button id="rs_cancel">${none?"Close":"Cancel"}</button></p></div>`;
 }
+async function rsUse(bk){if(!bk||bk.app!=="homework-portal"||!bk.tables)throw new Error("This is not a backup file from this portal.");toast("Reading the backup…");RST=await rsScan(bk);render()}
 function bindRestore(){
  const f=document.getElementById("rs_file");
  if(f)f.onchange=async()=>{const file=f.files&&f.files[0];if(!file)return;
-  try{const bk=JSON.parse(await file.text());if(!bk||bk.app!=="homework-portal"||!bk.tables)throw new Error("This is not a backup file from this portal.");toast("Reading the backup…");RST=await rsScan(bk);render()}
+  try{const buf=await file.arrayBuffer(),u=new Uint8Array(buf);let i=0;while(i<u.length&&(u[i]<=32||u[i]===0xEF||u[i]===0xBB||u[i]===0xBF))i++;
+   if(u[i]!==123){RSL={buf,name:file.name,err:"",busy:false};render();const pw=document.getElementById("rs_pw");if(pw)pw.focus();return}
+   const bk=JSON.parse(new TextDecoder().decode(u));await rsUse(bk)}
   catch(e){say("Could not read that file: "+(e.message||e));f.value=""}};
+ const pw=document.getElementById("rs_pw"),ul=document.getElementById("rs_unlock"),sh=document.getElementById("rs_pwshow");
+ if(sh&&pw)sh.onclick=()=>{const on=pw.type==="password";pw.type=on?"text":"password";sh.textContent=on?"🙈 Hide":"👁 Show";sh.setAttribute("aria-pressed",on?"true":"false");sh.setAttribute("aria-label",on?"Hide password":"Show password")};
+ if(pw&&ul)pw.onkeydown=e=>{if(e.key==="Enter")ul.click()};
+ if(ul)ul.onclick=async()=>{const v=pw?pw.value:"";if(!v){RSL.err="Type the backup password first.";render();return}
+  RSL.busy=true;RSL.err="";render();
+  try{const bk=await rsOpenLocked(RSL.buf,v);RSL=null;await rsUse(bk)}
+  catch(e){if(RSL){RSL.busy=false;RSL.err=e.message||String(e)};render();const p2=document.getElementById("rs_pw");if(p2)p2.focus()}};
  document.querySelectorAll("[data-rs]").forEach(c=>c.onchange=()=>{const set=RST["pick"+c.dataset.rs];c.checked?set.add(c.value):set.delete(c.value)});
  const g=document.getElementById("rs_go");
  if(g)g.onclick=async()=>{if(!confirm("Put back the ticked items? Nothing that exists now will be changed."))return;RST.busy=true;g.disabled=true;toast("Restoring…");
   try{const log=await rsRun();RST.msg=log.map(esc).join("<br>")}catch(e){RST.msg="Restore stopped: "+esc(e.message||e)}RST.busy=false;render()};
- const c=document.getElementById("rs_cancel");if(c)c.onclick=()=>{RST=null;render()};
+ const c=document.getElementById("rs_cancel");if(c)c.onclick=()=>{RST=null;RSL=null;render()};
 }
 /* ===== Guide: everything the site can do (Settings) ===== */
 const GUIDE=[
@@ -2559,7 +2605,7 @@ const GUIDE=[
  ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
  ["Settings","Vocabulary reviews","Settings for spaced repetition: 2 or 4 review buttons, how often a card asks students to type the word, what a typing card shows, strict or forgiving spelling, new words and reviews a day, and different settings for one student.","set||srs_btn"],
  ["Settings","Backup","Download a backup of everything. Keep it private: it contains PINs and answer keys.","set||bk_dl"],
- ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten.","set"],
+ ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten. Works with a file from “Download a backup now” and with a locked weekly backup downloaded from GitHub (the site asks for your backup password and unlocks it only on your device).","set||rs_file"],
  ["Everywhere","Formatting codes","The toolbar (B, I, U, S, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [-]strikethrough[/-], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","ex|create|qt"],
  ["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
  ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
