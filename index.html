@@ -195,6 +195,9 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .goflash{outline:3px solid #f2b705;outline-offset:3px;transition:outline-color 2s}
 .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none}
 .lftot{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#f1f5fb;border:1px solid var(--line);font-weight:700;white-space:nowrap}.lftot.bad{color:#b3261e;background:#fdecec}
+.pgfold{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+.pgfold>summary{cursor:pointer;padding:4px 0}
+.pgfold[open]>summary{margin-bottom:8px}
 .tmcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 12px}
 .tmcards div{background:#f1f5fb;border-radius:10px;padding:10px 12px}
 .tmcards span{display:block;font-size:.8rem;color:var(--mut,#66708f)}
@@ -1826,7 +1829,10 @@ function scoreChart(sc){
  sc.forEach((r,i)=>{const x=44+i*step;g+=`<rect x="${x}" y="${y(r.first)}" width="18" height="${ph*r.first/100}" fill="#ffcf33"><title>${esc(r.t.title)}: first try ${r.first}%</title></rect><rect x="${x+20}" y="${y(r.final)}" width="18" height="${ph*r.final/100}" fill="#2f5bd8"><title>${esc(r.t.title)}: final ${r.final}%</title></rect><text x="${x+19}" y="${H-bot+16}" font-size="11" text-anchor="middle" fill="#66708f">${ddmm(r.t.due)}</text>`});
  return `<div class="scroll"><svg viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img" aria-label="Bar chart of first try and final scores for each exercise. The table below has the same numbers.">${g}</svg></div><div class="sub">Yellow bar: first try. Blue bar: final score after retries. Labels are due dates (day/month).</div>`;
 }
+/* Progress fold-outs (Exercises, Mistakes): closed whenever a student is opened, remembered while you stay on that student. */
+let pgOpen={},pgOpenFor="";
 function pgDetail(sid,mine){
+ if(pgOpenFor!==sid+"|"+(mine?1:0)){pgOpenFor=sid+"|"+(mine?1:0);pgOpen={}}
  const rows=pgRows(sid,pg.days),st=pgStats(rows),ty=pgTypes(rows),ms=pgMistakes(rows),sc=rows.filter(r=>r.scored&&r.first!=null);
  const stat=(n,l)=>`<div class="stat"><b>${n}</b>${l}</div>`;
  const trs=rows.map(r=>`<tr><td>${esc(r.t.title)}</td><td>${fmt(r.d)}</td><td>${r.st[1]}</td><td>${r.scored?pctTxt(r.first):"–"}</td><td>${r.scored?pctTxt(r.final):"–"}</td><td>${r.scored?r.retries:"–"}</td></tr>`).join("");
@@ -1837,9 +1843,9 @@ function pgDetail(sid,mine){
   return `<tr><td>${esc(m.t.title)}</td><td>${fmtText(m.q.q)}</td><td>${a}</td><td>${ans}</td><td>${m.still?"Still incorrect":"Corrected on retry"}</td></tr>`}).join("");
  return `<div class="rep"><div class="stats">${stat(st.assigned,"Assigned")}${stat(st.ontime,"On time")}${stat(st.late,"Late")}${stat(st.missing,"Missing")}${stat(pctTxt(st.avgFirst),"Average first try")}${stat(pctTxt(st.avgFinal),"Average final")}${stat(st.retries,"Retries")}</div>
  <h3>Scores by exercise</h3>${scoreChart(sc)}
- <div class="scroll"><table><thead><tr><th>Exercise</th><th>Due</th><th>Status</th><th>First try</th><th>Final</th><th>Retries</th></tr></thead><tbody>${trs||`<tr><td colspan="6" class="empty">No assignments in this period.</td></tr>`}</tbody></table></div>
+ ${rows.length?`<details class="pgfold" data-pgf="ex" ${pgOpen.ex?"open":""}><summary><b>${mine?"My exercises":"Exercises"}</b> <span class="sub">· ${rows.length} exercise${rows.length===1?"":"s"}${st.avgFirst!=null?` · first try ${pctTxt(st.avgFirst)} · final ${pctTxt(st.avgFinal)}`:""}</span></summary><div class="scroll"><table><thead><tr><th>Exercise</th><th>Due</th><th>Status</th><th>First try</th><th>Final</th><th>Retries</th></tr></thead><tbody>${trs}</tbody></table></div></details>`:`<div class="empty">No assignments in this period.</div>`}
  ${!mine&&tys?`<h3 style="margin-top:18px">Accuracy by question type (first try)</h3><div class="scroll"><table><thead><tr><th>Type</th><th>Right first time</th><th></th><th>%</th></tr></thead><tbody>${tys}</tbody></table></div>`:""}
- ${mine?"":`<h3 style="margin-top:18px">${mine?"Mistakes to practise":"Mistakes to practise (first try)"}</h3>${mrows?`<div class="scroll"><table><thead><tr><th>Exercise</th><th>Question</th><th>${mine?"Your answer":"Answer given"}</th><th>Correct answer</th><th>Result</th></tr></thead><tbody>${mrows}</tbody></table></div>`:`<div class="empty">${ms.length?"":"No mistakes to practise. Well done!"}</div>`}`}</div>`;
+ ${mine?"":(mrows?`<details class="pgfold" data-pgf="mis" ${pgOpen.mis?"open":""} style="margin-top:18px"><summary><b>Mistakes to practise (first try)</b> <span class="sub">· ${ms.length} question${ms.length===1?"":"s"} · ${ms.filter(m=>m.still).length} still incorrect${ms.length>60?" · showing the latest 60":""}</span></summary><div class="scroll"><table><thead><tr><th>Exercise</th><th>Question</th><th>Answer given</th><th>Correct answer</th><th>Result</th></tr></thead><tbody>${mrows}</tbody></table></div></details>`:`<h3 style="margin-top:18px">Mistakes to practise (first try)</h3><div class="empty">No mistakes to practise. Well done!</div>`)}</div>`;
 }
 const pgControls=(withStudent)=>`<div class="row" style="margin-bottom:14px;align-items:flex-end">${withStudent?`<div><label for="pg_s" style="margin-top:0">Student</label><select id="pg_s" style="width:auto"><option value="all">All students</option>${S.students.map(s=>`<option value="${s.id}" ${pg.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>`:""}${sortSel("srt_pg","pg",[["due","Due date"],...SA])}<div><label for="pg_p" style="margin-top:0">Period</label><select id="pg_p" style="width:auto">${[[28,"Last 4 weeks"],[84,"Last 12 weeks"],[0,"All time"]].map(([v,l])=>`<option value="${v}" ${pg.days===v?"selected":""}>${l}</option>`).join("")}</select></div></div>`;
 function progressHTML(){
@@ -1856,6 +1862,7 @@ function bind9(){
  if($("#pg_p"))$("#pg_p").onchange=e=>{pg.days=+e.target.value;render()};
  if($("#pg_s"))$("#pg_s").onchange=e=>{pg.sid=e.target.value;render()};
  document.querySelectorAll("[data-pgopen]").forEach(b=>b.onclick=()=>{pg.sid=b.dataset.pgopen;render()});
+ document.querySelectorAll("details[data-pgf]").forEach(d=>d.ontoggle=()=>{pgOpen[d.dataset.pgf]=d.open});
  if($("#tm_allv"))$("#tm_allv").onclick=()=>{TM.allv=!TM.allv;render()};
  
 }
@@ -2638,7 +2645,7 @@ const GUIDE=[
  ["Students","Add students and PINs","Add a student with a name and PIN, see their PIN, change it, or remove the student. See who was online and what is open or late.","stu||addst"],
  ["Progress","Time on the site","The “⏱ Time on the site” box shows how long each student really used the site (touching, typing or scrolling), split into exercises, vocabulary reviews, Practise my mistakes, reading resources and other pages. Choose one student for minutes per day or week, every visit with what they did, and time per exercise. Follows the Student and Period menus. Counted from the day update-38.sql was run.","prog||tmprog"],
  ["Progress","Vocabulary reviews","The “🧠 Vocabulary reviews” box shows, for each student with reviews on: words learned, words to review today, new words, cards answered in the last 7 days and the words they forget most.","prog"],
- ["Progress","Progress","For all students or one student: exercises given, on time, late and missing, average first-try and final scores, and retries, over the last 4 weeks, 12 weeks or all time.","prog||pg_s"],
+ ["Progress","Progress","For all students or one student: exercises given, on time, late and missing, average first-try and final scores, and retries, over the last 4 weeks, 12 weeks or all time. For one student, the Exercises list and Mistakes to practise are folded (closed each time you open a student, with a count on the heading); press the heading to open them.","prog||pg_s"],
  ["Parent reports","Exercise results for parents","Choose a student and exercises, show only mistakes or all questions, pick the language, add a comment, then print, save as PDF, download pictures (one long picture or one per exercise) or share.","rep||rx_go"],
  ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
  ["Settings","Vocabulary reviews","Settings for spaced repetition: 2 or 4 review buttons, how often a card asks students to type the word, what a typing card shows, strict or forgiving spelling, new words and reviews a day, and different settings for one student.","set||srs_btn"],
