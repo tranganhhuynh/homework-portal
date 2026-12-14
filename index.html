@@ -98,8 +98,14 @@ a.btn{display:inline-block;padding:10px 20px;border-radius:10px;background:var(-
 .rdesc{margin-top:6px}
 .prevans{background:#fff4f2;border:1px solid var(--late);border-radius:10px;padding:6px 12px;margin:0 0 10px}
 .row>*{min-width:0}
-input[type=date]{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;-webkit-appearance:none;appearance:none;text-align:left}
-input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+input[type=date],input[type=time]{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;-webkit-appearance:none;appearance:none;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+/* Date/time rows: every box gets its own share of the row and wraps to a new line instead of overlapping (iPad Safari draws these boxes wider than Chrome) */
+.dtrow{align-items:flex-end}
+.dtrow input,.dtrow .lftot{box-sizing:border-box;height:46px;min-height:46px}
+.dtrow>div{flex:1 1 9.5em;max-width:16em}
+.dtrow>div:last-child{flex:0 1 auto}
+input.tday{width:8.5em;flex:none}
 select{min-height:44px}
 .exr{margin-top:18px}@media print{.exr~.exr{break-before:page;margin-top:0}}.exr h3{margin:0 0 2px;break-after:avoid}.exr table tr{break-inside:avoid}
 details.ovs summary{list-style-position:inside}
@@ -1295,7 +1301,7 @@ function lesHTML(){
    <div class="sub">Leave empty when the tabs are called like “2026.12”. Write “Pooh” when they are called “Pooh 2026.12”.</div>
    <fieldset style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px"><legend><b>Usual lesson days and time (optional)</b></legend><div class="sub">Used to fill in the date and time when you press “Add a lesson”, and the homework due date (the next lesson). You can always change them in the form.</div>
     <div class="lessched">${(()=>{const sc=lesSched(s.id);return [1,2,3,4,5,6,0].map(d=>{const on=!!sc[d],t=sc[d]||{s:"",e:""};const nm=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d];
-     return `<div class="row lesday" style="align-items:center;margin:4px 0;gap:8px"><label class="pick" style="margin:0;min-width:84px"><input type="checkbox" class="les_day" value="${d}" ${on?"checked":""}><span>${nm}</span></label><input type="time" class="les_ds" data-d="${d}" value="${esc(t.s)}" ${on?"":"disabled"} aria-label="${nm} start" style="width:auto"><span class="sub">to</span><input type="time" class="les_de" data-d="${d}" value="${esc(t.e)}" ${on?"":"disabled"} aria-label="${nm} end" style="width:auto"></div>`}).join("")})()}</div>
+     return `<div class="row lesday" style="align-items:center;margin:4px 0;gap:8px"><label class="pick" style="margin:0;min-width:84px"><input type="checkbox" class="les_day" value="${d}" ${on?"checked":""}><span>${nm}</span></label><input type="time" class="les_ds tday" data-d="${d}" value="${esc(t.s)}" ${on?"":"disabled"} aria-label="${nm} start"><span class="sub">to</span><input type="time" class="les_de tday" data-d="${d}" value="${esc(t.e)}" ${on?"":"disabled"} aria-label="${nm} end"></div>`}).join("")})()}</div>
 </fieldset>
    <fieldset style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px"><legend><b>Count lessons by</b></legend><div class="sub">How ${esc(s.name)}’s lessons are added up in the lesson list, the Total box and the month report.</div>
     <div class="row" style="margin:6px 0"><label class="pick" style="margin:0"><input type="radio" name="les_cnt" value="hours" ${lesBySes(s.id)?"":"checked"}><span>Hours</span></label><label class="pick" style="margin:0"><input type="radio" name="les_cnt" value="sessions" ${lesBySes(s.id)?"checked":""}><span>Sessions (buổi) — 1 lesson = 1 session</span></label></div></fieldset>
@@ -1381,7 +1387,7 @@ function lesFormHTML(s){
  const exs=extra.concat(mine),others=S.tasks.filter(t=>!t.archived&&!exs.includes(t)).sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:"base"}));
  const defDue=t=>f.hw_due[t.id]||(t.assigned.includes(s.id)?dueOf(t,s.id):(lesNextDay(s.id,f.day||iso(Date.now()),false,false)||iso(new Date((f.day||iso(Date.now()))+"T12:00:00").getTime()+7*864e5)));
  return `<div class="panel" id="lesform" style="margin:10px 0;border:2px solid var(--acc)"><h3 style="margin-top:0">${f.id?"Edit lesson":"New lesson"} · ${esc(s.name)}</h3>
-  <div class="row" style="align-items:flex-end"><div><label for="lf_d" style="margin-top:0">Date</label><input type="date" id="lf_d" value="${esc(f.day)}"></div><div><label for="lf_s" style="margin-top:0">Start</label><input type="time" id="lf_s" value="${esc(f.start_t)}"></div><div><label for="lf_e" style="margin-top:0">End</label><input type="time" id="lf_e" value="${esc(f.end_t)}"></div><div><label for="lf_tot" style="margin-top:0">Total</label><output id="lf_tot" for="lf_s lf_e" aria-live="polite" class="lftot" ${lesBySes(s.id)?`data-ses="1"`:""}>${lesBySes(s.id)?"1 session":lesTotTxt(f.start_t,f.end_t)}</output></div></div>
+  <div class="row dtrow"><div><label for="lf_d" style="margin-top:0">Date</label><input type="date" id="lf_d" value="${esc(f.day)}"></div><div><label for="lf_s" style="margin-top:0">Start</label><input type="time" id="lf_s" value="${esc(f.start_t)}"></div><div><label for="lf_e" style="margin-top:0">End</label><input type="time" id="lf_e" value="${esc(f.end_t)}"></div><div><label for="lf_tot" style="margin-top:0">Total</label><output id="lf_tot" for="lf_s lf_e" aria-live="polite" class="lftot" ${lesBySes(s.id)?`data-ses="1"`:""}>${lesBySes(s.id)?"1 session":lesTotTxt(f.start_t,f.end_t)}</output></div></div>
   <label for="lf_c">Lesson (Nội dung)</label><textarea id="lf_c" class="fmt" style="min-height:70px">${esc(f.content)}</textarea>
   <label for="lf_h">Homework (Bài tập)</label><textarea id="lf_h" class="fmt" style="min-height:60px" placeholder="e.g. Workbook p.12, learn 10 words">${esc(f.homework)}</textarea>
   <fieldset class="note" style="margin-top:8px;border:1px solid var(--line)"><legend><b>Add exercises from the site as homework</b></legend><div class="sub" style="margin-bottom:6px">Tick an exercise and choose its due date. When you save, ${esc(s.name)} gets the exercise with that due date (or the due date is changed).</div>
