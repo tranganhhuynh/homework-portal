@@ -230,11 +230,9 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .wsedp img{width:110px;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff}
 .wsbody{margin-top:8px}
 .wspage{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 18px}
-.wspage.hasaud{grid-template-columns:minmax(0,1fr) 260px}
-.wspage .wsaud{order:2;position:sticky;top:8px;align-self:start;background:#E1F5EE;color:#085041;border-radius:12px;padding:10px 12px}
+.wspage .wsaud{background:#E1F5EE;color:#085041;border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:10px 16px}
 .wsimg{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.wstrk+.wstrk{margin-top:10px}.wstrk audio{width:100%;margin-top:4px}.wstrk iframe{margin-top:4px}
-@media (max-width:760px){.wspage.hasaud{grid-template-columns:minmax(0,1fr)}.wspage .wsaud{order:0;position:static}}
+.wstrk{min-width:0}.wstrk audio{width:100%;margin-top:4px}.wstrk iframe{margin-top:4px}
 @media print{.wsdet,.wspage{display:none!important}}
 .meter{height:14px;border-radius:7px;background:#eef2f8;overflow:hidden;margin:6px 0}.meter i{display:block;height:100%}
 .hinote{margin-top:2px}
@@ -809,7 +807,7 @@ const RTY={pdf:["📑","PDF worksheet","#dff3f7","#0b8aa0"],link:["🔗","Link",
    Audio stays as Google Drive / YouTube / mp3 links (no site storage). Students see pages through short-lived
    signed links; there is no download or print button for students. Settings → Storage shows the space used. */
 const WS_LIMIT=1024*1024*1024,WS_MAXP=40;
-let WS={dfail:new Set(),f:null,edit:null,e:null,urls:{},open:new Set(),del:{},sort:"big",busy:false,prog:""};
+let WS={f:null,edit:null,e:null,urls:{},open:new Set(),del:{},sort:"big",busy:false,prog:""};
 const wsNewDraft=()=>({title:"",desc:"",to:"all",sel:[],pages:[],audio:{},file:"",err:""});
 const wsMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
 const wsPages=r=>(r&&r.words&&Array.isArray(r.words.pages))?r.words.pages:[];
@@ -844,7 +842,7 @@ function wsWhoHTML(f){const studs=S.students.slice().sort((a,b)=>cmpName(a.name,
  return `<label for="ws_to">Who can see this</label><select id="ws_to" style="width:auto"><option value="all" ${f.to==="all"?"selected":""}>Everyone</option><option value="chosen" ${f.to==="chosen"?"selected":""}>Chosen students</option><option value="none" ${f.to==="none"?"selected":""}>Not shared with anyone (share it later)</option></select>${f.to==="chosen"?`<div class="row" style="margin-top:6px;flex-wrap:wrap">${studs.map(s=>`<label class="pick"><input type="checkbox" class="ws_sel" value="${s.id}" ${f.sel.includes(s.id)?"checked":""}> ${esc(s.name)}</label>`).join("")}</div>`:""}`}
 /* Create tab */
 function wsCreateHTML(){const f=WS.f||(WS.f=wsNewDraft()),tot=f.pages.reduce((n,p)=>n+p.b,0),used=wsUsed();
- return `<div class="panel" id="wsnew"><h2>📑 New PDF worksheet</h2><p class="sub">Choose a PDF: the site turns each page into a picture (shrunk to save space) and you can add audio next to any page. Audio stays in your Google Drive and uses no site space. Your PDF itself is not uploaded or changed.</p>
+ return `<div class="panel" id="wsnew"><h2>📑 New PDF worksheet</h2><p class="sub">Choose a PDF: the site turns each page into a picture (shrunk to save space) and you can add audio to any page. Audio stays in your Google Drive and uses no site space. Your PDF itself is not uploaded or changed.</p>
  <label for="ws_title">Title</label><input id="ws_title" maxlength="120" value="${esc(f.title)}" placeholder="e.g. Unit 3 Listening">
  <label for="ws_desc">Short note for students (optional)</label><textarea id="ws_desc" rows="2">${esc(f.desc)}</textarea>
  <label for="ws_file">PDF file</label><input type="file" id="ws_file" accept="application/pdf,.pdf" ${WS.busy?"disabled":""}>
@@ -855,7 +853,6 @@ function wsCreateHTML(){const f=WS.f||(WS.f=wsNewDraft()),tot=f.pages.reduce((n,
 function wsReadForm(){const f=WS.f;if(!f)return;const g=id=>document.getElementById(id);if(g("ws_title"))f.title=g("ws_title").value;if(g("ws_desc"))f.desc=g("ws_desc").value;if(g("ws_to"))f.to=g("ws_to").value;
  if(f.to==="chosen")f.sel=[...document.querySelectorAll(".ws_sel")].filter(c=>c.checked).map(c=>c.value);wsReadAud("wsa",f.audio)}
 function bindWS(){const g=id=>document.getElementById(id),$$=s=>document.querySelectorAll(s);
- $$("audio[data-wsdrive]").forEach(a=>{if(a.error)wsDriveFallback(a);else a.addEventListener("error",()=>wsDriveFallback(a))});
  if(g("ws_file"))g("ws_file").onchange=async e=>{const file=e.target.files[0];if(!file)return;wsReadForm();const f=WS.f;f.err="";WS.busy=true;WS.prog="Reading the PDF…";render();
   try{const pages=await wsReadPDF(file,(i,n)=>{WS.prog=`Reading page ${i} of ${n}…`;const el=document.querySelector("#wsnew .note[role=status]");if(el)el.textContent=WS.prog});
    f.pages.forEach(p=>URL.revokeObjectURL(p.url));f.pages=pages;f.file=file.name;if(!f.title.trim())f.title=file.name.replace(/\.pdf$/i,"").replace(/[_-]+/g," ").trim();Object.keys(f.audio).forEach(k=>{if(+k>pages.length)delete f.audio[k]})}
@@ -922,17 +919,11 @@ async function wsLoad(r){if(WS.urls[r.id]&&WS.urls[r.id].loading)return;const pa
  try{const{data,error}=await sb.storage.from("worksheets").createSignedUrls(paths,3600);if(error)throw error;
   WS.urls[r.id]={list:paths.map(p=>{const x=(data||[]).find(d=>d.path===p);return x&&x.signedUrl||""}),exp:Date.now()+50*60000,key:paths.join()}}
  catch(e){WS.urls[r.id]={list:[],exp:0,key:"",err:e.message||String(e)}}render()}
-/* Google Drive audio: the browser's own simple player (Google's player squeezes and overlaps in the narrow column).
-   If Drive will not stream the file that way, it switches by itself to Google's player (WS.dfail remembers it). */
-function wsDriveFrame(src,label){return`<iframe src="${esc(src)}" title="${esc(label)}" loading="lazy" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" style="width:100%;height:110px;border:0;border-radius:10px;display:block"></iframe>`}
+/* Audio sits ABOVE each page, full width: Google's Drive player only lays out properly when it is wide
+   (beside the page it overlapped; a plain player via Drive's download link did not play Anh's files). */
 function wsAudio(u,label){const a=audioInfo(u);if(!a)return"";
- if(a.t==="drive"){const id=(a.src.match(/\/d\/([\w-]+)/)||[])[1];
-  if(id&&!WS.dfail.has(id))return`<audio controls controlslist="nodownload" oncontextmenu="return false" preload="metadata" src="https://drive.google.com/uc?export=download&amp;id=${esc(id)}" data-wsdrive="${esc(id)}" data-wsfb="${esc(a.src)}" aria-label="${esc(label)}">Your browser can’t play this audio.</audio>`;
-  return wsDriveFrame(a.src,label)}
  return a.t==="file"?`<audio controls controlslist="nodownload" oncontextmenu="return false" preload="none" src="${esc(a.src)}" aria-label="${esc(label)}">Your browser can’t play this audio.</audio>`
-  :`<iframe src="${esc(a.src)}" title="${esc(label)}" loading="lazy" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" style="width:100%;height:200px;border:0;border-radius:10px;display:block"></iframe>`}
-function wsDriveFallback(el){if(!el.isConnected||!el.dataset.wsdrive)return;WS.dfail.add(el.dataset.wsdrive);
- const t=document.createElement("template");t.innerHTML=wsDriveFrame(el.dataset.wsfb,el.getAttribute("aria-label")||"Audio");el.replaceWith(t.content.firstChild)}
+  :`<iframe src="${esc(a.src)}" title="${esc(label)}" loading="lazy" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" style="width:100%;height:${a.t==="yt"?"300":"110"}px;border:0;border-radius:10px;display:block"></iframe>`}
 function wsViewHTML(r){const P=wsPages(r);if(!P.length)return`<div class="empty">This worksheet has no pages yet.</div>`;const U=WS.urls[r.id];
  if(U&&U.err)return`<p class="wrong">The pages could not be loaded. Press Refresh and try again.</p>`;
  if(!wsUrlsOk(r)){if(!U||!U.loading)setTimeout(()=>wsLoad(r),0);return`<div class="sub">Loading the pages…</div>`}
@@ -2134,7 +2125,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-15T22:20";
+const APP_VER="2026-12-15T22:30";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3162,7 +3153,7 @@ const GUIDE=[
  ["Resources","🧠 Review on or off for a student","On a vocabulary list shared with a student, press “🧠 Review: off” to put the list’s words into that student’s daily reviews (spaced repetition). Switching it off pauses the reviews; progress is kept. A word in two lists counts once.","lib|all-res"],
  ["Resources","Columns used for reviews","When you edit a vocabulary list, “🧠 Columns used for reviews” shows which columns are the word, meaning, example and word type. They are found from the headings; change them only if the wrong one is used. Changing a word’s spelling starts that word again.","lib|all-res"],
  ["Resources","Edit, print and folders","Edit a resource, print or save it as PDF, and put it in folders (the “⋯” button on its tile, or Library → Manage). Sort by newest or by name, filter by folder and search.","lib|all-res"],
- ["Create","PDF worksheet with audio","Create → “Resource: PDF worksheet with audio”: choose a PDF (on iPad/Mac you can pick it from Google Drive). The site turns each page into a picture, shrunk to save space, and you can add one or more audio tracks next to any page (Google Drive, YouTube or mp3 links; audio uses no site space). Students open the worksheet in Resources and see each page with its audio beside it. Edit it later to change the title, the audio or replace the PDF.","new|pdf|wsnew"],
+ ["Create","PDF worksheet with audio","Create → “Resource: PDF worksheet with audio”: choose a PDF (on iPad/Mac you can pick it from Google Drive). The site turns each page into a picture, shrunk to save space, and you can add one or more audio tracks next to any page (Google Drive, YouTube or mp3 links; audio uses no site space). Students open the worksheet in Resources and see each page with its audio just above it. Edit it later to change the title, the audio or replace the PDF.","new|pdf|wsnew"],
  ["Settings","Storage for PDF worksheets","Shows how much of the free 1 GB storage the worksheet pages use, warns at 70%, and lists worksheets to free up space (sort by size or by when they were last given).","set||wsstore"],
  ["Library","Folders","The Library tab holds every exercise and resource in folders: one folder per student (made automatically), Bank, and your own folders, as deep as you like. Tap a folder to open it; the path at the top takes you back. Exercises are in warm colours, resources in cool colours. An exercise or resource can be in many folders; it is still one item.","lib|top|libbox"],
  ["Library","Make, rename, move or delete folders","“📁+ New folder” makes a folder where you are. Inside a folder, “Folder options” renames it, moves it into another folder, or deletes it (with its subfolders). Deleting a folder never deletes the exercises or resources in it. A student’s own folder always has the student’s name.","lib|top|libbox"],
