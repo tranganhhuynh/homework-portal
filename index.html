@@ -223,7 +223,9 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .lmenu button{text-align:left;border:none;background:none;border-radius:8px;padding:10px 12px;min-height:40px;font-weight:400}
 .lmenu button:hover,.lmenu button:focus{background:#f1f5fb}
 .lmenu .dng{color:#b3261e}
-.lkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--mut,#66708f);margin-top:14px}
+.lkeys{margin-top:14px}
+.lkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--mut,#66708f);margin-top:4px}
+.lkey b{min-width:5.5em;font-weight:600}
 .lkey i{display:inline-block;font-style:normal;border-radius:6px;padding:0 5px;margin-right:5px}
 .lchip{display:inline-block;font-size:.75rem;border-radius:6px;padding:1px 7px;margin-right:4px}
 .laddlist{max-height:360px;overflow:auto;margin-top:6px}
@@ -518,7 +520,8 @@ function libHTML(){
    (studs.length?`<div class="lgrid lrow">${studs.map(fFolderTile).join("")}</div>`:"")+(own.length?`<div class="lgrid lrow">${own.map(fFolderTile).join("")}</div>`:"")}
  else{const fs=fSortFolders(fKids(cur.id)),its=fItemsSorted(fItemIds(cur.id).map(r=>({kind:r.kind,it:fItem(r.kind,r.item_id)})).filter(x=>x.it));
   h+=fs.length||its.length?`<div class="lgrid">${fs.map(fFolderTile).join("")}${its.map(x=>fTile(x.kind,x.it)).join("")}</div>`:`<p class="sub">This folder is empty. Use <b>Add items</b> or <b>New folder</b>.</p>`}
- h+=`<div class="lkey">${Object.values(FT).map(([l,bg,fg,ic])=>`<span><i style="background:${bg};color:${fg}">${ic}</i>${l}</span>`).join("")}</div></div>`;
+ const keyRow=(t,ks)=>`<div class="lkey"><b>${t}:</b>${ks.map(k=>{const[l,bg,fg,ic]=FT[k];return `<span><i style="background:${bg};color:${fg}">${ic}</i>${l}</span>`}).join("")}</div>`;
+ h+=`<div class="lkeys">${keyRow("Exercises",["quiz","link","html"])}${keyRow("Resources",["vocab","wordforms","text","grammar","rlink"])}</div></div>`;
  return h+qviewPanel()+resViewHTML()+noteEditor()+resEditorHTML()+(resDraft?livePrevHTML("redit"):"")}
 function libAllHTML(plain){const k=LIB.allk==="res"?"res":"ex";
  return `<div class="row" style="margin:4px 0 0;gap:8px">${plain?"":`<button data-lgo="${LIB.cur||""}">← Back to folders</button>`}<div class="row noprint" role="group" aria-label="Exercises or resources"><button class="lv ${k==="ex"?"on":""}" aria-pressed="${k==="ex"}" data-lallk="ex">Exercises</button><button class="lv ${k==="res"?"on":""}" aria-pressed="${k==="res"}" data-lallk="res">Resources</button></div></div></div>`+
@@ -1890,7 +1893,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-15T15:45";
+const APP_VER="2026-12-15T16:20";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
