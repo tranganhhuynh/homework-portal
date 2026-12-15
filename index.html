@@ -224,6 +224,19 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .lmenu button:hover,.lmenu button:focus{background:#f1f5fb}
 .lmenu .dng{color:#b3261e}
 .hinext{margin-top:6px;font-size:.95rem}
+/* PDF worksheets */
+.wsed{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.wsedp{display:grid;grid-template-columns:110px 1fr;gap:12px;align-items:start;border-top:1px solid var(--line);padding-top:10px}
+.wsedp img{width:110px;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff}
+.wsbody{margin-top:8px}
+.wspage{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 18px}
+.wspage.hasaud{grid-template-columns:minmax(0,1fr) 260px}
+.wspage .wsaud{order:2;position:sticky;top:8px;align-self:start;background:#E1F5EE;color:#085041;border-radius:12px;padding:10px 12px}
+.wsimg{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.wstrk+.wstrk{margin-top:10px}.wstrk audio{width:100%;margin-top:4px}.wstrk iframe{margin-top:4px}
+@media (max-width:760px){.wspage.hasaud{grid-template-columns:minmax(0,1fr)}.wspage .wsaud{order:0;position:static}}
+@media print{.wsdet,.wspage{display:none!important}}
+.meter{height:14px;border-radius:7px;background:#eef2f8;overflow:hidden;margin:6px 0}.meter i{display:block;height:100%}
 .hinote{margin-top:2px}
 .lkeys{margin-top:14px}
 .lkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--mut,#66708f);margin-top:4px}
@@ -343,7 +356,7 @@ function render0(){
  if(!user){el.innerHTML=loginHTML()+verHTML();bind();bind5();return}
  el.innerHTML=`<div class="top"><b>Ms Anh’s Homework Portal</b>${topRight()}</div>`+(user.preview?`<div class="note" role="status">Read-only preview of what ${esc(user.name)} sees. Typing and submitting are turned off, and nothing is saved.</div>`:"")+(user.role==="teacher"?teacherHTML():studentHTML())+(view?modal():"")+verHTML();
  if(user.preview)freeze();
- bindNL();bindLib();bindCreate();bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();
+ bindWS();bindNL();bindLib();bindCreate();bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();
 }
 function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,select,textarea"))return;const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");if(t.classList.contains("vauto")&&!t.classList.contains("vocab"))return;let e=0;Array.from(t.rows[0].cells).forEach((c,i)=>{if(i&&!c.textContent.trim()){c.style.width="150px";e++}});const v=t.classList.contains("vocab"),f=v?200:170,o=v?240:105;if(v){t.classList.add("vauto");const L=[];for(let i=0;i<n;i++){let m=0;Array.from(t.rows).forEach(r=>{if(r.cells[i]){const x=(r.cells[i].querySelector('select')?'x'.repeat(12):r.cells[i].textContent).split(/\n/).reduce((a,l)=>Math.max(a,l.trim().length),0);m=Math.max(m,Math.min(x,48))}});L.push(Math.max(m,11))}const T=L.reduce((a,b)=>a+b,0);L.forEach((x,i)=>{t.rows[0].cells[i].style.width=(x/T*100).toFixed(1)+"%"});return}
 t.rows[0].cells[0].style.width=f+"px";t.style.minWidth=(f+(n-1-e)*o+e*150)+"px"})}catch(e){}}
@@ -383,7 +396,7 @@ function studentHTML(){
 let LIB={cur:null,view:"",allk:"ex",menu:"",add:false,nf:false,fopt:false,msg:"",take:null,sort:"new",q:"",addq:""};
 let MK="quiz",fbx=null;
 const FT={quiz:["Questions","#FAEEDA","#633806","📝"],link:["Game or activity link","#FBEAF0","#72243E","🎮"],html:["Uploaded page","#FAECE7","#712B13","🧩"],
- vocab:["Vocabulary list","#E1F5EE","#085041","🔤"],wordforms:["Word forms","#E6F1FB","#0C447C","🔀"],text:["Text and pictures","#EEEDFE","#3C3489","📄"],grammar:["Grammar lesson","#EAF3DE","#27500A","📘"],rlink:["Link","#EFEFEF","#444444","🔗"]};
+ vocab:["Vocabulary list","#E1F5EE","#085041","🔤"],pdf:["PDF worksheet","#DFF3F7","#0B5563","📑"],wordforms:["Word forms","#E6F1FB","#0C447C","🔀"],text:["Text and pictures","#EEEDFE","#3C3489","📄"],grammar:["Grammar lesson","#EAF3DE","#27500A","📘"],rlink:["Link","#EFEFEF","#444444","🔗"]};
 const fTypeOf=(kind,it)=>kind==="ex"?(it.kind==="link"?"link":it.kind==="html"?"html":"quiz"):(it.type==="link"?"rlink":FT[it.type]?it.type:"text");
 const fById=id=>(S.folders||[]).find(f=>f.id===id);
 const fKids=pid=>(S.folders||[]).filter(f=>(f.parent_id||null)===(pid||null));
@@ -485,7 +498,7 @@ function fTile(kind,it){const ty=fTypeOf(kind,it),[tl,bg,fg,ic]=FT[ty],key=kind+
  const n=kind==="ex"?it.assigned.length:S.students.filter(s=>canSee(it,s)).length,all=kind==="res"&&it.to==="all";
  const who=kind==="ex"?(n?`Given to ${n} student${n===1?"":"s"} · due ${fmt(lastDue(it))}`:"Not given to anyone"):(all?"Everyone":n?`Shared with ${n} student${n===1?"":"s"}`:"Not shared with anyone");
  const here=LIB.cur&&!LIB.q&&!LIB.view;
- const menu=open?`<div class="lmenu" role="menu">${kind==="ex"?`<button data-lview="${it.id}" data-lclose="1">View</button>${it.quiz||it.kind==="link"?`<button data-ledit="${it.id}">Edit</button>`:""}`:`<button data-rview="${it.id}" data-lclose="1">View</button><button data-redit="${it.id}" data-lclose="1">Edit</button>`}<button data-pvx="${kind==="ex"?"ex":"res"}|${it.id}" data-lclose="1">Print</button><button data-fld="${kind}|${it.id}">Folders…</button><button data-lgive="${kind}|${it.id}">Give to students…</button>${kind==="ex"&&it.quiz?`<button data-prac="${it.id}" data-lclose="1">${it.practice!==false?"🎯 Practice: on":"Practice: off"}</button>`:""}${kind==="ex"?(it.archived?`<button data-restore="${it.id}" data-lclose="1">Restore</button>`:`<button data-archive="${it.id}" data-lclose="1">Archive</button>`):""}${here?`<button data-lrem="${kind}|${it.id}">Remove from this folder</button>`:""}<button class="dng" data-${kind==="ex"?"delex":"delr"}="${it.id}" data-lclose="1">Delete</button></div>`:"";
+ const menu=open?`<div class="lmenu" role="menu">${kind==="ex"?`<button data-lview="${it.id}" data-lclose="1">View</button>${it.quiz||it.kind==="link"?`<button data-ledit="${it.id}">Edit</button>`:""}`:`<button data-rview="${it.id}" data-lclose="1">View</button><button data-redit="${it.id}" data-lclose="1">Edit</button>`}${kind==="res"&&it.type==="pdf"?"":`<button data-pvx="${kind==="ex"?"ex":"res"}|${it.id}" data-lclose="1">Print</button>`}<button data-fld="${kind}|${it.id}">Folders…</button><button data-lgive="${kind}|${it.id}">Give to students…</button>${kind==="ex"&&it.quiz?`<button data-prac="${it.id}" data-lclose="1">${it.practice!==false?"🎯 Practice: on":"Practice: off"}</button>`:""}${kind==="ex"?(it.archived?`<button data-restore="${it.id}" data-lclose="1">Restore</button>`:`<button data-archive="${it.id}" data-lclose="1">Archive</button>`):""}${here?`<button data-lrem="${kind}|${it.id}">Remove from this folder</button>`:""}<button class="dng" data-${kind==="ex"?"delex":"delr"}="${it.id}" data-lclose="1">Delete</button></div>`:"";
  const where=(LIB.q||LIB.view)?fOfItem(kind,it.id).map(fPathTxt).sort(cmpName):[];
  return `<div class="ltile ${kind==="ex"&&it.archived?"arch":""} ${open?"open":""}" style="background:${bg};color:${fg}" data-ltile="${key}"><button class="lmore" data-lmore="${key}" aria-expanded="${open}" aria-label="More actions for ${esc(it.title)}" title="More actions">⋯</button><div class="lic" aria-hidden="true">${ic}</div><div class="lnm">${esc(it.title)}</div><div class="lmt">${tl}${kind==="ex"&&it.archived?" · Archived":""}</div><div class="lmt">${who}</div>${where.length?`<div class="lmt">📁 ${esc(where.join(" · "))}</div>`:""}${menu}</div>`}
 function fFolderTile(f){const kids=fKids(f.id).length,n=fCount(f.id);
@@ -523,11 +536,11 @@ function libHTML(){
  else{const fs=fSortFolders(fKids(cur.id)),its=fItemsSorted(fItemIds(cur.id).map(r=>({kind:r.kind,it:fItem(r.kind,r.item_id)})).filter(x=>x.it));
   h+=fs.length||its.length?`<div class="lgrid">${fs.map(fFolderTile).join("")}${its.map(x=>fTile(x.kind,x.it)).join("")}</div>`:`<p class="sub">This folder is empty. Use <b>Add items</b> or <b>New folder</b>.</p>`}
  const keyRow=(t,ks)=>`<div class="lkey"><b>${t}:</b>${ks.map(k=>{const[l,bg,fg,ic]=FT[k];return `<span><i style="background:${bg};color:${fg}">${ic}</i>${l}</span>`}).join("")}</div>`;
- h+=`<div class="lkeys">${keyRow("Exercises",["quiz","link","html"])}${keyRow("Resources",["vocab","wordforms","text","grammar","rlink"])}</div></div>`;
- return h+qviewPanel()+resViewHTML()+noteEditor()+resEditorHTML()+(resDraft?livePrevHTML("redit"):"")}
+ h+=`<div class="lkeys">${keyRow("Exercises",["quiz","link","html"])}${keyRow("Resources",["vocab","wordforms","text","grammar","pdf","rlink"])}</div></div>`;
+ return h+wsEditorHTML()+qviewPanel()+resViewHTML()+noteEditor()+resEditorHTML()+(resDraft?livePrevHTML("redit"):"")}
 function libAllHTML(plain){const k=LIB.allk==="res"?"res":"ex";
  return `<div class="row" style="margin:4px 0 0;gap:8px">${plain?"":`<button data-lgo="${LIB.cur||""}">← Back to folders</button>`}<div class="row noprint" role="group" aria-label="Exercises or resources"><button class="lv ${k==="ex"?"on":""}" aria-pressed="${k==="ex"}" data-lallk="ex">Exercises</button><button class="lv ${k==="res"?"on":""}" aria-pressed="${k==="res"}" data-lallk="res">Resources</button></div></div></div>`+
-  (k==="ex"?exMatrixHTML()+qviewPanel():rscMatrixHTML()+resViewHTML()+noteEditor()+resEditorHTML()+(resDraft?livePrevHTML("redit"):""))}
+  (k==="ex"?exMatrixHTML()+qviewPanel():wsEditorHTML()+rscMatrixHTML()+resViewHTML()+noteEditor()+resEditorHTML()+(resDraft?livePrevHTML("redit"):""))}
 function bindLib(){const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
  bindFolders();
  $$("[data-lgo]").forEach(b=>b.onclick=()=>{LIB.cur=b.dataset.lgo||null;LIB.view="";LIB.menu="";LIB.add=false;LIB.nf=false;LIB.fopt=false;LIB.msg="";LIB.take=null;LIB.q="";libView=null;resView=null;render();window.scrollTo(0,0)});
@@ -571,7 +584,7 @@ document.addEventListener("click",e=>{if(!LIB.menu||tab!=="lib")return;if(e.targ
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&LIB.menu&&tab==="lib"){LIB.menu="";render()}});
 
 /* ---- Create tab ---- */
-const MKS=[["quiz","Exercise: questions (auto-checked or open writing)"],["link","Exercise: game or activity link"],["html","Exercise: upload an HTML page"],["vocab","Resource: vocabulary list"],["wordforms","Resource: word forms"],["text","Resource: text and pictures"],["grammar","Resource: grammar lesson"],["rlink","Resource: link (Google Drive, Docs, Quizlet…)"]];
+const MKS=[["quiz","Exercise: questions (auto-checked or open writing)"],["link","Exercise: game or activity link"],["html","Exercise: upload an HTML page"],["vocab","Resource: vocabulary list"],["wordforms","Resource: word forms"],["text","Resource: text and pictures"],["grammar","Resource: grammar lesson"],["pdf","Resource: PDF worksheet with audio"],["rlink","Resource: link (Google Drive, Docs, Quizlet…)"]];
 function createHTML(){if(!MKS.some(x=>x[0]===MK))MK="quiz";
  let h=`<div class="panel" id="mkbox"><h2>Create</h2><label for="mk_type">What do you want to make?</label><select id="mk_type">${MKS.map(([v,l])=>`<option value="${v}" ${MK===v?"selected":""}>${l}</option>`).join("")}</select></div>`;
  if(["quiz","link","html"].includes(MK)){if(!qb.editId)qb.kind=MK==="link"?"link":"quiz";let f=qbHTML().replace('<label for="qk">Exercise type</label><select id="qk"','<label for="qk" hidden>Exercise type</label><select id="qk" hidden');
@@ -581,6 +594,7 @@ function createHTML(){if(!MKS.some(x=>x[0]===MK))MK="quiz";
    f=f.replace('<h2>Or upload an HTML exercise</h2>','<h2>Choose the HTML file</h2>').replace('Uses the title, instructions and “Who can see this” above.','Uses the title, instructions, “Who can see this” and folders above.')}
   else f=f.replace(/<div class="panel" style="margin-top:16px"><h2>Or upload an HTML exercise<\/h2>[\s\S]*?<p><button class="p" id="qup">Upload and create<\/button><\/p><\/div>/,"");
   return h+f}
+ if(MK==="pdf")return h+wsCreateHTML();
  rf2.type=MK==="rlink"?"link":MK;const keep=rscSub;rscSub="create";let f;try{f=resTeacher()}finally{rscSub=keep}
  return h+f.replace('<label for="ra_type">Type</label><select id="ra_type">','<label for="ra_type" hidden>Type</label><select id="ra_type" hidden>')}
 function bindCreate(){const s=document.getElementById("mk_type");if(s)s.onchange=()=>{if(typeof qbRead==="function"&&document.getElementById("qt"))try{qbRead()}catch(e){}MK=s.value;if(["vocab","wordforms","text","grammar","rlink"].includes(MK)){rf2.type=MK==="rlink"?"link":MK}render()}}
@@ -787,16 +801,159 @@ window.addEventListener("message",e=>{const f=document.getElementById("exf");if(
  const sv=document.getElementById("hsv");if(sv)sv.textContent="Progress saved "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})});
 const LC={Starters:"#ffe0e6",Movers:"#fff0bf",Flyers:"#d9f3e0",KET:"#d6ebff",PET:"#e8ddff",IELTS:"#ffe3cc"};
 const chip=l=>`<span class="chip" style="background:${LC[l]||"#e9eef5"}">${esc(l)}</span>`;
-const RTY={link:["🔗","Link","#d6ebff","#4a90d9"],vocab:["📝","Vocabulary list","#d9f3e0","#3aa66a"],text:["📄","Reading","#ffe9b8","#f2a900"],grammar:["📘","Grammar","#e8ddff","#7c5cd6"],wordforms:["🔤","Word forms","#ffe0ee","#d6457f"]};
+const RTY={pdf:["📑","PDF worksheet","#dff3f7","#0b8aa0"],link:["🔗","Link","#d6ebff","#4a90d9"],vocab:["📝","Vocabulary list","#d9f3e0","#3aa66a"],text:["📄","Reading","#ffe9b8","#f2a900"],grammar:["📘","Grammar","#e8ddff","#7c5cd6"],wordforms:["🔤","Word forms","#ffe0ee","#d6457f"]};
+/* ===== 📑 PDF worksheets with audio (update-42, 15 Dec 2026) =====
+   Resource type "pdf". The teacher's PDF is turned into page pictures in the browser (PDF.js, loaded only when
+   needed), shrunk to JPEG (~150 KB a page) and uploaded to the PRIVATE storage bucket "worksheets" as
+   <resource id>/p<n>-<stamp>.jpg. r.words = {pages:[{p,w,h,b}], audio:{"<page number>":[{l,u}]}, file, bytes}.
+   Audio stays as Google Drive / YouTube / mp3 links (no site storage). Students see pages through short-lived
+   signed links; there is no download or print button for students. Settings → Storage shows the space used. */
+const WS_LIMIT=1024*1024*1024,WS_MAXP=40;
+let WS={f:null,edit:null,e:null,urls:{},open:new Set(),del:{},sort:"big",busy:false,prog:""};
+const wsNewDraft=()=>({title:"",desc:"",to:"all",sel:[],pages:[],audio:{},file:"",err:""});
+const wsMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
+const wsPages=r=>(r&&r.words&&Array.isArray(r.words.pages))?r.words.pages:[];
+const wsBytes=r=>(r&&r.words&&r.words.bytes)||wsPages(r).reduce((n,p)=>n+(p.b||0),0);
+const wsTracks=(r,n)=>((r&&r.words&&r.words.audio)||{})[n]||[];
+const wsTrackCount=r=>Object.values((r&&r.words&&r.words.audio)||{}).reduce((n,a)=>n+a.length,0);
+function loadPDFJS(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);return new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js";
+ s.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";res(window.pdfjsLib)}catch(e){rej(e)}};s.onerror=()=>rej(new Error("Could not load the PDF reader. Check your internet connection."));document.head.appendChild(s)})}
+const wsToBlob=(c,qu)=>new Promise(r=>c.toBlob(b=>r(b),"image/jpeg",qu));
+/* PDF file → shrunk page pictures (Blob + preview URL). onProg(i,n) is called per page. */
+async function wsReadPDF(file,onProg){if(!file)throw new Error("Choose a PDF file.");if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf")throw new Error("This is not a PDF file.");
+ if(file.size>60*1048576)throw new Error("This PDF is bigger than 60 MB. Split it into smaller files.");
+ const lib=await loadPDFJS(),doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+ if(doc.numPages>WS_MAXP)throw new Error(`This PDF has ${doc.numPages} pages. A worksheet can have at most ${WS_MAXP}; split it into smaller files.`);
+ const out=[];for(let i=1;i<=doc.numPages;i++){onProg&&onProg(i,doc.numPages);const pg=await doc.getPage(i),v1=pg.getViewport({scale:1});
+  let blob=null,w=0,h=0;for(const[W,qu]of[[1240,.72],[1240,.6],[1000,.55],[800,.5]]){const sc=Math.min(2.5,W/v1.width),v=pg.getViewport({scale:sc}),c=document.createElement("canvas");c.width=Math.round(v.width);c.height=Math.round(v.height);
+   const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:v}).promise;blob=await wsToBlob(c,qu);w=c.width;h=c.height;c.width=c.height=0;if(blob&&blob.size<=450*1024)break}
+  if(!blob)throw new Error("Could not read page "+i+" of the PDF.");out.push({blob,url:URL.createObjectURL(blob),w,h,b:blob.size})}
+ try{doc.destroy()}catch(e){}return out}
+async function wsUpload(rid,pages,onProg){const st=Date.now().toString(36),out=[];
+ for(let i=0;i<pages.length;i++){onProg&&onProg(i+1,pages.length);const path=`${rid}/p${i+1}-${st}.jpg`;
+  const{error}=await sb.storage.from("worksheets").upload(path,pages[i].blob,{contentType:"image/jpeg",upsert:true,cacheControl:"31536000"});
+  if(error)throw new Error(/bucket|not found/i.test(error.message||"")?"The storage space for worksheets is not set up yet (update-42.sql).":(error.message||String(error)));
+  out.push({p:path,w:pages[i].w,h:pages[i].h,b:pages[i].b})}return out}
+async function wsRemoveFiles(paths){if(!paths||!paths.length)return;try{await sb.storage.from("worksheets").remove(paths)}catch(e){}}
+const wsCleanAudio=a=>{const o={};Object.entries(a||{}).forEach(([n,l])=>{const k=(l||[]).map(t=>({l:String(t.l||"").trim().slice(0,60)||"Audio",u:String(t.u||"").trim()})).filter(t=>t.u);if(k.length)o[n]=k});return o};
+/* audio editor for one page (create and edit) */
+function wsAudEdHTML(pfx,n,list){return `<div class="wsaed">${(list||[]).map((t,k)=>`<div class="row" style="gap:6px;margin:4px 0;align-items:center"><input class="${pfx}_al" data-n="${n}" data-k="${k}" value="${esc(t.l||"")}" placeholder="Track 12" aria-label="Label for audio ${k+1} on page ${n}" style="width:120px"><input class="${pfx}_au" data-n="${n}" data-k="${k}" value="${esc(t.u||"")}" placeholder="Google Drive link of the audio" aria-label="Link for audio ${k+1} on page ${n}" style="flex:1;min-width:180px"><button data-${pfx}del="${n}|${k}" aria-label="Remove audio ${k+1} on page ${n}">✕</button><span class="wrong wsbad" style="margin:0" ${t.u&&!audioInfo(t.u)?"":"hidden"}>Not a valid link</span></div>`).join("")}<button data-${pfx}add="${n}">＋ Add audio</button> <span class="sub">Paste a Google Drive link (shared: Anyone with the link), YouTube or an mp3 link</span></div>`}
+function wsPageEdHTML(pfx,pages,audio,srcOf){return pages.length?`<div class="wsed">${pages.map((p,i)=>`<div class="wsedp"><img src="${esc(srcOf(p,i))}" alt="Page ${i+1}" loading="lazy"><div><b>Page ${i+1}</b>${wsAudEdHTML(pfx,i+1,audio[i+1])}</div></div>`).join("")}</div>`:""}
+function wsReadAud(pfx,audio){document.querySelectorAll(`.${pfx}_al`).forEach(i=>{const a=audio[i.dataset.n];if(a&&a[i.dataset.k])a[i.dataset.k].l=i.value});document.querySelectorAll(`.${pfx}_au`).forEach(i=>{const a=audio[i.dataset.n];if(a&&a[i.dataset.k])a[i.dataset.k].u=i.value})}
+function wsWhoHTML(f){const studs=S.students.slice().sort((a,b)=>cmpName(a.name,b.name));
+ return `<label for="ws_to">Who can see this</label><select id="ws_to" style="width:auto"><option value="all" ${f.to==="all"?"selected":""}>Everyone</option><option value="chosen" ${f.to==="chosen"?"selected":""}>Chosen students</option><option value="none" ${f.to==="none"?"selected":""}>Not shared with anyone (share it later)</option></select>${f.to==="chosen"?`<div class="row" style="margin-top:6px;flex-wrap:wrap">${studs.map(s=>`<label class="pick"><input type="checkbox" class="ws_sel" value="${s.id}" ${f.sel.includes(s.id)?"checked":""}> ${esc(s.name)}</label>`).join("")}</div>`:""}`}
+/* Create tab */
+function wsCreateHTML(){const f=WS.f||(WS.f=wsNewDraft()),tot=f.pages.reduce((n,p)=>n+p.b,0),used=wsUsed();
+ return `<div class="panel" id="wsnew"><h2>📑 New PDF worksheet</h2><p class="sub">Choose a PDF: the site turns each page into a picture (shrunk to save space) and you can add audio next to any page. Audio stays in your Google Drive and uses no site space. Your PDF itself is not uploaded or changed.</p>
+ <label for="ws_title">Title</label><input id="ws_title" maxlength="120" value="${esc(f.title)}" placeholder="e.g. Unit 3 Listening">
+ <label for="ws_desc">Short note for students (optional)</label><textarea id="ws_desc" rows="2">${esc(f.desc)}</textarea>
+ <label for="ws_file">PDF file</label><input type="file" id="ws_file" accept="application/pdf,.pdf" ${WS.busy?"disabled":""}>
+ ${WS.prog?`<div class="note" role="status">${esc(WS.prog)}</div>`:""}${f.err?`<p class="wrong" role="alert">${esc(f.err)}</p>`:""}
+ ${f.pages.length?`<div class="note" role="status">“${esc(f.file)}” → ${f.pages.length} page${f.pages.length===1?"":"s"}, shrunk to <b>${wsMB(tot)}</b> on the site. Storage after saving: ${wsMB(used+tot)} of 1 GB.</div>${wsPageEdHTML("wsa",f.pages,f.audio,p=>p.url)}`:""}
+ ${wsWhoHTML(f)}${fldPickHTML("rf2")}
+ <p class="row" style="margin-top:14px"><button class="p" id="ws_save" ${WS.busy||!f.pages.length?"disabled":""}>${WS.busy?"Saving…":"Save worksheet"}</button></p></div>`}
+function wsReadForm(){const f=WS.f;if(!f)return;const g=id=>document.getElementById(id);if(g("ws_title"))f.title=g("ws_title").value;if(g("ws_desc"))f.desc=g("ws_desc").value;if(g("ws_to"))f.to=g("ws_to").value;
+ if(f.to==="chosen")f.sel=[...document.querySelectorAll(".ws_sel")].filter(c=>c.checked).map(c=>c.value);wsReadAud("wsa",f.audio)}
+function bindWS(){const g=id=>document.getElementById(id),$$=s=>document.querySelectorAll(s);
+ if(g("ws_file"))g("ws_file").onchange=async e=>{const file=e.target.files[0];if(!file)return;wsReadForm();const f=WS.f;f.err="";WS.busy=true;WS.prog="Reading the PDF…";render();
+  try{const pages=await wsReadPDF(file,(i,n)=>{WS.prog=`Reading page ${i} of ${n}…`;const el=document.querySelector("#wsnew .note[role=status]");if(el)el.textContent=WS.prog});
+   f.pages.forEach(p=>URL.revokeObjectURL(p.url));f.pages=pages;f.file=file.name;if(!f.title.trim())f.title=file.name.replace(/\.pdf$/i,"").replace(/[_-]+/g," ").trim();Object.keys(f.audio).forEach(k=>{if(+k>pages.length)delete f.audio[k]})}
+  catch(x){f.err=x.message||String(x)}WS.busy=false;WS.prog="";render()};
+ if(g("ws_to"))g("ws_to").onchange=()=>{wsReadForm();render()};
+ $$("[data-wsaadd]").forEach(b=>b.onclick=()=>{wsReadForm();const n=b.dataset.wsaadd;(WS.f.audio[n]=WS.f.audio[n]||[]).push({l:"Track "+((wsTrackCount({words:{audio:WS.f.audio}}))+1),u:""});render();const i=document.querySelector(`.wsa_au[data-n="${n}"][data-k="${WS.f.audio[n].length-1}"]`);if(i)i.focus()});
+ $$("[data-wsadel]").forEach(b=>b.onclick=()=>{wsReadForm();const[n,k]=b.dataset.wsadel.split("|");WS.f.audio[n].splice(+k,1);if(!WS.f.audio[n].length)delete WS.f.audio[n];render()});
+ /* check an audio link without redrawing the page (a redraw here would swallow a tap on the next button) */
+ const wsChk=i=>{const w=i.parentElement.querySelector(".wsbad");if(w)w.hidden=!(i.value.trim()&&!audioInfo(i.value))};
+ $$(".wsa_au").forEach(i=>i.onchange=()=>{wsReadForm();wsChk(i)});
+ if(g("ws_save")&&!g("ws_save").wsb){const b=g("ws_save");b.wsb=1;b.onclick=()=>withFolders("res","rf2",wsSave)}
+ /* editor */
+ if(g("wse_file"))g("wse_file").onchange=async e=>{const file=e.target.files[0];if(!file)return;wsReadEdit();const d=WS.e;d.err="";WS.busy=true;WS.prog="Reading the PDF…";render();
+  try{const pages=await wsReadPDF(file,(i,n)=>{WS.prog=`Reading page ${i} of ${n}…`;const el=document.querySelector("#wsedit .note[role=status]");if(el)el.textContent=WS.prog});(d.newPages||[]).forEach(p=>URL.revokeObjectURL(p.url));d.newPages=pages;d.file=file.name}
+  catch(x){d.err=x.message||String(x)}WS.busy=false;WS.prog="";render()};
+ $$("[data-wseadd]").forEach(b=>b.onclick=()=>{wsReadEdit();const n=b.dataset.wseadd;(WS.e.audio[n]=WS.e.audio[n]||[]).push({l:"Track "+(wsTrackCount({words:{audio:WS.e.audio}})+1),u:""});render();const i=document.querySelector(`.wse_au[data-n="${n}"][data-k="${WS.e.audio[n].length-1}"]`);if(i)i.focus()});
+ $$("[data-wsedel]").forEach(b=>b.onclick=()=>{wsReadEdit();const[n,k]=b.dataset.wsedel.split("|");WS.e.audio[n].splice(+k,1);if(!WS.e.audio[n].length)delete WS.e.audio[n];render()});
+ $$(".wse_au").forEach(i=>i.onchange=()=>{wsReadEdit();wsChk(i)});
+ if(g("wse_cancel"))g("wse_cancel").onclick=()=>{(WS.e&&WS.e.newPages||[]).forEach(p=>URL.revokeObjectURL(p.url));WS.edit=null;WS.e=null;render()};
+ if(g("wse_save"))g("wse_save").onclick=wsSaveEdit;
+ /* student/teacher view: load the pictures when a worksheet is opened */
+ $$("details[data-wsd]").forEach(d=>d.ontoggle=()=>{const id=d.dataset.wsd;if(d.open){WS.open.add(id);const r=S.res.find(x=>x.id===id);if(r&&!wsUrlsOk(r))wsLoad(r)}else WS.open.delete(id)});
+ $$("img.wsimg").forEach(i=>{i.oncontextmenu=e=>e.preventDefault();i.ondragstart=e=>e.preventDefault()});
+ /* Settings → Storage */
+ if(g("ws_sort"))g("ws_sort").onchange=e=>{WS.sort=e.target.value;try{localStorage.setItem("wsSort",WS.sort)}catch(x){}render()};
+ $$("[data-wsdel]").forEach(b=>b.onclick=()=>{const r=S.res.find(x=>x.id===b.dataset.wsdel);if(r&&confirm(`Delete the worksheet “${r.title}” and its ${wsPages(r).length} page pictures (${wsMB(wsBytes(r))})? Students will not see it any more. Your PDF and audio in Google Drive are not touched.`))resDelete(r.id)});
+}
+async function wsSave(){wsReadForm();const f=WS.f,title=f.title.trim();if(!title)return say("Add a title.");if(!f.pages.length)return say("Choose a PDF file.");
+ if(f.to==="chosen"&&!f.sel.length)return say("Tick at least one student.");
+ const bad=Object.entries(f.audio).find(([n,l])=>l.some(t=>t.u.trim()&&!audioInfo(t.u)));if(bad)return say(`An audio link on page ${bad[0]} is not valid. Paste a Google Drive, YouTube or mp3 link.`);
+ if(wsUsed()+f.pages.reduce((n,p)=>n+p.b,0)>WS_LIMIT*0.98)return say("There is not enough storage left. Delete worksheets you no longer use (Settings → Storage).");
+ const rid="r"+Date.now();WS.busy=true;WS.prog="Uploading…";render();
+ try{const pages=await wsUpload(rid,f.pages,(i,n)=>{WS.prog=`Uploading page ${i} of ${n}…`;const el=document.querySelector("#wsnew .note[role=status]");if(el)el.textContent=WS.prog});
+  const r={id:rid,type:"pdf",title,to:f.to==="chosen"?f.sel.slice():f.to==="none"?[]:"all",description:f.desc.trim(),words:{pages,audio:wsCleanAudio(f.audio),file:f.file,bytes:pages.reduce((n,p)=>n+p.b,0)}};
+  S.res.push(r);save();f.pages.forEach(p=>URL.revokeObjectURL(p.url));WS.f=null;rf2.fld=undefined;WS.busy=false;WS.prog="";toast("Worksheet saved");render()}
+ catch(x){WS.busy=false;WS.prog="";say("Could not save the worksheet: "+(x.message||x));render()}}
+/* Edit (replaces the general resource editor for worksheets) */
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-redit]"):null;if(!b)return;const r=S.res.find(x=>x.id===b.dataset.redit);if(!r||r.type!=="pdf")return;
+ e.preventDefault();e.stopImmediatePropagation();LIB.menu="";WS.edit=r.id;WS.e={title:r.title,desc:r.description||"",audio:JSON.parse(JSON.stringify((r.words&&r.words.audio)||{})),newPages:null,file:"",err:""};if(!wsUrlsOk(r))wsLoad(r);render();setTimeout(()=>{const p=document.getElementById("wsedit");if(p)p.scrollIntoView({behavior:"smooth",block:"start"})},50)},true);
+function wsReadEdit(){const d=WS.e,g=id=>document.getElementById(id);if(!d)return;if(g("wse_title"))d.title=g("wse_title").value;if(g("wse_desc"))d.desc=g("wse_desc").value;wsReadAud("wse",d.audio)}
+function wsEditorHTML(){const r=WS.edit&&S.res.find(x=>x.id===WS.edit);if(!r||!WS.e){WS.edit=null;return""}const d=WS.e,U=WS.urls[r.id];
+ const pages=d.newPages||wsPages(r),src=(p,i)=>d.newPages?p.url:(U&&U.list[i])||"";
+ return `<div class="panel" id="wsedit"><h2>Edit worksheet: ${esc(r.title)}</h2>
+ <label for="wse_title">Title</label><input id="wse_title" maxlength="120" value="${esc(d.title)}">
+ <label for="wse_desc">Short note for students (optional)</label><textarea id="wse_desc" rows="2">${esc(d.desc)}</textarea>
+ <label for="wse_file">Replace the PDF (optional)</label><input type="file" id="wse_file" accept="application/pdf,.pdf" ${WS.busy?"disabled":""}><div class="sub">Audio stays on the same page numbers. The old page pictures are deleted when you save.</div>
+ ${WS.prog?`<div class="note" role="status">${esc(WS.prog)}</div>`:""}${d.err?`<p class="wrong" role="alert">${esc(d.err)}</p>`:""}
+ ${d.newPages?`<div class="note">New PDF “${esc(d.file)}”: ${d.newPages.length} pages, ${wsMB(d.newPages.reduce((n,p)=>n+p.b,0))} (was ${wsPages(r).length} pages, ${wsMB(wsBytes(r))}).</div>`:""}
+ ${wsPageEdHTML("wse",pages,d.audio,src)}
+ <p class="row" style="margin-top:14px"><button class="p" id="wse_save" ${WS.busy?"disabled":""}>${WS.busy?"Saving…":"Save changes"}</button><button id="wse_cancel">Cancel</button></p></div>`}
+async function wsSaveEdit(){wsReadEdit();const r=S.res.find(x=>x.id===WS.edit),d=WS.e;if(!r||!d)return;const title=d.title.trim();if(!title)return say("Add a title.");
+ const bad=Object.entries(d.audio).find(([n,l])=>l.some(t=>t.u.trim()&&!audioInfo(t.u)));if(bad)return say(`An audio link on page ${bad[0]} is not valid. Paste a Google Drive, YouTube or mp3 link.`);
+ WS.busy=true;render();
+ try{let pages=wsPages(r),old=[];if(d.newPages){pages=await wsUpload(r.id,d.newPages,(i,n)=>{WS.prog=`Uploading page ${i} of ${n}…`;const el=document.querySelector("#wsedit .note[role=status]");if(el)el.textContent=WS.prog});old=wsPages(r).map(p=>p.p);d.newPages.forEach(p=>URL.revokeObjectURL(p.url))}
+  const audio=wsCleanAudio(d.audio);Object.keys(audio).forEach(k=>{if(+k>pages.length)delete audio[k]});
+  r.title=title;r.description=d.desc.trim();r.words={...(r.words||{}),pages,audio,file:d.newPages?d.file:(r.words&&r.words.file)||"",bytes:pages.reduce((n,p)=>n+(p.b||0),0)};
+  save();if(old.length){delete WS.urls[r.id];await wsRemoveFiles(old)}WS.edit=null;WS.e=null;WS.busy=false;WS.prog="";toast("Worksheet saved");render()}
+ catch(x){WS.busy=false;WS.prog="";say("Could not save the worksheet: "+(x.message||x));render()}}
+/* Delete: one place for all resources (worksheet pictures are removed after the resource is deleted) */
+function resDelete(id){const r=S.res.find(x=>x.id===id);if(r&&r.type==="pdf")WS.del[id]=wsPages(r).map(p=>p.p);delRes.push(id);S.res=S.res.filter(x=>x.id!==id);if(resView===id)resView=null;if(WS.edit===id){WS.edit=null;WS.e=null}save();render()}
+/* Showing the pages (students and teacher View) */
+const wsUrlsOk=r=>{const U=WS.urls[r.id];return U&&U.exp>Date.now()&&U.list.length===wsPages(r).length&&U.key===wsPages(r).map(p=>p.p).join()};
+async function wsLoad(r){if(WS.urls[r.id]&&WS.urls[r.id].loading)return;const paths=wsPages(r).map(p=>p.p);if(!paths.length)return;WS.urls[r.id]={loading:true,list:[],exp:0,key:""};
+ try{const{data,error}=await sb.storage.from("worksheets").createSignedUrls(paths,3600);if(error)throw error;
+  WS.urls[r.id]={list:paths.map(p=>{const x=(data||[]).find(d=>d.path===p);return x&&x.signedUrl||""}),exp:Date.now()+50*60000,key:paths.join()}}
+ catch(e){WS.urls[r.id]={list:[],exp:0,key:"",err:e.message||String(e)}}render()}
+function wsAudio(u,label){const a=audioInfo(u);if(!a)return"";
+ return a.t==="file"?`<audio controls preload="none" src="${esc(a.src)}" aria-label="${esc(label)}">Your browser can’t play this audio.</audio>`
+  :`<iframe src="${esc(a.src)}" title="${esc(label)}" loading="lazy" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" style="width:100%;height:${a.t==="yt"?"200":"80"}px;border:0;border-radius:10px"></iframe>`}
+function wsViewHTML(r){const P=wsPages(r);if(!P.length)return`<div class="empty">This worksheet has no pages yet.</div>`;const U=WS.urls[r.id];
+ if(U&&U.err)return`<p class="wrong">The pages could not be loaded. Press Refresh and try again.</p>`;
+ if(!wsUrlsOk(r)){if(!U||!U.loading)setTimeout(()=>wsLoad(r),0);return`<div class="sub">Loading the pages…</div>`}
+ return P.map((p,i)=>{const T=wsTracks(r,i+1);return `<div class="wspage ${T.length?"hasaud":""}">${T.length?`<div class="wsaud">${T.map((t,k)=>`<div class="wstrk"><b>🔊 ${esc(t.l||"Audio")}</b>${wsAudio(t.u,(t.l||"Audio")+", page "+(i+1))}</div>`).join("")}</div>`:""}<img class="wsimg" src="${esc(U.list[i])}" alt="Page ${i+1} of ${esc(r.title)}" width="${p.w}" height="${p.h}" loading="lazy" draggable="false"></div>`}).join("")}
+function wsCardHTML(r,head){const n=wsPages(r).length,t=wsTrackCount(r);
+ return head(esc(r.title)," · "+n+" page"+(n===1?"":"s")+(t?" · "+t+" audio":""))+`<details class="gdet wsdet" data-wsd="${r.id}" ${WS.open.has(r.id)?"open":""}><summary>Open the worksheet</summary><div class="wsbody">${WS.open.has(r.id)?wsViewHTML(r):""}</div></details>`}
+/* Settings → Storage */
+const wsUsed=()=>S.res.filter(r=>r.type==="pdf").reduce((n,r)=>n+wsBytes(r),0);
+function wsStorageHTML(){if(!user||user.role!=="teacher")return"";try{WS.sort=localStorage.getItem("wsSort")||WS.sort}catch(e){}
+ const L=S.res.filter(r=>r.type==="pdf"),used=wsUsed(),pc=Math.min(100,used/WS_LIMIT*100),avg=L.length?used/L.length:0;
+ const given=r=>r.lastGiven?Date.parse(r.lastGiven):0;
+ const srt=L.slice().sort((a,b)=>WS.sort==="small"?wsBytes(a)-wsBytes(b):WS.sort==="old"?given(a)-given(b)||wsBytes(b)-wsBytes(a):WS.sort==="new"?given(b)-given(a):wsBytes(b)-wsBytes(a));
+ const gtxt=r=>r.lastGiven?fmtY(Date.parse(r.lastGiven)):(r.to==="all"||(Array.isArray(r.to)&&r.to.length)?"Not recorded":"Not given yet");
+ return `<div class="panel" id="wsstore"><h2>💾 Storage for PDF worksheets</h2><div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pc)}" aria-label="Storage used"><i style="width:${Math.max(pc,used?1:0)}%;background:${pc>=90?"#c0392b":pc>=70?"#e0a100":"#1D9E75"}"></i></div>
+ <p style="margin:6px 0"><b>${wsMB(used)}</b> of 1 GB used · ${L.length} worksheet${L.length===1?"":"s"}${avg?` · about ${Math.floor((WS_LIMIT-used)/avg).toLocaleString("en-GB")} more of this size would fit`:""}</p>
+ <p class="sub" style="margin-top:0">This is the free Supabase storage (1 GB). Only the page pictures count; audio stays in your Google Drive. The exact amount and the monthly downloads are in Supabase → Usage. Page pictures are not in the backup files (re-make a worksheet from its PDF if ever needed).</p>
+ ${pc>=70?`<div class="note" role="alert" style="background:#fff3d6"><b>Storage is ${Math.round(pc)}% full.</b> Delete worksheets you no longer use (list below) to free space.</div>`:""}
+ ${L.length?`<div class="row" style="align-items:flex-end;margin-top:10px"><h3 style="margin:0 auto 4px 0">Free up space</h3><div><label for="ws_sort" style="margin-top:0">Sort</label><select id="ws_sort" style="width:auto">${mxOpt([["big","Biggest first"],["small","Smallest first"],["old","Given longest ago first"],["new","Given most recently first"]],WS.sort)}</select></div></div>
+ <div class="scroll"><table class="stk vauto"><thead><tr><th>Worksheet</th><th>Size</th><th>Pages</th><th>Last given</th><th></th></tr></thead><tbody>${srt.map(r=>`<tr><td>${esc(r.title)}</td><td>${wsMB(wsBytes(r))}</td><td>${wsPages(r).length}</td><td>${esc(gtxt(r))}</td><td><button class="dng" data-wsdel="${r.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="sub">No PDF worksheets yet. Make one in Create → “Resource: PDF worksheet with audio”.</p>`}</div>`}
+
 function resCard(r){
  let inner;const ty=RTY[r.type]||RTY.text;
  const head=(title,more)=>`<div class="rtitle"><span class="rico" aria-hidden="true">${ty[0]}</span><span class="rt">${title}</span><span class="rchip" style="background:${ty[2]}">${ty[1]}${more||""}</span></div>`;
  if(r.type==="text")inner=head(esc(r.title));
  else if(r.type==="grammar")inner=head(esc(r.title))+`${r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}<details class="gdet"><summary>Open the lesson</summary><div class="gbody">${gbView((r.words&&r.words.blocks)||[],r.id)}</div></details>`;
  else if(r.type==="wordforms")inner=head(esc(r.title)," · "+nW(((r.words&&r.words.wf&&r.words.wf.rows)||[]).length))+`${r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}<div class="row" style="margin:6px 0"><input type="search" class="vsearch" data-ws="${r.id}" placeholder="Search a word…" aria-label="Search in ${esc(r.title)}" style="max-width:340px"><button data-vprac="${r.id}">Practise this list</button></div><details class="gdet" data-wd="${r.id}"><summary>Open the word forms</summary><div class="gbody">${wfView(r.words&&r.words.wf,r.id)}</div></details>`;
+ else if(r.type==="pdf")inner=wsCardHTML(r,head);
  else if(r.type==="link")inner=head(`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)} ↗</a>`);
  else{const V=vocabTable(r),tc=vTopicCol(V.cols);inner=head(esc(r.title)," · "+nW(V.rows.length))+`${r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:""}<div class="row" style="margin:6px 0"><input type="search" class="vsearch" data-vs="${r.id}" placeholder="Search a word…" aria-label="Search in ${esc(r.title)}" style="max-width:340px"><button data-vprac="${r.id}">Practise this list</button></div>${srsListHTML(r)}<details class="gdet" data-vd="${r.id}"><summary>Open the list</summary><div class="scroll"><table class="vocab"><thead><tr>${V.cols.map((c,k)=>k===tc?`<th>${vTopicSel(r.id,V,tc)}</th>`:`<th>${esc(c)}</th>`).join("")}${srsShowNext(r)?`<th>Next review</th>`:""}</tr></thead><tbody>${V.rows.map(row=>`<tr${tc>=0?` data-tp="${esc(vTopicOf(row[tc]))}" style="display:none"`:""}>${row.map(c=>`<td>${fmtText(c)}</td>`).join("")}${srsShowNext(r)?`<td>${srsNextCell(r,row)}</td>`:""}</tr>`).join("")}</tbody></table></div>${tc>=0?`<div class="sub vhint" style="margin:8px 2px">Choose a topic in the heading to see its words. Or type in the search box to look in all topics.</div>`:""}<div class="sub vnone" hidden>No matching words.</div></details>`}
- return `<div class="res rc" id="rc-${esc(r.id)}" style="border-left-color:${ty[3]}"><div style="flex:1">${inner}${(()=>{const body=(r.type!=="vocab"&&r.type!=="grammar"&&r.type!=="wordforms"&&r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:"")+(r.type==="text"?textBlocksView(r)+picsHTML(r):"");return r.type==="text"&&r.words&&r.words.fold&&body?`<details class="gdet"><summary>Open the lesson</summary><div class="gbody">${body}</div></details>`:body})()}${(user&&user.role==="student"&&(r.notes||{})[user.id])?`<div class="rnote"><b>Note from Ms Anh:</b> <span>${fmtText(r.notes[user.id])}</span></div>`:""}</div></div>`;
+ return `<div class="res rc" id="rc-${esc(r.id)}" style="border-left-color:${ty[3]}"><div style="flex:1">${inner}${(()=>{const body=(r.type!=="vocab"&&r.type!=="grammar"&&r.type!=="wordforms"&&r.type!=="pdf"&&r.description?`<div class="rdesc">${fmtText(r.description)}</div>`:"")+(r.type==="text"?textBlocksView(r)+picsHTML(r):"");return r.type==="text"&&r.words&&r.words.fold&&body?`<details class="gdet"><summary>Open the lesson</summary><div class="gbody">${body}</div></details>`:body})()}${(user&&user.role==="student"&&(r.notes||{})[user.id])?`<div class="rnote"><b>Note from Ms Anh:</b> <span>${fmtText(r.notes[user.id])}</span></div>`:""}</div></div>`;
 }
 const acc=r=>Array.isArray(r.to)?r.to:"all";
 const canSee=(r,u)=>{const a=acc(r);return a==="all"||a.includes(u.id)};
@@ -835,7 +992,7 @@ function resStudent(){
  return `<div class="panel"><h2>Resources</h2>`+(mine.length>1?`<label for="rq" style="margin-top:0">Search all resources</label><input type="search" id="rq" class="vsearch" placeholder="Type a word, a grammar point or a topic" autocomplete="off" style="max-width:420px"><div id="rres" aria-live="polite"></div>`:"")+(mine.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_srs","srs",SA)}</div>`:"")+(mine.length?mine.slice().sort(byTitle("srs",r=>r.title)).map(r=>resCard(r)).join(""):`<div class="empty">No resources have been shared with you yet.</div>`)+`</div>`;
 }
 let nedit=null,rf2={type:"link",title:"",url:"",words:"",to:"all",sel:[],notes:{},desc:"",pics:[],gb:[],wf:""};
-const TL={link:"Link",vocab:"Vocabulary list",text:"Text and pictures",grammar:"Grammar lesson",wordforms:"Word forms"};
+const TL={link:"Link",vocab:"Vocabulary list",text:"Text and pictures",grammar:"Grammar lesson",wordforms:"Word forms",pdf:"PDF worksheet"};
 /* ===== Grammar lessons: block builder (teacher) and lesson view (student) ===== */
 const GB_TYPES={h:"Heading",sub:"Sub-heading",p:"Text",tbl:"Table",ex:"Example sentences",tip:"Tip box",img:"Picture"};
 const gbNew=t=>t==="h"||t==="sub"?{t,x:""}:t==="p"||t==="tip"||t==="ex"?{t,x:""}:t==="img"?{t:"img",src:"",cap:""}:{t:"tbl",cols:["",""],rows:[["",""],["",""]]};
@@ -1095,7 +1252,7 @@ async function loadAll(uid,keep,silent){
   s2.hasDue=es.some(x=>"due"in x);
   sbm.forEach(r=>{s2.subs[r.exercise_id+"_"+r.student_id]=mapSub(r)});
   s2.res=rs.map(r=>{const rows=ra.filter(a=>a.resource_id===r.id),notes={};rows.forEach(a=>{if(a.note)notes[a.student_id]=a.note});
-   return{id:r.id,title:r.title,type:r.type,url:r.url,words:r.words||undefined,description:r.description||"",notes,to:T?(r.to_all?"all":rows.filter(a=>a.has_access).map(a=>a.student_id)):"all"}});
+   return{id:r.id,title:r.title,type:r.type,url:r.url,words:r.words||undefined,description:r.description||"",lastGiven:r.last_given||null,notes,to:T?(r.to_all?"all":rows.filter(a=>a.has_access).map(a=>a.student_id)):"all"}});
   s2.activity={};act.forEach(a=>{s2.activity[a.student_id]=a});
   s2.lessons=[];s2.lesOk=false;s2.lcom={};s2.lsheet={};s2.lcfg=null;try{s2.lessons=await q(sb.from("lessons").select("*"))||[];s2.lesOk=true}catch(e){}
   if(T&&s2.lesOk){try{(await q(sb.from("lesson_comments").select("*"))||[]).forEach(r=>s2.lcom[r.lesson_id]=r.comment)}catch(e){}try{(await q(sb.from("lesson_sheets").select("*"))||[]).forEach(r=>s2.lsheet[r.student_id]={url:r.sheet_url,prefix:r.tab_prefix,days:r.usual_days||"",start:r.usual_start||"",end:r.usual_end||"",countBy:r.count_by==="sessions"?"sessions":"hours",hasCount:r.count_by!==undefined})}catch(e){}try{const c=await q(sb.from("lesson_config").select("*"));s2.lcfg=(c&&c[0])||null}catch(e){}}
@@ -1157,7 +1314,7 @@ async function pushAllRun(){
     for(const r of chg){const gone=(S.accKeys[r.id]||[]).filter(i=>!keep[r.id].includes(i));if(gone.length)await q(sb.from("resource_access").delete().eq("resource_id",r.id).in("student_id",gone))}
     chg.forEach(r=>{S.resSig[r.id]=sigR(r);S.accKeys[r.id]=keep[r.id]});
    }
-   if(delRes.length){const g=delRes.slice();await q(sb.from("resources").delete().in("id",g));delRes=delRes.filter(x=>!g.includes(x))}
+   if(delRes.length){const g=delRes.slice();await q(sb.from("resources").delete().in("id",g));delRes=delRes.filter(x=>!g.includes(x));for(const id of g){if(WS.del[id]){await wsRemoveFiles(WS.del[id]);delete WS.del[id]}}}
   }
   toast("Saved ✓");
  }catch(e){console.error(e);toast("Could not save: "+(e.message||e))}
@@ -1275,7 +1432,7 @@ function rscMatrixHTML(){
  const bar=mxBar("rsc",`${sortSel("srt_rsc","rsc",SR)}
   <div><label for="mx_m_rsc" style="margin-top:0">Show</label><select id="mx_m_rsc" data-mx="rsc|show" style="width:auto">${mxOpt([["all","All resources"],["none","Shared with nobody"],["some","Shared with someone"]],f.show)}</select></div>`,"resource");
  const rows=shown.map(r=>{
-  const acts=`<div class="rowact"><button data-rview="${r.id}" aria-label="View ${esc(r.title)}">${resView===r.id?"Hide":"View"}</button><button data-redit="${r.id}" aria-label="Edit ${esc(r.title)}">Edit</button><button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button>${fldBtn("res",r.id,r.title)}<button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
+  const acts=`<div class="rowact"><button data-rview="${r.id}" aria-label="View ${esc(r.title)}">${resView===r.id?"Hide":"View"}</button><button data-redit="${r.id}" aria-label="Edit ${esc(r.title)}">Edit</button>${r.type==="pdf"?"":`<button data-pvx="res|${r.id}" aria-label="Print ${esc(r.title)}">Print</button>`}${fldBtn("res",r.id,r.title)}<button data-delr="${r.id}" aria-label="Delete ${esc(r.title)}">Delete</button></div>`;
   return `<tr><td>${esc(r.title)}<div class="sub">${TL[r.type]}${r.type==="vocab"?" · "+nW(vocabTable(r).rows.length):""}${none(r)?" · Not shared with anyone":""}</div>${fldChips("res",r.id)}${acts}</td>${cols.map(s=>{const on=canSee(r,s);return `<td><div class="mcell"><button class="tg ${on?"on":""}" data-tg="${r.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} access to ${esc(r.title)}">${on?"✓":""}</button>${on?`<button class="nb ${(r.notes||{})[s.id]?"has":""}" data-nb="${r.id}|${s.id}" aria-label="Notes for ${esc(s.name)} on ${esc(r.title)}${(r.notes||{})[s.id]?" (has a note)":""}">Notes</button>${srsTgBtn(r,s)}`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-all="${r.id}">Everyone</button></div></td>`}</tr>`}).join("");
  return `<div class="panel" style="margin-top:14px"><h2>Who can see what</h2>${S.students.length?"":`<div class="note">You have no students yet. Resources shared with “Everyone” will be visible to students you add later.</div>`}<p class="sub">Select a box to give or take away a student’s access. Next to each tick, <b>Notes</b> lets you add a note only that student sees (for example a username and password). “Everyone” shares the resource with all students, including new ones.</p>${bar}`+
   (shown.length?(()=>{const f=asgFix(cols.length,130,stu?0:120,240);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Resource</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No resources match these filters.</div>`)+mxFoot("rsc",shown.length,total)+`</div>`;
@@ -1301,7 +1458,7 @@ function bind3(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
  if($("#vas"))$("#vas").onchange=e=>{if(e.target.value)enterPreview(e.target.value)};
  if($("#exitprev"))$("#exitprev").onclick=exitPreview;
- $$("[data-delr]").forEach(b=>b.onclick=()=>{if(confirm("Delete this resource?")){delRes.push(b.dataset.delr);S.res=S.res.filter(r=>r.id!==b.dataset.delr);save();render()}});
+ $$("[data-delr]").forEach(b=>b.onclick=()=>{const r=S.res.find(x=>x.id===b.dataset.delr);if(confirm(r&&r.type==="pdf"?`Delete the worksheet “${r.title}” and its page pictures? Your PDF and audio in Google Drive are not touched.`:"Delete this resource?"))resDelete(b.dataset.delr)});
 }
 
 const optsHTML=q=>q&&q.t==="mc"&&Array.isArray(q.o)?`<div class="sub qopts" style="margin-top:3px">${q.o.map((o,j)=>`<span style="white-space:nowrap;margin-right:12px;display:inline-block">${"ABCDEFGH"[j]}. ${fmtText(o)}</span>`).join("")}</div>`:"";
@@ -1968,7 +2125,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-15T17:45";
+const APP_VER="2026-12-15T21:25";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2996,6 +3153,8 @@ const GUIDE=[
  ["Resources","🧠 Review on or off for a student","On a vocabulary list shared with a student, press “🧠 Review: off” to put the list’s words into that student’s daily reviews (spaced repetition). Switching it off pauses the reviews; progress is kept. A word in two lists counts once.","lib|all-res"],
  ["Resources","Columns used for reviews","When you edit a vocabulary list, “🧠 Columns used for reviews” shows which columns are the word, meaning, example and word type. They are found from the headings; change them only if the wrong one is used. Changing a word’s spelling starts that word again.","lib|all-res"],
  ["Resources","Edit, print and folders","Edit a resource, print or save it as PDF, and put it in folders (the “⋯” button on its tile, or Library → Manage). Sort by newest or by name, filter by folder and search.","lib|all-res"],
+ ["Create","PDF worksheet with audio","Create → “Resource: PDF worksheet with audio”: choose a PDF (on iPad/Mac you can pick it from Google Drive). The site turns each page into a picture, shrunk to save space, and you can add one or more audio tracks next to any page (Google Drive, YouTube or mp3 links; audio uses no site space). Students open the worksheet in Resources and see each page with its audio beside it. Edit it later to change the title, the audio or replace the PDF.","new|pdf|wsnew"],
+ ["Settings","Storage for PDF worksheets","Shows how much of the free 1 GB storage the worksheet pages use, warns at 70%, and lists worksheets to free up space (sort by size or by when they were last given).","set||wsstore"],
  ["Library","Folders","The Library tab holds every exercise and resource in folders: one folder per student (made automatically), Bank, and your own folders, as deep as you like. Tap a folder to open it; the path at the top takes you back. Exercises are in warm colours, resources in cool colours. An exercise or resource can be in many folders; it is still one item.","lib|top|libbox"],
  ["Library","Make, rename, move or delete folders","“📁+ New folder” makes a folder where you are. Inside a folder, “Folder options” renames it, moves it into another folder, or deletes it (with its subfolders). Deleting a folder never deletes the exercises or resources in it. A student’s own folder always has the student’s name.","lib|top|libbox"],
  ["Library","Add items to a folder","Inside a folder, “＋ Add items” lets you tick several exercises and resources at once. In a student’s folder (or its subfolders) you can also give them to that student, with a due date for exercises.","lib|top|libbox"],
@@ -3047,7 +3206,7 @@ document.addEventListener("click",e=>{if(e.target&&e.target.id==="hg_clear"){gui
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-go]"):null;if(!b)return;const[t,sub,anchor]=b.dataset.go.split("|");
  tab=t;if(t==="ex"&&sub)exSub=sub;if(t==="rsc"&&sub)rscSub=sub;if(t==="new"&&sub)MK=sub;if(t==="lib"){LIB.menu="";LIB.q="";LIB.view=sub&&sub.startsWith("all")?"all":"";if(sub==="all-res")LIB.allk="res";if(sub==="all-ex")LIB.allk="ex";if(!sub||sub==="top")LIB.cur=null}view=null;render();window.scrollTo(0,0);
  if(anchor)setTimeout(()=>{const el=document.getElementById(anchor);if(!el)return;el.scrollIntoView({block:"center"});el.classList.add("goflash");if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(el.tagName))try{el.focus({preventScroll:true})}catch(x){};setTimeout(()=>el.classList.remove("goflash"),2200)},60)});
-function settingsHTML(){return guideHTML()+settingsHTMLMail()+srsSettingsHTML()+cphSettingsHTML()+backupHTML()+restoreHTML()}
+function settingsHTML(){return guideHTML()+settingsHTMLMail()+srsSettingsHTML()+cphSettingsHTML()+wsStorageHTML()+backupHTML()+restoreHTML()}
 function bind20(){
  bindRestore();const b=document.getElementById("bk_dl");if(!b)return;
  b.onclick=async()=>{b.disabled=true;toast("Preparing the backup…");
