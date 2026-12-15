@@ -1886,7 +1886,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-15T15:20";
+const APP_VER="2026-12-15T15:35";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 const verHTML=()=>`<div class="appver">Version ${verTxt(APP_VER)}</div>`;
@@ -2832,7 +2832,7 @@ async function rsRun(){
  if(S.foldersOk){const cur=S.folders||[],fmap={},stuF={};cur.forEach(f=>{if(f.student_id)stuF[f.student_id]=f.id});
   let bf=(T.folders||[]).map(f=>({id:f.id,parent_id:f.parent_id||null,name:String(f.name||"Folder").slice(0,80),student_id:f.student_id&&idmap[f.student_id]?idmap[f.student_id]:null}));
   let bi=(T.folder_items||[]).slice();
-  if(!bf.length&&(T.item_labels||[]).length){const ids={};(T.item_labels||[]).forEach(r=>{const ex=cur.find(f=>!f.parent_id&&!f.student_id&&f.name===r.label);ids[r.label]=ids[r.label]||(ex?ex.id:"lbl_"+fNewId());});
+  if(!bf.length&&(T.item_labels||[]).length){const ids={};(T.item_labels||[]).forEach(r=>{const nm=String(r.label).trim().toLowerCase(),st=S.students.find(x=>String(x.name).trim().toLowerCase()===nm),sf=st&&cur.find(f=>f.student_id===st.id),ex=cur.find(f=>!f.parent_id&&!f.student_id&&f.name===r.label);ids[r.label]=ids[r.label]||(sf?sf.id:ex?ex.id:"lbl_"+fNewId());});
    Object.entries(ids).forEach(([label,id])=>{if(!cur.some(f=>f.id===id))bf.push({id,parent_id:null,name:label.slice(0,80),student_id:null})});
    bi=(T.item_labels||[]).map(r=>({folder_id:ids[r.label],kind:r.kind,item_id:r.item_id}))}
   bf.forEach(f=>{if(f.student_id&&stuF[f.student_id]&&stuF[f.student_id]!==f.id)fmap[f.id]=stuF[f.student_id]});
