@@ -195,6 +195,10 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .goflash{outline:3px solid #f2b705;outline-offset:3px;transition:outline-color 2s}
 .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none}
 .lftot{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#f1f5fb;border:1px solid var(--line);font-weight:700;white-space:nowrap}.lftot.bad{color:#b3261e;background:#fdecec}
+.appver{margin:28px 0 8px;text-align:center;font-size:.75rem;color:var(--mut,#66708f)}
+#newver{position:sticky;top:0;z-index:50;margin:0 0 10px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.oldver{margin-left:8px;font-size:.85rem;color:#9a5b00;background:#fff3d6;border-radius:8px;padding:2px 8px}
+@media print{.appver,#newver{display:none!important}}
 .pgfold{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px}
 .pgfold>summary{cursor:pointer;padding:4px 0}
 .pgfold[open]>summary{margin-bottom:8px}
@@ -302,8 +306,8 @@ function render(){
 }
 function render0(){
  const el=document.getElementById("app");
- if(!user){el.innerHTML=loginHTML();bind();bind5();return}
- el.innerHTML=`<div class="top"><b>Ms Anh’s Homework Portal</b>${topRight()}</div>`+(user.preview?`<div class="note" role="status">Read-only preview of what ${esc(user.name)} sees. Typing and submitting are turned off, and nothing is saved.</div>`:"")+(user.role==="teacher"?teacherHTML():studentHTML())+(view?modal():"");
+ if(!user){el.innerHTML=loginHTML()+verHTML();bind();bind5();return}
+ el.innerHTML=`<div class="top"><b>Ms Anh’s Homework Portal</b>${topRight()}</div>`+(user.preview?`<div class="note" role="status">Read-only preview of what ${esc(user.name)} sees. Typing and submitting are turned off, and nothing is saved.</div>`:"")+(user.role==="teacher"?teacherHTML():studentHTML())+(view?modal():"")+verHTML();
  if(user.preview)freeze();
  bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();
 }
@@ -857,7 +861,7 @@ async function loadAll(uid,keep,silent){
   s2.resSig={};s2.accKeys={};s2.res.forEach(r=>{s2.resSig[r.id]=sigR(r);s2.accKeys[r.id]=ra.filter(a=>a.resource_id===r.id).map(a=>a.student_id)});
   S=s2;sortStudents();
   if(!keep){user=T?{id:me.id,name:me.name,role:"teacher"}:{id:me.id,name:me.name,role:"student" };tab=T?"ov":"todo";open=null;view=null}
-  if(T){stopBeat();startPoll()}else{stopPoll();startBeat()}
+  if(T){stopBeat();startPoll()}else{stopPoll();startBeat()};startVerCheck()
   render();
  }catch(e){console.error(e);if(!silent)say("Could not load your data: "+(e.message||e))}
 }
@@ -1643,7 +1647,28 @@ const EYEOFF='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 const pinCell=s=>`<td>${s.pin?`<span class="pinv" data-pv="${s.id}">••••••</span> <button class="eye" data-eye="${s.id}" aria-pressed="false" aria-label="Show PIN for ${esc(s.name)}">${EYE}</button>`:`<span class="sub">Not saved. Use Change PIN.</span>`}</td>`;
 const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
-function beat(){if(!user||user.role!=="student"||user.preview||!sb||document.visibilityState==="hidden")return;sb.rpc("heartbeat",{p_ex:open||null}).then(()=>{},()=>{})}
+/* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
+   open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
+const APP_VER="2026-12-15T00:15";
+const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
+let NEWVER="",verLater="",verT=null;
+const verHTML=()=>`<div class="appver">Version ${verTxt(APP_VER)}</div>`;
+async function verCheck(){if(!/^https?:/.test(location.protocol)||document.visibilityState==="hidden")return;
+ try{const r=await fetch(location.pathname+"?vc="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=/const APP_VER="([^"]+)"/.exec(await r.text());
+  if(m&&m[1]>APP_VER&&m[1]>NEWVER){NEWVER=m[1];verShow();if(user&&user.role==="teacher")paintActive()}}catch(e){}}
+function verShow(){let b=document.getElementById("newver");
+ if(!NEWVER||verLater===NEWVER){if(b)b.remove();return}
+ if(!b){b=document.createElement("div");b.id="newver";b.className="note";b.setAttribute("role","status");document.body.insertBefore(b,document.body.firstChild)}
+ b.innerHTML=`<b>A new version of the site is ready</b> <span class="sub">(${verTxt(NEWVER)})</span>. Press Reload to use it${user&&user.role==="student"?" — your answers are saved first":""}. <span style="white-space:nowrap"><button class="p" id="nv_reload">Reload</button> <button id="nv_later">Later</button></span>`;
+ b.querySelector("#nv_reload").onclick=async e=>{e.target.disabled=true;e.target.textContent="Saving…";try{if(user&&!user.preview)await pushAll()}catch(x){}
+  location.replace(location.pathname+"?v="+encodeURIComponent(NEWVER)+location.hash)};
+ b.querySelector("#nv_later").onclick=()=>{verLater=NEWVER;verShow()}}
+function startVerCheck(){clearInterval(verT);verT=setInterval(verCheck,300000);setTimeout(verCheck,20000)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")verCheck()});
+let hbVer=true;
+function beat(){if(!user||user.role!=="student"||user.preview||!sb||document.visibilityState==="hidden")return;
+ if(!hbVer){sb.rpc("heartbeat",{p_ex:open||null}).then(()=>{},()=>{});return}
+ sb.rpc("heartbeat",{p_ex:open||null,p_ver:APP_VER}).then(r=>{if(r&&r.error){hbVer=false;beat()}},()=>{})}
 /* ⏱ Time on the site (update-38): once a minute, a student who touched, typed or scrolled in the last 2 minutes
    and has the site on screen adds one minute for what they are doing (log_minute; the server keeps at most one per 50 s). */
 let lastAct=0,timeOff=false;
@@ -1668,9 +1693,13 @@ function actInfo(s){
  return{on:false,txt:"Last seen "+agoTxt(ms),detail:""};
 }
 const statusInner=s=>{const i=actInfo(s);return `<span class="adot ${i.on?"on":""}" aria-hidden="true"></span>${i.on?`<b>Active</b> <span class="sub">· ${esc(i.detail)}</span>`:`<span class="sub">${esc(i.txt)}</span>`}`};
+/* Version of each student's page (update-39): "ver" is in the row only when the column exists. */
+function verTag(s){const a=(S.activity||{})[s.id];if(!a||!("ver" in a))return"";const newest=NEWVER>APP_VER?NEWVER:APP_VER;
+ if(!a.ver)return `<span class="oldver">⚠ old version: ask ${esc(s.name)} to reload the page</span>`;
+ return a.ver<newest?`<span class="oldver">⚠ old version (${verTxt(a.ver)}): ask ${esc(s.name)} to reload the page</span>`:`<span class="sub">· version ${verTxt(a.ver)}</span>`}
 function activeInner(){
  const on=S.students.map(s=>({s,i:actInfo(s)})).filter(x=>x.i.on);
- return `<h3>Active now</h3>`+(on.length?on.map(x=>`<div class="row" style="margin-top:6px"><span class="adot on" aria-hidden="true"></span><b>${esc(x.s.name)}</b><span class="sub">${esc(x.i.detail)}</span></div>`).join(""):`<div class="sub" style="margin-top:4px">No students are using the site right now.</div>`)+`<div class="sub" style="margin-top:8px">Updates every 30 seconds.</div>`;
+ return `<h3>Active now</h3>`+(on.length?on.map(x=>`<div class="row" style="margin-top:6px"><span class="adot on" aria-hidden="true"></span><b>${esc(x.s.name)}</b><span class="sub">${esc(x.i.detail)}</span>${verTag(x.s)}</div>`).join(""):`<div class="sub" style="margin-top:4px">No students are using the site right now.</div>`)+`<div class="sub" style="margin-top:8px">Updates every 30 seconds.</div>`;
 }
 const activeHTML=()=>`<div class="panel" id="activeBox" style="margin-bottom:14px">${activeInner()}</div>`;
 function paintActive(){const b=document.getElementById("activeBox");if(b)b.innerHTML=activeInner();document.querySelectorAll("[data-st]").forEach(td=>{const s=S.students.find(x=>x.id===td.dataset.st);if(s)td.innerHTML=statusInner(s)})}
@@ -2650,6 +2679,7 @@ const GUIDE=[
  ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
  ["Settings","Vocabulary reviews","Settings for spaced repetition: 2 or 4 review buttons, how often a card asks students to type the word, what a typing card shows, strict or forgiving spelling, new words and reviews a day, and different settings for one student.","set||srs_btn"],
  ["Settings","Backup","Download a backup of everything. Keep it private: it contains PINs and answer keys.","set||bk_dl"],
+ ["Settings","Site version and updates","The bottom of every page shows the version of the site. When you upload a new index.html, pages that are already open show “A new version of the site is ready” within about 5 minutes, with a Reload button (students’ answers are saved first). Overview → Active now shows each student’s version and warns “old version: ask … to reload” (needs update-39.sql).","ov||activeBox"],
  ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten. Works with a file from “Download a backup now” and with a locked weekly backup downloaded from GitHub (the site asks for your backup password and unlocks it only on your device).","set||rs_file"],
  ["Everywhere","Formatting codes","The toolbar (B, I, U, S, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [-]strikethrough[/-], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","ex|create|qt"],
  ["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
