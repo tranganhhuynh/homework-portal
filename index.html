@@ -809,7 +809,7 @@ const RTY={pdf:["📑","PDF worksheet","#dff3f7","#0b8aa0"],link:["🔗","Link",
    Audio stays as Google Drive / YouTube / mp3 links (no site storage). Students see pages through short-lived
    signed links; there is no download or print button for students. Settings → Storage shows the space used. */
 const WS_LIMIT=1024*1024*1024,WS_MAXP=40;
-let WS={f:null,edit:null,e:null,urls:{},open:new Set(),del:{},sort:"big",busy:false,prog:""};
+let WS={dfail:new Set(),f:null,edit:null,e:null,urls:{},open:new Set(),del:{},sort:"big",busy:false,prog:""};
 const wsNewDraft=()=>({title:"",desc:"",to:"all",sel:[],pages:[],audio:{},file:"",err:""});
 const wsMB=b=>b>=1048576?(b/1048576).toFixed(b>=10485760?0:1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
 const wsPages=r=>(r&&r.words&&Array.isArray(r.words.pages))?r.words.pages:[];
@@ -855,6 +855,7 @@ function wsCreateHTML(){const f=WS.f||(WS.f=wsNewDraft()),tot=f.pages.reduce((n,
 function wsReadForm(){const f=WS.f;if(!f)return;const g=id=>document.getElementById(id);if(g("ws_title"))f.title=g("ws_title").value;if(g("ws_desc"))f.desc=g("ws_desc").value;if(g("ws_to"))f.to=g("ws_to").value;
  if(f.to==="chosen")f.sel=[...document.querySelectorAll(".ws_sel")].filter(c=>c.checked).map(c=>c.value);wsReadAud("wsa",f.audio)}
 function bindWS(){const g=id=>document.getElementById(id),$$=s=>document.querySelectorAll(s);
+ $$("audio[data-wsdrive]").forEach(a=>{if(a.error)wsDriveFallback(a);else a.addEventListener("error",()=>wsDriveFallback(a))});
  if(g("ws_file"))g("ws_file").onchange=async e=>{const file=e.target.files[0];if(!file)return;wsReadForm();const f=WS.f;f.err="";WS.busy=true;WS.prog="Reading the PDF…";render();
   try{const pages=await wsReadPDF(file,(i,n)=>{WS.prog=`Reading page ${i} of ${n}…`;const el=document.querySelector("#wsnew .note[role=status]");if(el)el.textContent=WS.prog});
    f.pages.forEach(p=>URL.revokeObjectURL(p.url));f.pages=pages;f.file=file.name;if(!f.title.trim())f.title=file.name.replace(/\.pdf$/i,"").replace(/[_-]+/g," ").trim();Object.keys(f.audio).forEach(k=>{if(+k>pages.length)delete f.audio[k]})}
@@ -921,9 +922,17 @@ async function wsLoad(r){if(WS.urls[r.id]&&WS.urls[r.id].loading)return;const pa
  try{const{data,error}=await sb.storage.from("worksheets").createSignedUrls(paths,3600);if(error)throw error;
   WS.urls[r.id]={list:paths.map(p=>{const x=(data||[]).find(d=>d.path===p);return x&&x.signedUrl||""}),exp:Date.now()+50*60000,key:paths.join()}}
  catch(e){WS.urls[r.id]={list:[],exp:0,key:"",err:e.message||String(e)}}render()}
+/* Google Drive audio: the browser's own simple player (Google's player squeezes and overlaps in the narrow column).
+   If Drive will not stream the file that way, it switches by itself to Google's player (WS.dfail remembers it). */
+function wsDriveFrame(src,label){return`<iframe src="${esc(src)}" title="${esc(label)}" loading="lazy" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" style="width:100%;height:110px;border:0;border-radius:10px;display:block"></iframe>`}
 function wsAudio(u,label){const a=audioInfo(u);if(!a)return"";
- return a.t==="file"?`<audio controls preload="none" src="${esc(a.src)}" aria-label="${esc(label)}">Your browser can’t play this audio.</audio>`
-  :`<iframe src="${esc(a.src)}" title="${esc(label)}" loading="lazy" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" style="width:100%;height:${a.t==="yt"?"200":"110"}px;border:0;border-radius:10px;display:block"></iframe>`}
+ if(a.t==="drive"){const id=(a.src.match(/\/d\/([\w-]+)/)||[])[1];
+  if(id&&!WS.dfail.has(id))return`<audio controls controlslist="nodownload" oncontextmenu="return false" preload="metadata" src="https://drive.google.com/uc?export=download&amp;id=${esc(id)}" data-wsdrive="${esc(id)}" data-wsfb="${esc(a.src)}" aria-label="${esc(label)}">Your browser can’t play this audio.</audio>`;
+  return wsDriveFrame(a.src,label)}
+ return a.t==="file"?`<audio controls controlslist="nodownload" oncontextmenu="return false" preload="none" src="${esc(a.src)}" aria-label="${esc(label)}">Your browser can’t play this audio.</audio>`
+  :`<iframe src="${esc(a.src)}" title="${esc(label)}" loading="lazy" allow="autoplay" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" style="width:100%;height:200px;border:0;border-radius:10px;display:block"></iframe>`}
+function wsDriveFallback(el){if(!el.isConnected||!el.dataset.wsdrive)return;WS.dfail.add(el.dataset.wsdrive);
+ const t=document.createElement("template");t.innerHTML=wsDriveFrame(el.dataset.wsfb,el.getAttribute("aria-label")||"Audio");el.replaceWith(t.content.firstChild)}
 function wsViewHTML(r){const P=wsPages(r);if(!P.length)return`<div class="empty">This worksheet has no pages yet.</div>`;const U=WS.urls[r.id];
  if(U&&U.err)return`<p class="wrong">The pages could not be loaded. Press Refresh and try again.</p>`;
  if(!wsUrlsOk(r)){if(!U||!U.loading)setTimeout(()=>wsLoad(r),0);return`<div class="sub">Loading the pages…</div>`}
@@ -2125,7 +2134,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-15T21:55";
+const APP_VER="2026-12-15T22:20";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
