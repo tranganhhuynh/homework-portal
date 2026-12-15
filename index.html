@@ -223,6 +223,8 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .lmenu button{text-align:left;border:none;background:none;border-radius:8px;padding:10px 12px;min-height:40px;font-weight:400}
 .lmenu button:hover,.lmenu button:focus{background:#f1f5fb}
 .lmenu .dng{color:#b3261e}
+.hinext{margin-top:6px;font-size:.95rem}
+.hinote{margin-top:2px}
 .lkeys{margin-top:14px}
 .lkey{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.82rem;color:var(--mut,#66708f);margin-top:4px}
 .lkey b{min-width:5.5em;font-weight:600}
@@ -341,7 +343,7 @@ function render0(){
  if(!user){el.innerHTML=loginHTML()+verHTML();bind();bind5();return}
  el.innerHTML=`<div class="top"><b>Ms Anh’s Homework Portal</b>${topRight()}</div>`+(user.preview?`<div class="note" role="status">Read-only preview of what ${esc(user.name)} sees. Typing and submitting are turned off, and nothing is saved.</div>`:"")+(user.role==="teacher"?teacherHTML():studentHTML())+(view?modal():"")+verHTML();
  if(user.preview)freeze();
- bindLib();bindCreate();bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();
+ bindNL();bindLib();bindCreate();bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();
 }
 function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,select,textarea"))return;const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");if(t.classList.contains("vauto")&&!t.classList.contains("vocab"))return;let e=0;Array.from(t.rows[0].cells).forEach((c,i)=>{if(i&&!c.textContent.trim()){c.style.width="150px";e++}});const v=t.classList.contains("vocab"),f=v?200:170,o=v?240:105;if(v){t.classList.add("vauto");const L=[];for(let i=0;i<n;i++){let m=0;Array.from(t.rows).forEach(r=>{if(r.cells[i]){const x=(r.cells[i].querySelector('select')?'x'.repeat(12):r.cells[i].textContent).split(/\n/).reduce((a,l)=>Math.max(a,l.trim().length),0);m=Math.max(m,Math.min(x,48))}});L.push(Math.max(m,11))}const T=L.reduce((a,b)=>a+b,0);L.forEach((x,i)=>{t.rows[0].cells[i].style.width=(x/T*100).toFixed(1)+"%"});return}
 t.rows[0].cells[0].style.width=f+"px";t.style.minWidth=(f+(n-1-e)*o+e*150)+"px"})}catch(e){}}
@@ -1097,6 +1099,9 @@ async function loadAll(uid,keep,silent){
   s2.activity={};act.forEach(a=>{s2.activity[a.student_id]=a});
   s2.lessons=[];s2.lesOk=false;s2.lcom={};s2.lsheet={};s2.lcfg=null;try{s2.lessons=await q(sb.from("lessons").select("*"))||[];s2.lesOk=true}catch(e){}
   if(T&&s2.lesOk){try{(await q(sb.from("lesson_comments").select("*"))||[]).forEach(r=>s2.lcom[r.lesson_id]=r.comment)}catch(e){}try{(await q(sb.from("lesson_sheets").select("*"))||[]).forEach(r=>s2.lsheet[r.student_id]={url:r.sheet_url,prefix:r.tab_prefix,days:r.usual_days||"",start:r.usual_start||"",end:r.usual_end||"",countBy:r.count_by==="sessions"?"sessions":"hours",hasCount:r.count_by!==undefined})}catch(e){}try{const c=await q(sb.from("lesson_config").select("*"));s2.lcfg=(c&&c[0])||null}catch(e){}}
+  s2.lnext={};s2.lnextOk=false;s2.lsheet=s2.lsheet||{};
+  if(T){try{(await q(sb.from("lesson_next").select("*"))||[]).forEach(r=>{s2.lnext[r.student_id]=r});s2.lnextOk=true}catch(e){}}
+  else{try{const r=await q(sb.rpc("my_lesson_times"));if(r){s2.lsheet[me.id]={days:r.days||"",start:r.start||"",end:r.end||""};if(r.next)s2.lnext[me.id]=r.next}s2.lnextOk=true}catch(e){}}
   s2.labels={};s2.labelsOk=false;s2.folders=[];s2.fitems=[];s2.foldersOk=false;if(T){try{s2.folders=await q(sb.from("folders").select("id,parent_id,name,student_id"));s2.fitems=await q(sb.from("folder_items").select("folder_id,kind,item_id").range(0,49999));s2.foldersOk=true}catch(e){s2.folders=[];s2.fitems=[]}}
   let fbr=[];try{fbr=await q(sb.from("feedback").select("*"))}catch(e){}
   try{const cr=await q(sb.from("comment_phrases").select("data").eq("id",1));s2.cph=(cr&&cr[0]&&cr[0].data)||{};s2.cphOk=true}catch(e){s2.cph={};s2.cphOk=false}
@@ -1536,8 +1541,11 @@ const lesBySes=sid=>lesSheet(sid).countBy==="sessions";
 /* Usual days are saved as "1@15:00-16:30,4@17:00-18:30" (day 0 = Sunday). Older "1,4" uses the one start/end for every day. */
 function lesSched(sid){const sh=lesSheet(sid),out={};String(sh.days||"").split(",").forEach(x=>{const m=/^([0-6])(?:@(\d{2}:\d{2})?-(\d{2}:\d{2})?)?$/.exec(x.trim());if(m)out[+m[1]]={s:m[2]||(m[0].includes("@")?"":sh.start||""),e:m[3]||(m[0].includes("@")?"":sh.end||"")}});return out}
 const lesDays=sid=>Object.keys(lesSched(sid)).map(Number);
-function lesNextDay(sid,from,inclusive,skipTaken){const ds=lesDays(sid);if(!ds.length)return"";const taken=new Set(lesOf(sid).map(l=>l.day));
- for(let k=inclusive?0:1;k<21;k++){const d=new Date(from+"T12:00:00");d.setDate(d.getDate()+k);const v=iso(d.getTime());if(ds.includes(d.getDay())&&!(skipTaken&&taken.has(v)))return v}return""}
+function lesNextDay(sid,from,inclusive,skipTaken){const ds=lesDays(sid),taken=new Set(lesOf(sid).map(l=>l.day)),ov=(S.lnext||{})[sid];
+ /* a changed next lesson (📅 Next lessons) replaces the usual lessons before it; after it, never on or before the lesson it replaced */
+ if(ov&&ov.day&&(inclusive?ov.day>=from:ov.day>from)&&!(skipTaken&&taken.has(ov.day)))return ov.day;
+ const skip=ov&&ov.day?[ov.day,ov.replaces||""].sort().pop():"";if(!ds.length)return"";
+ for(let k=inclusive?0:1;k<70;k++){const d=new Date(from+"T12:00:00");d.setDate(d.getDate()+k);const v=iso(d.getTime());if(ds.includes(d.getDay())&&!(skip&&v<=skip)&&!(skipTaken&&taken.has(v)))return v}return""}
 function lesHwText(f){const ex=(f.hw_ex||[]).map(id=>S.tasks.find(t=>t.id===id)).filter(Boolean).map(t=>"• "+t.title);return [String(f.homework||"").trim(),...ex].filter(Boolean).join("\n")}
 function lesSplitHw(text,sid){const ex=[],rest=[];String(text||"").split(/\n/).forEach(l=>{const m=/^\s*•\s*(.+)$/.exec(l),t=m&&S.tasks.find(x=>x.title.trim()===m[1].trim()&&x.assigned.includes(sid));if(t&&!ex.includes(t.id))ex.push(t.id);else rest.push(l)});return{homework:rest.join("\n").trim(),hw_ex:ex}}
 function lesMonthName(ym){const[y,m]=ym.split("-").map(Number);return new Date(y,m-1,15).toLocaleDateString("en-GB",{month:"long",year:"numeric"})}
@@ -1547,6 +1555,73 @@ async function gs(action,payload){
  let j;try{j=await r.json()}catch(e){throw new Error("The Google script did not answer properly. Check it was deployed as a Web app with “Who has access: Anyone”.")}
  if(!j.ok)throw new Error(j.error||"The Google script refused.");return j}
 function lesCode(){return GS_CODE.replace("__KEY__",(S.lcfg&&S.lcfg.script_key)||"")}
+
+/* ===== 📅 Next lesson (update-41, 15 Dec 2026) =====
+   From each student's usual days/times (lesSched). S.lnext[sid] = {day,start_t,end_t,replaces,note}: a change to the
+   next lesson. While it is not over, it IS the next lesson (it replaces every usual lesson before it). When it is
+   over, the usual days come back, never on or before max(day, replaces). */
+let NL={edit:null,mode:"move",brk:false,msg:""};
+const nlHM=t=>String(t||"").replace(/^0(\d)/,"$1");
+const nlTimes=(s,e)=>s?nlHM(s)+(e?"–"+nlHM(e):""):"";
+const nlEndMs=(day,e,s)=>{const t=(e||s||"23:59").slice(0,5);return Date.parse(day+"T"+t+":00")};
+function nlUsualAfter(sid,now,skipTo){const sc=lesSched(sid);if(!Object.keys(sc).length)return null;
+ for(let k=0;k<70;k++){const d=new Date(now);d.setHours(12,0,0,0);d.setDate(d.getDate()+k);const v=iso(d.getTime()),x=sc[d.getDay()];
+  if(!x||(skipTo&&v<=skipTo))continue;if(nlEndMs(v,x.e,x.s)>now)return{day:v,s:x.s,e:x.e,note:"",changed:false}}return null}
+function nlNext(sid,now){now=now||Date.now();const ov=(S.lnext||{})[sid];
+ if(ov&&ov.day&&nlEndMs(ov.day,ov.end_t,ov.start_t)>now)return{day:ov.day,s:ov.start_t||"",e:ov.end_t||"",note:ov.note||"",changed:true};
+ const skip=ov&&ov.day?[ov.day,ov.replaces||""].sort().pop():"";return nlUsualAfter(sid,now,skip)}
+function nlText(n){const t=iso(Date.now()),tm=iso(Date.now()+86400000),hm=nlTimes(n.s,n.e);
+ return (n.day===t?"today":n.day===tm?"tomorrow":fmt(n.day))+(hm?", "+hm:"")}
+function nlUsualTxt(sid){const sc=lesSched(sid),ks=Object.keys(sc).map(Number).sort((a,b)=>((a+6)%7)-((b+6)%7));if(!ks.length)return"";
+ const D=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],g={};ks.forEach(k=>{const t=nlTimes(sc[k].s,sc[k].e);(g[t]=g[t]||[]).push(D[k])});
+ return Object.entries(g).map(([t,ds])=>ds.join(", ")+(t?" "+t:"")).join(" · ")}
+/* Student (and View as): under "Hi, …" */
+function nlStudentHTML(){if(!user||user.role!=="student"&&!user.preview)return"";const sid=user.id,n=nlNext(sid);if(!n)return"";
+ return `<div class="hinext">📅 Next lesson: <b>${esc(nlText(n))}</b>${n.note?`<div class="sub hinote">Note from Ms Anh: ${esc(n.note)}</div>`:""}</div>`}
+/* Teacher: Lessons tab box */
+function nlHTML(){if(!S.lnextOk)return `<div class="panel" id="nlbox"><h2>📅 Next lessons</h2><div class="note">To show students their next lesson and change it when you take days off, run <b>update-41.sql</b> once in Supabase (SQL Editor → New query → paste → Run).</div></div>`;
+ const studs=S.students.slice().sort((a,b)=>cmpName(a.name,b.name));
+ let h=`<div class="panel" id="nlbox"><h2>📅 Next lessons</h2><p class="sub">Worked out from each student’s usual days (set in the student’s settings below). Students see it on their To-do page. A change is for the next lesson only: it replaces the usual lessons before it, and after it the usual days come back by themselves.</p>`;
+ if(NL.msg)h+=`<div class="note" role="status">${NL.msg} <button id="nl_msgx" aria-label="Close">✕</button></div>`;
+ h+=`<p><button id="nl_brk">🏖️ Break for all students</button></p>`;
+ if(NL.brk){const d0=iso(Date.now()+14*86400000);h+=`<div class="note"><h3 style="margin-top:0">Break for all students</h3><p class="sub" style="margin-top:0">Each student’s next lesson becomes their first usual day on or after this date, at their usual time. You can still change one student afterwards.</p>
+  <div class="row" style="align-items:flex-end"><div><label for="nl_bday" style="margin-top:0">Lessons start again on</label><input type="date" id="nl_bday" value="${d0}" style="width:auto"></div></div>
+  <label for="nl_bnote">Note for all students (optional)</label><input id="nl_bnote" maxlength="300" placeholder="e.g. Happy holidays! See you in January.">
+  <p class="row"><button class="p" id="nl_bsave">Save break</button><button id="nl_bx">Cancel</button></p></div>`}
+ h+=`<div class="scroll"><table class="stk vauto"><thead><tr><th>Student</th><th>Usual days</th><th>Next lesson</th><th></th></tr></thead><tbody>${studs.map(s=>{const u=nlUsualTxt(s.id),n=nlNext(s.id),ov=(S.lnext||{})[s.id],act=n&&n.changed;
+   return `<tr><td>${esc(s.name)}</td><td>${u?esc(u):`<span class="sub">No usual days yet</span>`}</td><td>${n?`${esc(fmt(n.day))}${nlTimes(n.s,n.e)?", "+esc(nlTimes(n.s,n.e)):""}${act?` <span class="lchip" style="background:#FAEEDA;color:#633806">changed</span>`:""}${act&&n.note?`<div class="sub">“${esc(n.note)}”</div>`:""}`:`<span class="sub">${u?"–":"Set usual days in the student’s settings"}</span>`}</td><td><div class="rowact">${n||u?`<button data-nlch="${s.id}">Change</button>`:""}${act?`<button data-nlundo="${s.id}">Undo change</button>`:""}</div></td></tr>`+
+    (NL.edit===s.id?`<tr><td colspan="4">${nlFormHTML(s,n)}</td></tr>`:"")}).join("")}</tbody></table></div></div>`;
+ return h}
+function nlFormHTML(s,n){const sc=lesSched(s.id),cur=n||{day:iso(Date.now()+86400000),s:"",e:""},ov=(S.lnext||{})[s.id];
+ const base=n&&n.changed&&ov&&ov.replaces?ov.replaces:cur.day,after=nlUsualAfter(s.id,nlEndMs(cur.day,cur.e,cur.s)+60000,[cur.day,base].sort().pop());
+ return `<div class="note" id="nlform"><h3 style="margin-top:0">Change ${esc(s.name)}’s next lesson${n?" ("+esc(fmt(cur.day))+")":""}</h3>
+  <label class="pick"><input type="radio" name="nl_mode" value="move" ${NL.mode==="move"?"checked":""}> Move it to</label>
+  <div class="row dtrow" style="margin-left:26px"><div><label for="nl_day" style="margin-top:0">Date</label><input type="date" id="nl_day" value="${cur.day}"></div><div><label for="nl_s" style="margin-top:0">Start</label><input type="time" id="nl_s" value="${esc(cur.s||"")}"></div><div><label for="nl_e" style="margin-top:0">End</label><input type="time" id="nl_e" value="${esc(cur.e||"")}"></div></div>
+  <label class="pick" style="margin-top:8px"><input type="radio" name="nl_mode" value="skip" ${NL.mode==="skip"?"checked":""} ${after?"":"disabled"}> No lesson this time${after?` <span class="sub">(next: ${esc(fmt(after.day))}${nlTimes(after.s,after.e)?", "+esc(nlTimes(after.s,after.e)):""})</span>`:` <span class="sub">(no usual days set)</span>`}</label>
+  <label for="nl_note">Note for ${esc(s.name)} (optional)</label><input id="nl_note" maxlength="300" value="${esc(n&&n.changed?n.note:"")}" placeholder="e.g. I’m away on Thursday, see you on Saturday!">
+  <p class="row"><button class="p" id="nl_save" data-sid="${s.id}" data-base="${base}" data-after="${after?after.day+"|"+(after.s||"")+"|"+(after.e||""):""}">Save</button><button id="nl_x">Cancel</button></p></div>`}
+async function nlWrite(rows){await q(sb.from("lesson_next").upsert(rows,{onConflict:"student_id"}));rows.forEach(r=>{S.lnext[r.student_id]={day:r.day,start_t:r.start_t,end_t:r.end_t,replaces:r.replaces,note:r.note}})}
+function bindNL(){const g=id=>document.getElementById(id);
+ document.querySelectorAll("[data-nlch]").forEach(b=>b.onclick=()=>{NL.edit=NL.edit===b.dataset.nlch?null:b.dataset.nlch;NL.mode="move";NL.brk=false;render();const f=g("nlform");if(f)f.scrollIntoView({block:"center"})});
+ document.querySelectorAll("[data-nlundo]").forEach(b=>b.onclick=async()=>{const sid=b.dataset.nlundo,s=S.students.find(x=>x.id===sid);
+  try{await q(sb.from("lesson_next").delete().eq("student_id",sid));delete S.lnext[sid];NL.edit=null;NL.msg=`${esc(s?s.name:"")}’s next lesson is back to the usual day.`;render()}catch(e){say("Could not undo the change: "+(e.message||e))}});
+ document.querySelectorAll('input[name="nl_mode"]').forEach(r=>r.onchange=()=>{NL.mode=r.value});
+ if(g("nl_x"))g("nl_x").onclick=()=>{NL.edit=null;render()};
+ if(g("nl_msgx"))g("nl_msgx").onclick=()=>{NL.msg="";render()};
+ if(g("nl_save"))g("nl_save").onclick=async e=>{const b=e.target,sid=b.dataset.sid,s=S.students.find(x=>x.id===sid),mode=(document.querySelector('input[name="nl_mode"]:checked')||{}).value||"move",note=(g("nl_note").value||"").trim().slice(0,300)||null;
+  let row;if(mode==="skip"){const[a,as,ae]=(b.dataset.after||"").split("|");if(!a)return say("There is no usual lesson after this one. Choose “Move it to” instead.");row={student_id:sid,day:a,start_t:as||null,end_t:ae||null,replaces:b.dataset.base||null,note}}
+  else{const day=g("nl_day").value,st=g("nl_s").value,en=g("nl_e").value;if(!day)return say("Choose a date.");if(st&&en&&en<=st)return say("The end time must be after the start time.");
+   if(nlEndMs(day,en,st)<=Date.now())return say("That date and time have already passed. Choose a later one.");row={student_id:sid,day,start_t:st||null,end_t:en||null,replaces:b.dataset.base||null,note}}
+  b.disabled=true;try{await nlWrite([row]);NL.edit=null;NL.msg=`${esc(s.name)}’s next lesson: ${esc(fmt(row.day))}${nlTimes(row.start_t,row.end_t)?", "+esc(nlTimes(row.start_t,row.end_t)):""}.`;render()}catch(x){b.disabled=false;say("Could not save the change: "+(x.message||x))}};
+ if(g("nl_brk"))g("nl_brk").onclick=()=>{NL.brk=!NL.brk;NL.edit=null;render()};
+ if(g("nl_bx"))g("nl_bx").onclick=()=>{NL.brk=false;render()};
+ if(g("nl_bsave"))g("nl_bsave").onclick=async e=>{const day=g("nl_bday").value,note=(g("nl_bnote").value||"").trim().slice(0,300)||null;if(!day)return say("Choose the date lessons start again.");
+  const start=new Date(day+"T00:00:00").getTime(),rows=[],none=[];
+  S.students.forEach(s=>{const u=nlUsualAfter(s.id,start,"");if(!u){none.push(s.name);return}const n=nlNext(s.id);rows.push({student_id:s.id,day:u.day,start_t:u.s||null,end_t:u.e||null,replaces:n&&!n.changed?n.day:((S.lnext||{})[s.id]||{}).replaces||null,note})});
+  if(!rows.length)return say("No student has usual days yet, so there is nothing to change.");
+  if(!confirm(`Set the next lesson of ${rows.length} student${rows.length===1?"":"s"} to their first usual day on or after ${fmt(day)}?`))return;
+  e.target.disabled=true;try{await nlWrite(rows);NL.brk=false;NL.msg=`Break saved: ${rows.map(r=>esc(S.students.find(s=>s.id===r.student_id).name)+" "+esc(fmt(r.day))).join(" · ")}.${none.length?" Not changed (no usual days): "+esc(none.join(", "))+".":""}`;render()}catch(x){e.target.disabled=false;say("Could not save the break: "+(x.message||x))}};
+}
 
 function lesHTML(){
  if(!S.lesOk)return `<div class="panel"><h2>Lessons</h2><p>To use lessons, run <b>update-27.sql</b> once in Supabase → SQL Editor, then press Refresh.</p></div>`;
@@ -1564,7 +1639,7 @@ function lesHTML(){
   ${les.showCode?`<label for="les_code">The script (already copied, or select it all and copy)</label><textarea id="les_code" readonly style="min-height:120px;font-family:monospace;font-size:12px">${esc(lesCode())}</textarea>`:""}
   <label for="les_url">Web app address</label><input id="les_url" value="${esc(c.script_url||"")}" placeholder="https://script.google.com/macros/s/…/exec">
   <p class="row"><button class="p" id="les_save">Save</button><button id="les_test" ${conn?"":"disabled"}>Test the connection</button></p>${conn?`<h3 style="margin-top:16px">Tidy up old sheets</h3><p class="sub" style="margin-top:0">Clears the date in rows that have only a date (no time, lesson, comment or homework), in every month before this one, for every student with a sheet link. Real lessons and this month are not touched.</p><p><button id="les_tidyall" ${les.busy?"disabled":""}>Tidy up all students</button></p>`:""}</details>`;
- h+=`<div class="panel"><h2>Lessons</h2><p class="sub">Add each lesson here. It is also written into the student’s Google Sheet. Students see the date, time, lesson and homework, never your comment.</p>
+ h+=nlHTML();h+=`<div class="panel"><h2>Lessons</h2><p class="sub">Add each lesson here. It is also written into the student’s Google Sheet. Students see the date, time, lesson and homework, never your comment.</p>
   <label for="les_s">Student</label><select id="les_s" style="max-width:320px"><option value="">Choose a student…</option>${studs.map(s=>`<option value="${s.id}" ${les.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select>`;
  const s=S.students.find(x=>x.id===les.sid);
  if(s){
@@ -1843,7 +1918,7 @@ function bindLes(){
  document.querySelectorAll("[data-lprm]").forEach(b=>b.onclick=()=>{pv={kind:"lesm",id:les.sid,ym:b.dataset.lprm,lang:rx.lang,cm:true};pvRender()});
  if(g("les_tidy"))g("les_tidy").onclick=()=>lesTidy([les.sid]);
  if(g("les_tidyall"))g("les_tidyall").onclick=()=>lesTidy(S.students.map(x=>x.id));
- if(g("les_add"))g("les_add").onclick=()=>{les.cmh=null;const last=lesOf(les.sid)[0],sh=lesSheet(les.sid);const nd=lesNextDay(les.sid,iso(Date.now()),true,true),sc=nd?lesSched(les.sid)[new Date(nd+"T12:00:00").getDay()]:null;les.form={id:null,day:nd||iso(Date.now()),start_t:(sc&&sc.s)||sh.start||(last?last.start_t:""),end_t:(sc&&sc.e)||sh.end||(last?last.end_t:""),content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
+ if(g("les_add"))g("les_add").onclick=()=>{les.cmh=null;const last=lesOf(les.sid)[0],sh=lesSheet(les.sid);const nd=lesNextDay(les.sid,iso(Date.now()),true,true),ovx=(S.lnext||{})[les.sid],sc=nd&&ovx&&ovx.day===nd&&(ovx.start_t||ovx.end_t)?{s:ovx.start_t||"",e:ovx.end_t||""}:nd?lesSched(les.sid)[new Date(nd+"T12:00:00").getDay()]:null;les.form={id:null,day:nd||iso(Date.now()),start_t:(sc&&sc.s)||sh.start||(last?last.start_t:""),end_t:(sc&&sc.e)||sh.end||(last?last.end_t:""),content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
  document.querySelectorAll("[data-led]").forEach(b=>b.onclick=()=>{les.cmh=null;const l=S.lessons.find(x=>x.id===b.dataset.led);if(!l)return;les.form={id:l.id,oldDay:l.day,day:l.day,start_t:l.start_t,end_t:l.end_t,content:l.content,homework:l.homework,hw_ex:(l.hw_ex||[]).slice(),comment:(S.lcom||{})[l.id]||""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})});
  document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.ldel);if(!l)return;const sh=lesSheet(l.student_id);
   if(!confirm("Delete the lesson on "+fmt(l.day)+"?"+(lesConn()&&sh.url?" Its row in the Google Sheet will also be emptied.":"")))return;
@@ -1893,7 +1968,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-15T16:20";
+const APP_VER="2026-12-15T17:45";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2608,7 +2683,7 @@ async function prLogLoad(){S.prac={};S.pracOk=true;
 const prSum=sid=>{if(!S.prac){prLogLoad();return""}const L=S.prac[sid]||[];if(!L.length)return"";const t=L.reduce((a,r)=>a+r.total,0),c=L.reduce((a,r)=>a+r.correct,0);
  return `<span class="prchip" title="Practise my mistakes, last 7 days">🎯 practised ${L.length}× this week (${c}/${t})</span>`};
 function hiHTML(nt,nd){const tot=nt+nd,pc=tot?Math.round(nd/tot*100):0;
- return `<div class="hi"><div class="hit"><b>Hi, ${esc(user.name)}! 👋</b><span>${tot?(nt?`${nt} to do · ${nd} done`:"All done. Great work! 🎉"):"Nothing assigned yet."}</span></div>${tot?`<div class="hib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" aria-label="Exercises done"><i style="width:${pc}%"></i></div>`:""}</div>`}
+ return `<div class="hi"><div class="hit"><b>Hi, ${esc(user.name)}! 👋</b><span>${tot?(nt?`${nt} to do · ${nd} done`:"All done. Great work! 🎉"):"Nothing assigned yet."}</span></div>${nlStudentHTML()}${tot?`<div class="hib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" aria-label="Exercises done"><i style="width:${pc}%"></i></div>`:""}</div>`}
 function weekHTML(mine,sid){
  const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow+wkOff*7);
  const days=[...Array(7)].map((_,k)=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+k)),today=lIso(now),names=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
@@ -2927,6 +3002,25 @@ const GUIDE=[
  ["Library","⋯ on each tile","Each exercise or resource tile has a “⋯” button in its corner: View, Edit, Print, Folders…, Give to students…, Practice on/off, Archive, Remove from this folder and Delete. After “Remove from this folder” in a student’s folder you can also take it away from that student.","lib|top|libbox"],
  ["Library","Search, sort, All and Not in any folder","Search the whole library from any folder. Sort by newest, oldest, A to Z or type. On the Library’s first page, “Manage” has the full who-has-what lists, and “Not in any folder” shows what still needs a folder.","lib|top|libbox"],
  ["Create","Create tab","Choose what to make in “What do you want to make?”: an exercise (questions, game or activity link, uploaded HTML page) or a resource (vocabulary list, word forms, text and pictures, grammar lesson, link). Tick its folders at the bottom; ticking a student’s folder also offers to give it to that student.","new|quiz|mk_type"],
+ ["Lessons","📅 Next lessons","The Lessons tab shows each student’s next lesson, worked out from their usual days and times. Students see it on their To-do page under “Hi, …”. “Change” moves only the next lesson to another date and time, or skips it (“No lesson this time”), with an optional note; it replaces the usual lessons before it, and the usual days come back by themselves afterwards. “Undo change” goes back to the usual day. “🏖️ Break for all students” sets everyone’s next lesson to their first usual day on or after the date lessons start again. Homework due dates that use the next lesson follow the change.","les||nlbox"],
+ ["What students see","Next lesson","Under “Hi, …” on their To-do page: “📅 Next lesson: today, 17:30–19:00” (or tomorrow, or the date), with your note if you wrote one.",""],
+ ["Lessons","Add a lesson","Date and time, what you did, homework, and a comment for parents (students never see comments). Tick exercises as homework and choose their due dates.","les"],
+ ["Lessons","Comment helper","In Add a lesson, pick phrases about last lesson’s homework (with the web exercise results if you tick it), today’s lesson and things to work on, then press “Add to comment”. You can still edit the comment.","les"],
+ ["Settings","Comment helper phrases","Change, add or remove the phrases in the Comment helper lists yourself. One phrase per line.","set||cphset"],
+ ["Lessons","Count lessons by hours or sessions","For each student, choose whether lessons are added up in hours or in sessions (buổi, 1 lesson = 1 session). Used in the lesson list, the Total box and the month report.","les"],
+ ["Lessons","Usual lesson days and time","Set each student’s usual lesson days, each with its own start and end time, so “Add a lesson” (and changing its date) and homework due dates are filled in for you.","les"],
+ ["Lessons","Google Sheets","Connect each student’s Google Sheet so every lesson you save is written there too, and read old lessons back.","les"],
+ ["Lessons","Lesson reports","Print, save as PDF, download or share a lesson report or a month report, in Vietnamese or English. Add that day’s exercise results; each exercise starts on a new page. “Mark sent” remembers which reports you sent.","les"],
+ ["Students","Add students and PINs","Add a student with a name and PIN, see their PIN, change it, or remove the student. See who was online and what is open or late.","stu||addst"],
+ ["Progress","Time on the site","The “⏱ Time on the site” box shows how long each student really used the site (touching, typing or scrolling), split into exercises, vocabulary reviews, Practise my mistakes, reading resources and other pages. Choose one student for minutes per day or week, every visit with what they did, and time per exercise. Follows the Student and Period menus. Counted from the day update-38.sql was run.","prog||tmprog"],
+ ["Progress","Vocabulary reviews","The “🧠 Vocabulary reviews” box shows, for each student with reviews on: words learned, words to review today, new words, cards answered in the last 7 days and the words they forget most.","prog"],
+ ["Progress","Progress","For all students or one student: exercises given, on time, late and missing, average first-try and final scores, and retries, over the last 4 weeks, 12 weeks or all time. For one student, the Exercises list and Mistakes to practise are folded (closed each time you open a student, with a count on the heading); press the heading to open them.","prog||pg_s"],
+ ["Parent reports","Exercise results for parents","Choose a student and exercises, show only mistakes or all questions, pick the language, add a comment, then print, save as PDF, download pictures (one long picture or one per exercise) or share.","rep||rx_go"],
+ ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
+ ["Settings","Vocabulary reviews","Settings for spaced repetition: 2 or 4 review buttons, how often a card asks students to type the word, what a typing card shows, strict or forgiving spelling, new words and reviews a day, and different settings for one student.","set||srs_btn"],
+ ["Settings","Backup","Download a backup of everything. Keep it private: it contains PINs and answer keys.","set||bk_dl"],
+ ["Settings","Site version and updates","The bottom of every page shows the version of the site. When you upload a new index.html, pages that are already open show “A new version of the site is ready” within about 5 minutes, with a Reload button (students’ answers are saved first). Overview → Active now shows each student’s version and warns “old version: ask … to reload” (needs update-39.sql).","ov||activeBox"],
+ ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten. Works with a file from “Download a backup now” and with a locked weekly backup downloaded from GitHub (the site asks for your backup password and unlocks it only on your device).","set||rs_file"],
  ["Everywhere","Formatting codes","The toolbar (B, I, U, S, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [-]strikethrough[/-], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","new|quiz|qt"],
  ["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
  ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
