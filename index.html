@@ -255,7 +255,9 @@ details.fold>summary>.fh{flex:none;font-weight:700}details.fold>summary>.fsum{fl
 details.fpanel>summary>.fh{font-size:1.5rem;font-weight:800}details.fpanel[open]>summary{margin-bottom:10px}details.fpanel>summary:before{font-size:.85rem}
 .jump{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:0 0 12px;font-size:.92rem}.jump a{color:#1f6fb2;text-decoration:none;font-weight:600}.jump a:hover{text-decoration:underline}
 .setmenu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.setmenu button{border-radius:99px}.setmenu button.on{background:#e1f5ee;border-color:#1d9e75;color:#085041;font-weight:700}
-#activeBox.one{padding-top:10px;padding-bottom:10px}.bkline{margin:0 0 12px 4px;color:#854f0b;font-size:.95rem}.linkbtn{background:none;border:0;padding:0;min-height:0;color:#854f0b;text-decoration:underline;font:inherit;cursor:pointer;box-shadow:none}
+#activeBox.one{padding-top:10px;padding-bottom:10px}.bkline{margin:0 0 12px 4px;color:#854f0b;font-size:.95rem}.sx{position:relative;display:block;max-width:100%}.sx>input[type=search]{padding-right:40px}.sx>input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.sxb{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;color:#2d4f8a;font-size:17px;font-weight:700;line-height:30px;cursor:pointer;box-shadow:none}.sxb:hover,.sxb:focus-visible{background:#e8f0fb}
+.linkbtn{background:none;border:0;padding:0;min-height:0;color:#854f0b;text-decoration:underline;font:inherit;cursor:pointer;box-shadow:none}
 .pgfold>summary{cursor:pointer;padding:4px 0}
 .pgfold[open]>summary{margin-bottom:8px}
 .tmcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 12px}
@@ -367,7 +369,7 @@ function render0(){
  if(!user){el.innerHTML=loginHTML()+verHTML();bind();bind5();return}
  el.innerHTML=`<div class="top"><b>Ms Anh’s Homework Portal</b>${topRight()}</div>`+(user.preview?`<div class="note" role="status">Read-only preview of what ${esc(user.name)} sees. Typing and submitting are turned off, and nothing is saved.</div>`:"")+(user.role==="teacher"?teacherHTML():studentHTML())+(view?modal():"")+verHTML();
  if(user.preview)freeze();
- bindWS();bindNL();bindLib();bindCreate();bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();fitFolds();
+ bindWS();bindNL();bindLib();bindCreate();bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();fitFolds();addClearX();
 }
 /* ===== Folds (Anh, 16 Dec 2026): a fold shows its heading, plus a short summary only when the whole line fits
    (else heading only, never a cut-off summary). Every fold starts closed when you come to a page (tab, or another student in Progress). ===== */
@@ -388,6 +390,17 @@ function goReveal(id){let el=document.getElementById(id);if(!el)return null;cons
  let d=el.tagName==="DETAILS"?el:el.closest("details");while(d){if(!d.open){d.open=true;if(d.dataset.fold)FOLD.open.add(d.dataset.fold)}d=d.parentElement?d.parentElement.closest("details"):null}
  stkTables();fitFolds();return el}
 document.addEventListener("click",e=>{const a=e.target&&e.target.closest?e.target.closest("[data-jump]"):null;if(!a)return;e.preventDefault();const el=goReveal(a.dataset.jump);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})});
+/* ✕ in every search box (Anh, 16 Dec 2026): the site's own button, so it is the same on every device (Safari often has none).
+   Runs after each render: wraps each <input type="search"> once, keeping its width; pressing ✕ empties the box and updates the results. */
+function addClearX(){document.querySelectorAll('input[type="search"]:not([data-sx])').forEach(i=>{i.dataset.sx="1";
+ const w=document.createElement("span");w.className="sx";["flex","width","maxWidth","minWidth","margin"].forEach(k=>{if(i.style[k]){w.style[k]=i.style[k];i.style[k]=""}});
+ i.parentNode.insertBefore(w,i);w.appendChild(i);i.style.width="100%";
+ const b=document.createElement("button");b.type="button";b.className="sxb";b.setAttribute("aria-label","Clear the search");b.textContent="✕";w.appendChild(b);
+ const show=()=>{b.hidden=!i.value};show();i.addEventListener("input",show);
+ b.addEventListener("mousedown",e=>e.preventDefault());
+ b.addEventListener("click",()=>{i.value="";show();i.focus();["input","search","change","keyup"].forEach(t=>i.dispatchEvent(new Event(t,{bubbles:true})))})})}
+/* search boxes added outside render() (pop-ups, editors) get the ✕ too */
+try{new MutationObserver(()=>{if(document.querySelector('input[type="search"]:not([data-sx])'))addClearX()}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
 function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,select,textarea"))return;const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");/* column widths follow the content (16 Dec 2026, Anh: "strange ratio"): short columns (numbers, dates, buttons) stay narrow,
    text columns get the room; a short heading (≤18 letters) gets room for one line and a longer one for two lines; on narrow screens headings wrap between words.
    The table gets a minimum width so words never split; below that it scrolls sideways. */
@@ -2189,7 +2202,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-16T18:05";
+const APP_VER="2026-12-16T18:20";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3268,7 +3281,8 @@ const GUIDE=[
  ["Settings","Site version and updates","The bottom of every page shows the version of the site. When you upload a new index.html, pages that are already open show “A new version of the site is ready” within about 5 minutes, with a Reload button (students’ answers are saved first). Overview → Active now shows each student’s version and warns “old version: ask … to reload” (needs update-39.sql).","ov||activeBox"],
  ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten. Works with a file from “Download a backup now” and with a locked weekly backup downloaded from GitHub (the site asks for your backup password and unlocks it only on your device).","set||rs_file"],
  ["Everywhere","Formatting codes","The toolbar (B, I, U, S, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [-]strikethrough[/-], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","new|quiz|qt"],
- ["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
+ ["Everywhere","✕ in search boxes","Every search box has a ✕ on the right while there is text in it. Press it to empty the box and see the full list again (same on computers, iPads and phones).",""],
+["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
 ["Everywhere","Folded sections and “On this page”","On Progress, Lessons and Create, some sections open when you press their heading (▸): Exercises, Accuracy, Mistakes, ⏱ Time on the site, 🧠 Vocabulary reviews, 📅 Next lessons, More settings and Preview. They start closed each time you come to the page. A short summary shows next to a heading only when the whole line fits. The “On this page” links at the top jump to each section and open it.","prog"],
 ["Settings","Settings menu","The buttons at the top of Settings show one section at a time: Guide, Email alerts, Word reviews, Comment phrases, Storage, and Backup and restore. The last one you chose is remembered on this device. “Open” in the Guide goes straight to the right section.","set"],
  ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
