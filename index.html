@@ -270,6 +270,8 @@ button.dng{color:#b3261e}
 .fbq{margin:6px 0 0}
 .fbov{padding:10px 14px 14px;border-left:4px solid #f2b705;background:#fffbea;border-radius:10px}
 .wrchip{margin-left:10px;font-size:.85em;background:#fff4cc;color:#7a5a00;border:1px solid #f2d36b;border-radius:99px;padding:2px 10px;white-space:nowrap}.wrbox{border-left:5px solid #f2b705}
+.tmnot{color:#b42318}.starchip{margin-left:10px;font-size:.85em;background:#fff4d6;color:#7a4b00;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.stars{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.stars span{width:38px;text-align:center;font-size:.8em;color:var(--mut,#667)}.stars b{display:block;font-size:1.5em;line-height:1.2}.stars .off b{opacity:.25}.stars .today{font-weight:700;color:inherit}
 .prchip{margin-left:10px;font-size:.85em;background:#f1edff;color:#4b3aa8;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .hwcard{border-left:5px solid #3aa66a}
 mark.hl{background:#ffe066;color:inherit;border-radius:3px;padding:0 1px}
@@ -387,7 +389,7 @@ function studentHTML(){
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
  const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}${t.lockS&&!doneSt(t)?` <span class="lockchip" title="Resources and word search are switched off from the moment you open this exercise until you submit it">🔒 Closed book</span>`:""}</div></div><span class="badges">${fbNew(t.id,id)?`<span class="badge s-submitted">New feedback</span>`:""}${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}</span></div>`).join(""):`<div class="empty">Nothing here.</div>`;
  return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}<button data-tab="les" class="${tab==="les"?"on":""}">My lessons</button>${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
- (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+todayHTML()+lesHwCard(id)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():(SRS.ses?srsSesHTML():"")+resStudent());
+ (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+starHTML(id)+todayHTML()+lesHwCard(id)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():(SRS.ses?srsSesHTML():"")+resStudent());
 }
 
 /* ===== Teacher screens ===== */
@@ -1357,7 +1359,7 @@ function bind5(){
    {const sus=t.quiz?fillSus(t,b):[],key=t.id+"|"+sus.join(",");
     if(sus.length&&fillWarn!==key){fillWarn=key;render();const x=$(".fillwarn");if(x)x.scrollIntoView({behavior:"smooth",block:"center"});return}
     fillWarn=null}
-   try{await q(sb.rpc("submit_exercise",{p_ex:t.id,p_data:{ans:b.ans||[],text:b.text||null,hs:b.hs||null}}));await mySub(t.id);render()}catch(e){say("Could not submit: "+(e.message||e))}};
+   try{await q(sb.rpc("submit_exercise",{p_ex:t.id,p_data:{ans:b.ans||[],text:b.text||null,hs:b.hs||null}}));stMark("ex");await mySub(t.id);render()}catch(e){say("Could not submit: "+(e.message||e))}};
   $$("[data-rw]").forEach(b=>b.onclick=async()=>{try{await q(sb.rpc("start_rewrite",{p_ex:t.id,p_item:+b.dataset.rw}));await mySub(t.id);render()}catch(e){say("Could not open the rewrite: "+(e.message||e)+"\n\nIf this says the function does not exist, Ms Anh needs to run update-19.sql in Supabase first.")}});
   if($("#retry"))$("#retry").onclick=async()=>{try{await q(sb.rpc("start_retry",{p_ex:t.id}));await mySub(t.id);render()}catch(e){say("No retry available: "+(e.message||e))}};
  }
@@ -2145,7 +2147,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-16T00:45";
+const APP_VER="2026-12-16T09:40";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2172,7 +2174,9 @@ function beat(){if(!user||user.role!=="student"||user.preview||!sb||document.vis
    and has the site on screen adds one minute for what they are doing (log_minute; the server keeps at most one per 50 s). */
 let lastAct=0,timeOff=false;
 ["pointerdown","keydown","input","wheel","touchstart","scroll"].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{capture:true,passive:true}));
-function timeArea(){if(tab==="work"&&open)return["ex",open];if((tab==="todo"||tab==="res")&&SRS.ses)return["srs",SRS.ses.rid||null];if(tab==="todo"&&PR.set)return["mis",null];if(tab==="res")return["res",null];return["other",null]}
+function timeArea(){if(tab==="work"&&open)return["ex",open];if((tab==="todo"||tab==="res")&&SRS.ses)return["srs",SRS.ses.rid||null];if(tab==="todo"&&PR.set)return["mis",null];if(tab==="res")return["res",tmResNow()];return["other",null]}
+/* which resource a student is using: the list being practised, else the resource card in the middle of the screen (update-43 keeps it) */
+function tmResNow(){if(vp&&vp.rid)return vp.rid;try{const el=document.elementFromPoint(innerWidth/2,innerHeight/2),c=el&&el.closest&&el.closest(".rc[id^='rc-']");return c?c.id.slice(3):null}catch(e){return null}}
 function tickMin(){if(timeOff||!user||user.role!=="student"||user.preview||!sb||document.visibilityState==="hidden"||Date.now()-lastAct>120000)return;
  const[a,i]=timeArea();sb.rpc("log_minute",{p_area:a,p_item:i}).then(r=>{if(r&&r.error&&/log_minute|function|schema cache/i.test(r.error.message||""))timeOff=true},()=>{})}
 function startBeat(){clearInterval(beatT);lastOpen=open;beat();beatT=setInterval(()=>{beat();tickMin()},60000)}
@@ -2299,7 +2303,7 @@ function overviewHTML(){
    if(!list.length&&ovF.status!=="all")return"";
    const n=f=>mine.filter(i=>ovMatch(f,i)).length,cnt=[[n("overdue"),"overdue","s-overdue"],[n("late"),"late","s-late"],[n("redo"),"redo or retry open","s-draft"],[n("todo")+n("draft"),"to do","s-todo"],[n("ontime"),"on time","s-submitted"]].filter(x=>x[0]).map(x=>`<span class="${x[2]}">${x[0]} ${x[1]}</span>`).join(" · ")||`<span class="sub">no exercises</span>`;
    const open=ovOpen[s.id]===true;
-   return `<details class="ovs" data-ovs="${s.id}" ${open?"open":""} style="margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px"><summary style="cursor:pointer"><b>${esc(s.name)}</b> <span class="sub" style="margin-left:8px">${cnt}</span>${(n=>n?`<span class="wrchip">✏️ ${n} writing to mark</span>`:"")(S.tasks.reduce((a,t)=>a+wrPending(t,s.id).length,0))}${prSum(s.id)}</summary>${list.length?`<div class="asgwrap" style="max-height:50vh;margin-top:8px"><table class="asgt" style="min-width:0"><thead><tr><th>Exercise</th><th>Status</th></tr></thead><tbody>${list.map(i=>`<tr><td>${esc(i.t.title)}</td><td><button data-view="${i.t.id}|${i.sid}"><span class="s-${i.c}">${status(i.t,i.sid)[1]}${i.retry?" · redo or retry open":""}</span></button>${wrPending(i.t,i.sid).length?` <span class="wrchip" title="Open writing still needs a mark or comment">✏️ Writing to mark</span>`:""}<div class="sub" style="margin-top:4px">Due ${fmt(dueOf(i.t,i.sid))}${awayOf(i.t,i.sid)?" · <b>put away</b>":""}</div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No exercises match.</div>`}</details>`}).join("");
+   return `<details class="ovs" data-ovs="${s.id}" ${open?"open":""} style="margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px"><summary style="cursor:pointer"><b>${esc(s.name)}</b> <span class="sub" style="margin-left:8px">${cnt}</span>${(n=>n?`<span class="wrchip">✏️ ${n} writing to mark</span>`:"")(S.tasks.reduce((a,t)=>a+wrPending(t,s.id).length,0))}${prSum(s.id)}${starSum(s.id)}</summary>${list.length?`<div class="asgwrap" style="max-height:50vh;margin-top:8px"><table class="asgt" style="min-width:0"><thead><tr><th>Exercise</th><th>Status</th></tr></thead><tbody>${list.map(i=>`<tr><td>${esc(i.t.title)}</td><td><button data-view="${i.t.id}|${i.sid}"><span class="s-${i.c}">${status(i.t,i.sid)[1]}${i.retry?" · redo or retry open":""}</span></button>${wrPending(i.t,i.sid).length?` <span class="wrchip" title="Open writing still needs a mark or comment">✏️ Writing to mark</span>`:""}<div class="sub" style="margin-top:4px">Due ${fmt(dueOf(i.t,i.sid))}${awayOf(i.t,i.sid)?" · <b>put away</b>":""}</div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No exercises match.</div>`}</details>`}).join("");
   body+=`<p class="sub">To archive one exercise or change due dates, use its tile in the <b>Library</b> (or Library → Manage).</p>`;
  }
  const arc=S.tasks.filter(t=>t.assigned.length&&t.archived).sort((a,b)=>b.due.localeCompare(a.due));
@@ -2850,7 +2854,7 @@ document.addEventListener("click",async e=>{const b=e.target&&e.target.closest?e
  if(b.id==="pr_check"){const blank=PR.set.filter((it,k)=>PR.ans[k]==null||PR.ans[k]==="").length;
   if(blank&&!confirm(blank+" question"+(blank===1?" is":"s are")+" not answered yet. Check anyway?"))return;
   PR.checked=true;const right=PR.set.filter((it,k)=>prOk(it,PR.ans[k])).length;render();
-  if(!user.preview)try{await q(sb.rpc("log_practice",{p_total:PR.set.length,p_correct:right}))}catch(err){}}});
+  if(!user.preview)try{await q(sb.rpc("log_practice",{p_total:PR.set.length,p_correct:right}));stMark("mis");render()}catch(err){}}});
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-prac]"):null;if(!b)return;const t=S.tasks.find(x=>x.id===b.dataset.prac);if(!t)return;
  if(!S.tasks.some(x=>x.hasPrac))return say("To switch exercises on or off for practice, run update-32.sql in Supabase first.");
  t.practice=t.practice===false;save();render();toast(t.practice?"“"+t.title+"” is used in practice":"“"+t.title+"” is no longer used in practice")});
@@ -2859,6 +2863,21 @@ async function prLogLoad(){S.prac={};S.pracOk=true;
  catch(e){S.pracOk=false}if(tab==="ov")render()}
 const prSum=sid=>{if(!S.prac){prLogLoad();return""}const L=S.prac[sid]||[];if(!L.length)return"";const t=L.reduce((a,r)=>a+r.total,0),c=L.reduce((a,r)=>a+r.correct,0);
  return `<span class="prchip" title="Practise my mistakes, last 7 days">🎯 practised ${L.length}× this week (${c}/${t})</span>`};
+/* ⭐ Practice days (update-43): a day gets a star when the student hands in an exercise, finishes the day's word review,
+   does a round of Practise my mistakes or a round of "Practise this list". Week = Monday to Sunday, Vietnam time. */
+const ST={rows:null,loading:false,ok:true,marked:{}};
+const stWeek=()=>{const t=vnDay(),m=tmWeek(t);return[...Array(7)].map((_,k)=>{const x=new Date(m+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+k);return x.toISOString().slice(0,10)})};
+async function stLoad(){if(ST.loading||!sb)return;ST.loading=true;const W=stWeek();
+ try{ST.rows=await q(sb.from("star_days").select("student_id,day,kinds").gte("day",W[0]).lte("day",W[6]));ST.ok=true;ST.at=Date.now()}catch(e){ST.rows=[];ST.ok=false}
+ ST.loading=false;render()}
+const stDays=sid=>{if(ST.rows===null){stLoad();return null}if(!ST.loading&&Date.now()-(ST.at||0)>120000){ST.at=Date.now();stLoad()}const W=stWeek();return new Set(ST.rows.filter(r=>r.student_id===sid&&W.includes(r.day)).map(r=>r.day))};
+/* a student finished something: tell the server (srs/list) and show the star straight away */
+function stMark(kind){if(!user||user.role!=="student"||user.preview||!sb)return;const t=vnDay(),k=kind+t;if(ST.marked[k])return;ST.marked[k]=1;
+ const add=()=>{if(!ST.rows)return;let r=ST.rows.find(x=>x.student_id===user.id&&x.day===t);if(!r)ST.rows.push(r={student_id:user.id,day:t,kinds:[]});if(!r.kinds.includes(kind))r.kinds.push(kind)};
+ add();if(kind==="srs"||kind==="list")sb.rpc("mark_day",{p_kind:kind}).then(()=>{},()=>{})}
+function starHTML(sid){if(!ST.ok)return"";const D=stDays(sid);if(!D)return"";const W=stWeek(),t=vnDay(),n=W.filter(d=>D.has(d)).length;
+ return `<div class="panel" id="starcard"><b>⭐ ${n} of 7 days this week</b><div class="sub">A star for every day you hand in homework or practise (word review, your mistakes or a word list).</div><div class="stars" role="img" aria-label="${n} of 7 days this week">${W.map(d=>`<span class="${D.has(d)?"":"off"} ${d===t?"today":""}">${new Date(d+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"})}<b>${D.has(d)?"⭐":"☆"}</b></span>`).join("")}</div></div>`}
+const starSum=sid=>{if(!ST.ok)return"";const D=stDays(sid);if(!D)return"";return `<span class="starchip" title="Days with practice or homework handed in, this week (Monday to Sunday)">⭐ ${D.size}/7 this week</span>`};
 function hiHTML(nt,nd){const tot=nt+nd,pc=tot?Math.round(nd/tot*100):0;
  return `<div class="hi"><div class="hit"><b>Hi, ${esc(user.name)}! 👋</b><span>${tot?(nt?`${nt} to do · ${nd} done`:"All done. Great work! 🎉"):"Nothing assigned yet."}</span></div>${nlStudentHTML()}${tot?`<div class="hib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" aria-label="Exercises done"><i style="width:${pc}%"></i></div>`:""}</div>`}
 function weekHTML(mine,sid){
@@ -2922,7 +2941,7 @@ function bind17(){
  if(!vp)return;
  const r=S.res.find(x=>x.id===vp.rid);if(!r)return;const V=practiceTable(r);
  const start=ids=>{vp.order=ids;vp.i=0;vp.score=0;vp.wrong=[];vp.checked=false;vp.phase=ids.length?"run":"done";render()};
- const advance=()=>{if(vp.i>=vp.order.length-1){vp.phase="done"}else{vp.i++;vp.checked=false}render()};
+ const advance=()=>{if(vp.i>=vp.order.length-1){vp.phase="done";stMark("list")}else{vp.i++;vp.checked=false}render()};
  if($("#vp_back"))$("#vp_back").onclick=()=>{vp=null;render()};
  const tcount=()=>{const c=$("#vp_tcount");if(!c)return;const tc=vTopicCol(V.cols),sel=[...document.querySelectorAll(".vp_tp")].filter(x=>x.checked).map(x=>x.dataset.tp);const n=V.rows.filter(r=>sel.includes(vTopicOf(r[tc]))).length;c.textContent=n+" word"+(n===1?"":"s")+" selected"};
  document.querySelectorAll(".vp_tp").forEach(c=>c.onchange=tcount);
@@ -3158,7 +3177,7 @@ const GUIDE=[
  ["Overview","Writing to mark","A box at the top of the Overview lists open writing answers with no mark or comment yet, or rewritten since you last marked them. A ✏️ label also shows next to the student and the exercise. Press Open to mark it.","ov"],
  ["Overview","Archive all finished","Archive every exercise that all students have finished. Archived work is hidden from students but still counts in reports.","ov"],
  ["Overview","Backup reminder","A reminder appears when you have not downloaded a backup on this device for more than 7 days, with a button to download one.","ov"],
- ["Overview","Practice note","“🎯 practised 2× this week (17/20)” next to a student’s name shows how they used Practise my mistakes in the last 7 days.","ov"],
+ ["Overview","Practice note","“🎯 practised 2× this week (17/20)” next to a student’s name shows how they used Practise my mistakes in the last 7 days. “⭐ 4/7 this week” shows on how many days (Monday to Sunday) they practised or handed in homework.","ov"],
  ["Create","Create an exercise","Write questions: multiple choice, fill in the blank, rewrite the sentence and open writing. Add text, pictures, audio or video between questions. A live preview shows what students will see.","new|quiz|qt"],
  ["Create","Import questions from a CSV file","In the editor, “Add questions from a CSV file” puts the questions from a spreadsheet saved as CSV into the editor, so you can check them before pressing Create exercise. Formatting codes work in questions and options.","new|quiz"],
  ["Create","Who can see this (when creating)","Choose Not shared, Everyone or Chosen students. Each student’s due date starts at their next usual lesson (set in Lessons) and you can change it before creating.","new|quiz"],
@@ -3192,7 +3211,8 @@ const GUIDE=[
  ["Lessons","Lesson reports","Print, save as PDF, download or share a lesson report or a month report, in Vietnamese or English. Add that day’s exercise results; each exercise starts on a new page. “Mark sent” remembers which reports you sent.","les"],
  ["Students","Add students and PINs","Add a student with a name and PIN, see their PIN, change it, or remove the student. See who was online and what is open or late.","stu||addst"],
  ["Progress","Time on the site","The “⏱ Time on the site” box shows how long each student really used the site (touching, typing or scrolling), split into exercises, vocabulary reviews, Practise my mistakes, reading resources and other pages. Choose one student for minutes per day or week, every visit with what they did, and time per exercise. Follows the Student and Period menus. Counted from the day update-38.sql was run.","prog||tmprog"],
- ["Progress","Vocabulary reviews","The “🧠 Vocabulary reviews” box shows, for each student with reviews on: words learned, words to review today, new words, cards answered in the last 7 days and the words they forget most.","prog"],
+ ["Progress","Resources opened and first/last opened","Inside “⏱ Time on the site” for one student: “Time per exercise” and “📚 Resources opened” show the minutes, the first and last day each one was opened, and resources the student has not opened yet (in red). Resources are counted from 16 Dec 2026 (update-43.sql).","prog||tmprog"],
+["Progress","Vocabulary reviews","The “🧠 Vocabulary reviews” box shows, for each student with reviews on: words learned, words to review today, new words, cards answered in the last 7 days and the words they forget most.","prog"],
  ["Progress","Progress","For all students or one student: exercises given, on time, late and missing, average first-try and final scores, and retries, over the last 4 weeks, 12 weeks or all time. For one student, the Exercises list and Mistakes to practise are folded (closed each time you open a student, with a count on the heading); press the heading to open them.","prog||pg_s"],
  ["Parent reports","Exercise results for parents","Choose a student and exercises, show only mistakes or all questions, pick the language, add a comment, then print, save as PDF, download pictures (one long picture or one per exercise) or share.","rep||rx_go"],
  ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
@@ -3205,7 +3225,8 @@ const GUIDE=[
  ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
  ["Everywhere","Remembered filters","Sort and filter choices on Overview, Library, Students and Progress are remembered on each device. Search boxes start empty.",""],
  ["What students see","To-do","Their exercises with “Due today / Due tomorrow” labels, a This week calendar, and the homework from their latest lesson.",""],
- ["What students see","Practise my mistakes","10 random questions they got wrong, only from exercises they can no longer change (all retries used, or everything right), so it never gives away answers for a retry. Answers you accepted with Mark correct count as right. It never changes scores.",""],
+ ["What students see","⭐ Stars for practice days","Under “Hi, …” on their To-do page: “⭐ 4 of 7 days this week” with a star for each day (Monday to Sunday) they handed in homework, finished the day’s word review, did a round of Practise my mistakes or a round of “Practise this list”. On Overview you see “⭐ 4/7 this week” next to each name.",""],
+["What students see","Practise my mistakes","10 random questions they got wrong, only from exercises they can no longer change (all retries used, or everything right), so it never gives away answers for a retry. Answers you accepted with Mark correct count as right. It never changes scores.",""],
  ["What students see","⭐ Today’s practice and 🧠 word reviews","Students with reviews on see “⭐ Today’s practice” on their To-do page: words to review, new words to learn (up to the daily limit) and Practise my mistakes. Some cards ask them to type the word; the site then decides Again or Good. Each vocabulary list shows their progress, a Review button and a “Next review” column.",""],
  ["What students see","Retries, rewrites and feedback","They see your feedback, can retry when you allow it, and see their earlier wrong answers for each question.",""],
  ["What students see","Resources and word search","Their resources with a search box that highlights the word they look for, and “Look up a word” while doing exercises.",""],
@@ -3404,6 +3425,7 @@ function todayHTML(){
  if(PR.set||!(S.srs&&S.srs.ok)||!srsWords(user.id).length)return prCardHTML();
  prCardHTML();
  const st=srsStat(user.id),n=PR.pool?PR.pool.length:0,prToday=lsGet("prd:"+user.id)===st.t;
+ if((st.revT||st.newT)&&st.toRev===0)stMark("srs");
  const revDone=st.toRev===0,prDone=PR.missing||PR.pool===null||!n||prToday;
  const nextTxt=st.next?`next review ${srsWhen(st.t,st.next)} (${nWd(st.nextN)})`:"";
  if(revDone&&prDone&&!SRS.more&&(st.revT||prToday||(!st.toNew&&st.W.length)))return `<div class="panel tp" id="tpcard"><span class="tpdone">⭐ ${st.revT||prToday?"All practice done for today ✓":"Nothing to practise today ✓"}</span> <span class="sub">${[st.revT?nWd(st.revT)+" reviewed":"",nextTxt].filter(Boolean).map(x=>"· "+x).join(" ")}</span> <button id="sr_more" style="margin-left:8px">Practise more</button></div>`;
@@ -3506,10 +3528,14 @@ function timeProgHTML(){
  h+=`<h3>${wk?"Minutes per week":"Minutes per day"}</h3><p class="sub">${wk?"Weeks start on Monday.":"Days with no time are left out."}</p>`+ks.map(k=>`<div class="tmbar"><span class="tmd">${wk?"Week of "+fmt(k):fmt(k)}</span>${tmBar(G[k],mx)}<span class="tmn">${fmtMin(sum(k))}</span></div>`).join("");
  const vv=TM.allv?V:V.slice(0,15),hm=x=>x.slice(11,16);
  h+=`<h3>Visits</h3><p class="sub">A new visit starts after more than 10 minutes without activity. Newest first.</p><div class="scroll"><table class="stk vauto tmtbl"><thead><tr><th>Day</th><th>From – to</th><th>Minutes</th><th>What ${esc(st.name)} did</th></tr></thead><tbody>${vv.map(v=>`<tr><td>${fmt(v.s.slice(0,10))}</td><td>${hm(v.s)} – ${hm(v.e)}</td><td>${v.m}</td><td>${(v.p||[]).map(p=>`${esc(tmName(p.a,p.i))} <span class="sub">(${p.m})</span>`).join(", ")}</td></tr>`).join("")}</tbody></table></div>`+(V.length>15?`<p><button id="tm_allv">${TM.allv?"Show only the latest 15 visits":`Show all ${V.length} visits`}</button></p>`:"");
- const E={};D.filter(r=>r.a==="ex").forEach(r=>{const k=r.i||"";E[k]=(E[k]||0)+r.m});
- const es=Object.keys(E).sort((a,b)=>E[b]-E[a]);
- if(es.length)h+=`<h3>Time per exercise</h3><div class="scroll"><table class="stk vauto tmtbl"><thead><tr><th>Exercise</th><th>Minutes</th><th>Status</th></tr></thead><tbody>${es.map(i=>{const t=S.tasks.find(x=>x.id===i);
-   return `<tr><td>${esc(t?t.title:i?"(deleted exercise)":"(exercise not known)")}</td><td>${E[i]}</td><td>${t&&t.assigned.includes(st.id)?badge(status(t,st.id)):`<span class="sub">–</span>`}</td></tr>`}).join("")}</tbody></table></div>`;
+ /* first/last day with time on each exercise / resource (in the chosen period) */
+ const span=(a)=>{const O={};D.filter(r=>a.includes(r.a)&&r.i).forEach(r=>{const o=O[r.i]=O[r.i]||{m:0,f:r.d,l:r.d};o.m+=r.m;if(r.d<o.f)o.f=r.d;if(r.d>o.l)o.l=r.d});return O};
+ const E=span(["ex"]),es=Object.keys(E).sort((a,b)=>E[b].m-E[a].m);
+ if(es.length)h+=`<h3>Time per exercise</h3><div class="scroll"><table class="stk vauto tmtbl"><thead><tr><th>Exercise</th><th>Minutes</th><th>First opened</th><th>Last opened</th><th>Status</th></tr></thead><tbody>${es.map(i=>{const t=S.tasks.find(x=>x.id===i);
+   return `<tr><td>${esc(t?t.title:"(deleted exercise)")}</td><td>${E[i].m}</td><td>${fmt(E[i].f)}</td><td>${fmt(E[i].l)}</td><td>${t&&t.assigned.includes(st.id)?badge(status(t,st.id)):`<span class="sub">–</span>`}</td></tr>`}).join("")}</tbody></table></div>`;
+ const R=span(["res","srs"]),seen=S.res.filter(r=>canSee(r,st)),rs=Object.keys(R).sort((a,b)=>R[b].m-R[a].m),not=seen.filter(r=>!R[r.id]).sort(byTitle("srs",r=>r.title));
+ if(rs.length||not.length)h+=`<h3>📚 Resources opened</h3><p class="sub">Counted in whole minutes while the resource was on ${esc(st.name)}’s screen (vocabulary reviews of one list count for that list). Listening in another tab is not counted. Recorded from 16 Dec 2026.</p><div class="scroll"><table class="stk vauto tmtbl"><thead><tr><th>Resource</th><th>Minutes</th><th>First opened</th><th>Last opened</th></tr></thead><tbody>${rs.map(i=>{const r=S.res.find(x=>x.id===i),ty=r&&(RTY[r.type]||RTY.text);
+   return `<tr><td>${r?ty[0]+" "+esc(r.title):"(deleted resource)"}</td><td>${R[i].m}</td><td>${fmt(R[i].f)}</td><td>${fmt(R[i].l)}</td></tr>`}).join("")}${not.map(r=>`<tr><td>${(RTY[r.type]||RTY.text)[0]} ${esc(r.title)}</td><td colspan="3" class="tmnot">Not opened ${pg.days?"in "+per:"yet"}</td></tr>`).join("")}</tbody></table></div>`;
  return h+`</div>`}
 /* Teacher: Progress tab box */
 function srsProgHTML(){
