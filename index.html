@@ -249,6 +249,13 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .ftree span{font-weight:400}
 button.dng{color:#b3261e}
 .pgfold{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px}
+details.fold>summary{display:flex;align-items:baseline;cursor:pointer;list-style:none;min-width:0}details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary:before{content:"▶";font-size:.7em;margin-right:9px;flex:none;align-self:center;display:inline-block;transition:transform .15s}details.fold[open]>summary:before{transform:rotate(90deg)}
+details.fold>summary>.fh{flex:none;font-weight:700}details.fold>summary>.fsum{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;color:var(--mute);font-size:.95rem}
+details.fpanel>summary>.fh{font-size:1.5rem;font-weight:800}details.fpanel[open]>summary{margin-bottom:10px}details.fpanel>summary:before{font-size:.85rem}
+.jump{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:0 0 12px;font-size:.92rem}.jump a{color:#1f6fb2;text-decoration:none;font-weight:600}.jump a:hover{text-decoration:underline}
+.setmenu{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.setmenu button{border-radius:99px}.setmenu button.on{background:#e1f5ee;border-color:#1d9e75;color:#085041;font-weight:700}
+#activeBox.one{padding-top:10px;padding-bottom:10px}.bkline{margin:0 0 12px 4px;color:#854f0b;font-size:.95rem}.linkbtn{background:none;border:0;padding:0;min-height:0;color:#854f0b;text-decoration:underline;font:inherit;cursor:pointer;box-shadow:none}
 .pgfold>summary{cursor:pointer;padding:4px 0}
 .pgfold[open]>summary{margin-bottom:8px}
 .tmcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0 12px}
@@ -356,12 +363,31 @@ function render(){
  try{render0()}finally{try{if(keepKey===lastRKey){const de=document.documentElement,old=de.style.scrollBehavior;de.style.scrollBehavior="auto";window.scrollTo(0,keepY);de.style.scrollBehavior=old;Array.from(document.querySelectorAll("#app .asgwrap,#app .scroll,#app .wfscroll")).forEach((e,i)=>{if(keepBoxes[i]){e.scrollTop=keepBoxes[i][0];e.scrollLeft=keepBoxes[i][1]}})}lastRKey=keepKey===rKey()?keepKey:rKey()}catch(e){}}
 }
 function render0(){
- const el=document.getElementById("app");
+ const el=document.getElementById("app");foldOpen("");   /* new page (tab / student) → every fold starts closed */
  if(!user){el.innerHTML=loginHTML()+verHTML();bind();bind5();return}
  el.innerHTML=`<div class="top"><b>Ms Anh’s Homework Portal</b>${topRight()}</div>`+(user.preview?`<div class="note" role="status">Read-only preview of what ${esc(user.name)} sees. Typing and submitting are turned off, and nothing is saved.</div>`:"")+(user.role==="teacher"?teacherHTML():studentHTML())+(view?modal():"")+verHTML();
  if(user.preview)freeze();
- bindWS();bindNL();bindLib();bindCreate();bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();
+ bindWS();bindNL();bindLib();bindCreate();bind();bind2();bind3();bind4();bind5();bind6();bindVocab();bind7();bind8();bind9();bind10();bind11();bind12();bind13();bind14();bind15();bind16();bind17();bind18();bind20();bind21();bind22();bind23();bindLes();bindGB();bindFmt();trackOpen();stkTables();fitFolds();
 }
+/* ===== Folds (Anh, 16 Dec 2026): a fold shows its heading, plus a short summary only when the whole line fits
+   (else heading only, never a cut-off summary). Every fold starts closed when you come to a page (tab, or another student in Progress). ===== */
+const FOLD={open:new Set(),key:""};
+function foldOpen(k){const nk=tab+"|"+(tab==="prog"&&typeof pg!=="undefined"?pg.sid:"");if(FOLD.key!==nk){FOLD.key=nk;FOLD.open.clear()}return FOLD.open.has(k)}
+function foldHTML(k,title,sum,body,cls,attrs){return `<details class="fold ${cls||""}" data-fold="${k}" ${attrs||""} ${foldOpen(k)?"open":""}><summary><span class="fh">${title}</span>${sum?`<span class="fsum">&nbsp;· ${sum}</span>`:""}</summary>${body}</details>`}
+/* turn a whole box (<div class="panel" id=…><h2>Title</h2>…</div>) into a fold with the same heading */
+function foldPanel(html,k,sum){const m=/^\s*<div class="panel([^"]*)"((?:\s+(?:id|style)="[^"]*")*)>\s*<h2[^>]*>([\s\S]*?)<\/h2>/.exec(html||"");if(!m)return html||"";
+ return `<details class="panel fold fpanel${m[1]}" data-fold="${k}"${m[2]} ${foldOpen(k)?"open":""}><summary><span class="fh">${m[3]}</span>${sum?`<span class="fsum">&nbsp;· ${sum}</span>`:""}</summary><div>`+html.slice(m[0].length)+`</details>`}
+function fitFolds(){document.querySelectorAll("details.fold>summary>.fsum").forEach(x=>{x.style.visibility="";x.style.visibility=x.scrollWidth>x.clientWidth+1?"hidden":""})}
+document.addEventListener("toggle",e=>{const d=e.target;if(!d||!d.matches||!d.matches("details.fold"))return;if(d.dataset.fold){if(d.open)FOLD.open.add(d.dataset.fold);else FOLD.open.delete(d.dataset.fold)}if(d.open){stkTables();fitFolds()}},true);
+window.addEventListener("resize",()=>{clearTimeout(window.__ffT);window.__ffT=setTimeout(fitFolds,150)});
+/* "On this page" links (Progress, Lessons, Create) */
+const jumpHTML=L=>{L=L.filter(Boolean);return L.length>1?`<nav class="jump" aria-label="On this page"><span class="sub">On this page:</span>${L.map(([id,l])=>`<a href="#${id}" data-jump="${id}">${l}</a>`).join("")}</nav>`:""};
+/* show an element: pick its Settings section, open the folds around it */
+function goReveal(id){let el=document.getElementById(id);if(!el)return null;const sec=el.closest(".setsec");
+ if(sec&&sec.hidden){SETSEC=sec.dataset.sec;try{localStorage.setItem("setSec",SETSEC)}catch(x){}render();el=document.getElementById(id);if(!el)return null}
+ let d=el.tagName==="DETAILS"?el:el.closest("details");while(d){if(!d.open){d.open=true;if(d.dataset.fold)FOLD.open.add(d.dataset.fold)}d=d.parentElement?d.parentElement.closest("details"):null}
+ stkTables();fitFolds();return el}
+document.addEventListener("click",e=>{const a=e.target&&e.target.closest?e.target.closest("[data-jump]"):null;if(!a)return;e.preventDefault();const el=goReveal(a.dataset.jump);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})});
 function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,select,textarea"))return;const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");/* column widths follow the content (16 Dec 2026, Anh: "strange ratio"): short columns (numbers, dates, buttons) stay narrow,
    text columns get the room; a short heading (≤18 letters) gets room for one line and a longer one for two lines; on narrow screens headings wrap between words.
    The table gets a minimum width so words never split; below that it scrolls sideways. */
@@ -727,11 +753,11 @@ function whoApply(){const w=qb.who||"none";if(w==="none")return{assigned:[],dues
 const whoMsg=a=>a.length?"Saved and given to "+a.length+" student"+(a.length===1?"":"s")+".":"Saved. Open Manage and tick the students who should get it.";
 function qbHTML(){
  qb.as=[];
- return `<div class="panel"><h2>${qb.editId?"Edit exercise":"Create an exercise"}</h2>${qb.editId&&qb.warn?`<div class="note">${qb.warn}</div>`:""}
+ return `<div class="panel"><h2>${qb.editId?"Edit exercise":"Create an exercise"}</h2>${jumpHTML([qb.kind==="link"?null:["qb_more","More settings"],qb.editId?null:["qwho","Who can see this"],qb.kind==="link"?null:["qb_qs","Questions"],["lp_ex","Preview"]])}${qb.editId&&qb.warn?`<div class="note">${qb.warn}</div>`:""}
  <label for="qk">Exercise type</label><select id="qk" ${qb.editId?"disabled":""}><option value="quiz" ${qb.kind!=="link"?"selected":""}>Questions (auto-checked or open writing)</option><option value="link" ${qb.kind==="link"?"selected":""}>Game or activity link</option></select>
  <label for="qt">Title</label><input id="qt" value="${esc(qb.title)}"><label for="qd">Instructions</label><textarea id="qd" class="fmt" style="min-height:70px">${esc(qb.desc)}</textarea>
- ${qb.kind==="link"?"":`<label for="qr">Retries allowed after the first attempt (0 = none)</label><input id="qr" type="number" min="0" max="10" value="${qb.retries}"><label class="pick" style="margin-top:12px"><input type="checkbox" id="qshq" ${qb.shq?"checked":""}>Show the questions in a different order to each student</label><label class="pick"><input type="checkbox" id="qsho" ${qb.sho?"checked":""}>Shuffle the answer options of multiple choice questions</label><div class="sub">Each student always sees the same order. Content blocks (text, pictures, audio, video) stay in place, and questions are shuffled only between them.</div><label class="pick" style="margin-top:12px"><input type="checkbox" id="qlk" ${qb.lk?"checked":""}>Lock word search and Resources from the moment a student opens the exercise until they submit (for spelling tests)</label><label class="pick" style="margin-top:8px"><input type="checkbox" id="qpr" ${qb.pr!==false?"checked":""}>Use this exercise in students’ “Practise my mistakes”</label>`}${qb.editId?`<div class="sub" style="margin-top:12px">To give this exercise to more students or change due dates, use <b>Give to students…</b> on its tile in the <b>Library</b> (or Library → Manage).</div>`:`${whoHTML()}<div class="sub" style="margin-top:8px">Every exercise also appears in <b>Library → Manage</b>, where you can give it out or change due dates later.</div>`}
- ${qb.kind==="link"?`<label for="qurl">Link to the game or activity</label><input id="qurl" placeholder="https://" value="${esc(qb.url||"")}"><div class="sub">For example a Wordwall, Quizlet, Kahoot, Blooket or Google Forms link. Students open it from their to-do list and click “I’ve finished” when they are done. Put what they should do in the instructions above.</div>`:`<h3 style="margin-top:20px">Questions</h3>${qb.qs.map(qItem).join("")}
+ ${qb.kind==="link"?"":foldHTML("qbmore","More settings",[`${qb.retries} retr${+qb.retries===1?"y":"ies"}`,qb.shq?"questions shuffled":"",qb.sho?"options shuffled":"",qb.lk?"🔒 closed book":"",qb.pr!==false?"in practice":"not in practice"].filter(Boolean).join(" · "),`<div style="margin-top:4px"><label for="qr" style="margin-top:6px">Retries allowed after the first attempt (0 = none)</label><input id="qr" type="number" min="0" max="10" value="${qb.retries}"><label class="pick" style="margin-top:12px"><input type="checkbox" id="qshq" ${qb.shq?"checked":""}>Show the questions in a different order to each student</label><label class="pick"><input type="checkbox" id="qsho" ${qb.sho?"checked":""}>Shuffle the answer options of multiple choice questions</label><div class="sub">Each student always sees the same order. Content blocks (text, pictures, audio, video) stay in place, and questions are shuffled only between them.</div><label class="pick" style="margin-top:12px"><input type="checkbox" id="qlk" ${qb.lk?"checked":""}>Lock word search and Resources from the moment a student opens the exercise until they submit (for spelling tests)</label><label class="pick" style="margin-top:8px"><input type="checkbox" id="qpr" ${qb.pr!==false?"checked":""}>Use this exercise in students’ “Practise my mistakes”</label></div>`,"qbmore",'id="qb_more" style="margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 14px"')}${qb.editId?`<div class="sub" style="margin-top:12px">To give this exercise to more students or change due dates, use <b>Give to students…</b> on its tile in the <b>Library</b> (or Library → Manage).</div>`:`${whoHTML()}<div class="sub" style="margin-top:8px">Every exercise also appears in <b>Library → Manage</b>, where you can give it out or change due dates later.</div>`}
+ ${qb.kind==="link"?`<label for="qurl">Link to the game or activity</label><input id="qurl" placeholder="https://" value="${esc(qb.url||"")}"><div class="sub">For example a Wordwall, Quizlet, Kahoot, Blooket or Google Forms link. Students open it from their to-do list and click “I’ve finished” when they are done. Put what they should do in the instructions above.</div>`:`<h3 style="margin-top:20px" id="qb_qs">Questions</h3>${qb.qs.map(qItem).join("")}
  <p class="row"><button id="qaddmc">Add multiple choice</button><button id="qaddfill">Add fill in the blank</button><button id="qaddrw">Add rewrite</button><button id="qaddopen">Add open writing</button><button id="qaddblk">Add text, picture, audio or video</button></p>
  <details class="qcsvbox" style="margin:10px 0"><summary><b>Add questions from a CSV file</b> <span class="sub">they go into this editor, so you can check them before creating</span></summary>
   <div class="row" style="margin-top:8px;align-items:center"><input id="qcsv" type="file" accept=".csv" aria-label="CSV file" style="width:auto;max-width:100%"><button id="qcsvgo">Add to the questions</button></div>
@@ -1649,7 +1675,8 @@ function lpEditRes(){
  return err?`<div class="sub">${esc(err)}</div>`:resCard(clone);
 }
 function lpBody(k){try{return lpStrip(k==="ex"?lpExercise():k==="rnew"?lpNewRes():lpEditRes())}catch(e){return `<div class="sub">The preview will appear when this is complete. (${esc(e.message||e)})</div>`}}
-function livePrevHTML(k){return `<div class="panel livepv" id="lp_${k}" style="margin-top:16px;border:2px dashed var(--line)"><h2 style="margin-top:0">Preview: what students see</h2><p class="sub">This updates as you edit. You can’t click anything in it.</p><div class="lpb" inert>${lpBody(k)}</div></div>`}
+function livePrevHTML(k){return foldPanel(livePrevHTML0(k),"lp_"+k,"")}
+function livePrevHTML0(k){return `<div class="panel livepv" id="lp_${k}" style="margin-top:16px;border:2px dashed var(--line)"><h2 style="margin-top:0">Preview: what students see</h2><p class="sub">This updates as you edit. You can’t click anything in it.</p><div class="lpb" inert>${lpBody(k)}</div></div>`}
 let lpT=null;
 function lpRefresh(){document.querySelectorAll(".livepv").forEach(el=>{const k=el.id.slice(3);
  if(k==="ex"&&document.querySelector("#qt"))qbRead();
@@ -1826,12 +1853,12 @@ function lesHTML(){
   <li>Google asks for permission: press <b>Authorize access</b>, choose your account, then <b>Advanced → Go to Homework Portal lessons (unsafe) → Allow</b>. Google says “unsafe” only because you made the script yourself. It works only with your sheets, and only with the secret key.</li>
   <li>Copy the <b>Web app</b> address (it ends with <b>/exec</b>), paste it below, press <b>Save</b>, then <b>Test the connection</b>.</li></ol>
   <p class="sub">If you copy the script again later: in Google, press Deploy → Manage deployments → ✏️ → Version: New version → Deploy. The address stays the same.</p>`;
- let h=`<details class="panel" id="les_conn" style="margin-bottom:18px" ${conn&&!les.connOpen?"":"open"}><summary><b>Google Sheets connection</b> · ${conn?"connected":"not set up yet"}</summary>${steps}
+ let h=`<details class="panel fold" id="les_conn" style="margin-bottom:18px" ${conn&&!les.connOpen?"":"open"}><summary>${conn?`<b><span style="color:#0f6e56">✓</span> Google Sheets connected</b> <span class="sub">· Settings ▸</span>`:`<b>Google Sheets connection</b> · not set up yet`}</summary>${steps}
   <p class="row"><button id="les_key">${c.script_key?"Copy the script again":"Make my secret key and copy the script"}</button></p>
   ${les.showCode?`<label for="les_code">The script (already copied, or select it all and copy)</label><textarea id="les_code" readonly style="min-height:120px;font-family:monospace;font-size:12px">${esc(lesCode())}</textarea>`:""}
   <label for="les_url">Web app address</label><input id="les_url" value="${esc(c.script_url||"")}" placeholder="https://script.google.com/macros/s/…/exec">
   <p class="row"><button class="p" id="les_save">Save</button><button id="les_test" ${conn?"":"disabled"}>Test the connection</button></p>${conn?`<h3 style="margin-top:16px">Tidy up old sheets</h3><p class="sub" style="margin-top:0">Clears the date in rows that have only a date (no time, lesson, comment or homework), in every month before this one, for every student with a sheet link. Real lessons and this month are not touched.</p><p><button id="les_tidyall" ${les.busy?"disabled":""}>Tidy up all students</button></p>`:""}</details>`;
- h+=nlHTML();h+=`<div class="panel"><h2>Lessons</h2><p class="sub">Add each lesson here. It is also written into the student’s Google Sheet. Students see the date, time, lesson and homework, never your comment.</p>
+ h=jumpHTML([["les_conn","Google Sheets"],["nlbox","Next lessons"],["lespanel","Lessons"]])+h;foldOpen("nl");if(NL.edit||NL.brk||NL.msg)FOLD.open.add("nl");h+=foldPanel(nlHTML(),"nl","");h+=`<div class="panel" id="lespanel"><h2>Lessons</h2><p class="sub">Add each lesson here. It is also written into the student’s Google Sheet. Students see the date, time, lesson and homework, never your comment.</p>
   <label for="les_s">Student</label><select id="les_s" style="max-width:320px"><option value="">Choose a student…</option>${studs.map(s=>`<option value="${s.id}" ${les.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select>`;
  const s=S.students.find(x=>x.id===les.sid);
  if(s){
@@ -2135,6 +2162,8 @@ function bkRemindHTML(){
  let last=null;try{last=localStorage.getItem("bk_last")}catch(e){}
  const days=last?Math.floor((Date.now()-new Date(last).getTime())/864e5):null;
  if(last&&days<=7)return"";
+ /* 8-14 days: a small line (Anh, 16 Dec 2026); never or over 14 days: the full reminder */
+ if(last&&days<=14)return `<div class="bkline" role="status">⚠ Last backup ${days} days ago · <button id="ov_bk" class="linkbtn">Download a backup now</button></div>`;
  return `<div class="note" role="status" style="margin-bottom:14px;border-left:5px solid #f2b705"><b>Backup reminder.</b> ${last?`Your last backup on this device was ${days} days ago (${fmtY(last)}).`:"You haven’t downloaded a backup on this device yet."} Your free Supabase plan keeps no backups, so download one every week. <button id="ov_bk" style="margin-left:6px">Download a backup now</button></div>`;
 }
 document.addEventListener("click",async e=>{if(!(e.target&&e.target.id==="ov_bk"))return;e.target.disabled=true;try{await exportBackup();toast("Backup downloaded")}catch(err){say("Could not make the backup: "+(err.message||err))}render()});
@@ -2159,7 +2188,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-16T10:45";
+const APP_VER="2026-12-16T11:25";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2214,10 +2243,12 @@ function verTag(s){const a=(S.activity||{})[s.id];if(!a||!("ver" in a))return"";
  return a.ver<newest?`<span class="oldver">⚠ old version (${verTxt(a.ver)}): ask ${esc(s.name)} to reload the page</span>`:`<span class="sub">· version ${verTxt(a.ver)}</span>`}
 function activeInner(){
  const on=S.students.map(s=>({s,i:actInfo(s)})).filter(x=>x.i.on);
+ if(!on.length)return `<div class="row" style="margin:0"><b>Active now:</b><span class="sub">nobody is online</span></div>`;
  return `<h3>Active now</h3>`+(on.length?on.map(x=>`<div class="row" style="margin-top:6px"><span class="adot on" aria-hidden="true"></span><b>${esc(x.s.name)}</b><span class="sub">${esc(x.i.detail)}</span>${verTag(x.s)}</div>`).join(""):`<div class="sub" style="margin-top:4px">No students are using the site right now.</div>`)+`<div class="sub" style="margin-top:8px">Updates every 30 seconds.</div>`;
 }
-const activeHTML=()=>`<div class="panel" id="activeBox" style="margin-bottom:14px">${activeInner()}</div>`;
-function paintActive(){const b=document.getElementById("activeBox");if(b)b.innerHTML=activeInner();document.querySelectorAll("[data-st]").forEach(td=>{const s=S.students.find(x=>x.id===td.dataset.st);if(s)td.innerHTML=statusInner(s)})}
+const actAny=()=>S.students.some(s=>actInfo(s).on);
+const activeHTML=()=>`<div class="panel ${actAny()?"":"one"}" id="activeBox" style="margin-bottom:14px">${activeInner()}</div>`;
+function paintActive(){const b=document.getElementById("activeBox");if(b){b.innerHTML=activeInner();b.classList.toggle("one",!actAny())}document.querySelectorAll("[data-st]").forEach(td=>{const s=S.students.find(x=>x.id===td.dataset.st);if(s)td.innerHTML=statusInner(s)})}
 const vTopicCol=cols=>cols.findIndex(c=>/^\s*(topics?|theme|chu de|chủ đề)\s*$/i.test(String(c||"")));
 const vTopicOf=x=>String(x==null?"":x).trim()||"(No topic)";
 function vTopicSel(id,V,tc){const seen=[];V.rows.forEach(r=>{const t=vTopicOf(r[tc]);if(!seen.includes(t))seen.push(t)});
@@ -2387,9 +2418,9 @@ function pgDetail(sid,mine){
   return `<tr><td>${esc(m.t.title)}</td><td>${fmtText(m.q.q)}</td><td>${a}</td><td>${ans}</td><td>${m.still?"Still incorrect":"Corrected on retry"}</td></tr>`}).join("");
  return `<div class="rep"><div class="stats">${stat(st.assigned,"Assigned")}${stat(st.ontime,"On time")}${stat(st.late,"Late")}${stat(st.missing,"Missing")}${stat(pctTxt(st.avgFirst),"Average first try")}${stat(pctTxt(st.avgFinal),"Average final")}${stat(st.retries,"Retries")}</div>
  <h3>Scores by exercise</h3>${scoreChart(sc)}
- ${rows.length?`<details class="pgfold" data-pgf="ex" ${pgOpen.ex?"open":""}><summary><b>${mine?"My exercises":"Exercises"}</b> <span class="sub">· ${rows.length} exercise${rows.length===1?"":"s"}${st.avgFirst!=null?` · first try ${pctTxt(st.avgFirst)} · final ${pctTxt(st.avgFinal)}`:""}</span></summary><div class="scroll"><table><thead><tr><th>Exercise</th><th>Due</th><th>Status</th><th>First try</th><th>Final</th><th>Retries</th></tr></thead><tbody>${trs}</tbody></table></div></details>`:`<div class="empty">No assignments in this period.</div>`}
- ${!mine&&tys?`<h3 style="margin-top:18px">Accuracy by question type (first try)</h3><div class="scroll"><table><thead><tr><th>Type</th><th>Right first time</th><th></th><th>%</th></tr></thead><tbody>${tys}</tbody></table></div>`:""}
- ${mine?"":(mrows?`<details class="pgfold" data-pgf="mis" ${pgOpen.mis?"open":""} style="margin-top:18px"><summary><b>Mistakes to practise (first try)</b> <span class="sub">· ${ms.length} question${ms.length===1?"":"s"} · ${ms.filter(m=>m.still).length} still incorrect${ms.length>60?" · showing the latest 60":""}</span></summary><div class="scroll"><table><thead><tr><th>Exercise</th><th>Question</th><th>Answer given</th><th>Correct answer</th><th>Result</th></tr></thead><tbody>${mrows}</tbody></table></div></details>`:`<h3 style="margin-top:18px">Mistakes to practise (first try)</h3><div class="empty">No mistakes to practise. Well done!</div>`)}</div>`;
+ ${rows.length?`<details class="pgfold fold" data-fold="pg_ex" data-pgf="ex" id="pg_exf" ${foldOpen("pg_ex")?"open":""}><summary><span class="fh">${mine?"My exercises":"Exercises"}</span><span class="fsum">&nbsp;· ${rows.length} exercise${rows.length===1?"":"s"}${st.avgFirst!=null?` · first try ${pctTxt(st.avgFirst)} · final ${pctTxt(st.avgFinal)}`:""}</span></summary><div class="scroll"><table><thead><tr><th>Exercise</th><th>Due</th><th>Status</th><th>First try</th><th>Final</th><th>Retries</th></tr></thead><tbody>${trs}</tbody></table></div></details>`:`<div class="empty">No assignments in this period.</div>`}
+ ${!mine&&tys?foldHTML("pg_acc","Accuracy by question type (first try)",Object.keys(ty).length+" question type"+(Object.keys(ty).length===1?"":"s"),`<div class="scroll"><table><thead><tr><th>Type</th><th>Right first time</th><th></th><th>%</th></tr></thead><tbody>${tys}</tbody></table></div>`,"pgfold",'id="pg_accf" style="margin-top:18px"'):""}
+ ${mine?"":(mrows?`<details class="pgfold fold" data-fold="pg_mis" data-pgf="mis" id="pg_misf" ${foldOpen("pg_mis")?"open":""} style="margin-top:18px"><summary><span class="fh">Mistakes to practise (first try)</span><span class="fsum">&nbsp;· ${ms.length} question${ms.length===1?"":"s"} · ${ms.filter(m=>m.still).length} still incorrect${ms.length>60?" · showing the latest 60":""}</span></summary><div class="scroll"><table><thead><tr><th>Exercise</th><th>Question</th><th>Answer given</th><th>Correct answer</th><th>Result</th></tr></thead><tbody>${mrows}</tbody></table></div></details>`:`<h3 style="margin-top:18px">Mistakes to practise (first try)</h3><div class="empty">No mistakes to practise. Well done!</div>`)}</div>`;
 }
 const pgControls=(withStudent)=>`<div class="row" style="margin-bottom:14px;align-items:flex-end">${withStudent?`<div><label for="pg_s" style="margin-top:0">Student</label><select id="pg_s" style="width:auto"><option value="all">All students</option>${S.students.map(s=>`<option value="${s.id}" ${pg.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>`:""}${sortSel("srt_pg","pg",[["due","Due date"],...SA])}<div><label for="pg_p" style="margin-top:0">Period</label><select id="pg_p" style="width:auto">${[[28,"Last 4 weeks"],[84,"Last 12 weeks"],[0,"All time"]].map(([v,l])=>`<option value="${v}" ${pg.days===v?"selected":""}>${l}</option>`).join("")}</select></div></div>`;
 function progressHTML(){
@@ -2398,7 +2429,8 @@ function progressHTML(){
   body=`<div class="panel"><h2>Progress: all students</h2><div class="scroll"><table class="vauto tmtbl"><thead><tr><th>Student</th><th>Assigned</th><th>On time</th><th>Late</th><th>Missing</th><th>Avg first try</th><th>Avg final</th><th>Retries</th><th></th></tr></thead><tbody>`+
    S.students.map(s=>{const st=pgStats(pgRows(s.id,pg.days));return `<tr><td>${esc(s.name)}</td><td>${st.assigned}</td><td>${st.ontime}</td><td>${st.late}</td><td>${st.missing}</td><td>${pctTxt(st.avgFirst)}</td><td>${pctTxt(st.avgFinal)}</td><td>${st.retries}</td><td><button data-pgopen="${s.id}">Open</button></td></tr>`}).join("")+`</tbody></table></div></div>`;
  }else body=`<div class="panel"><h2>Progress: ${esc(S.students.find(s=>s.id===pg.sid).name)}</h2>${pgDetail(pg.sid,false)}</div>`;
- return pgControls(true)+body+timeProgHTML()+srsProgHTML();
+ const tmH=timeProgHTML(),srH=srsProgHTML();
+ return pgControls(true)+jumpHTML([[ "pg_top","Progress"],pg.sid!=="all"&&body.includes('id="pg_exf"')?["pg_exf","Exercises"]:null,body.includes('id="pg_accf"')?["pg_accf","Accuracy"]:null,body.includes('id="pg_misf"')?["pg_misf","Mistakes"]:null,tmH?["tmprog","⏱ Time on the site"]:null,srH?["srprog","🧠 Vocabulary reviews"]:null])+`<div id="pg_top"></div>`+body+foldPanel(tmH,"tm",tmSum())+foldPanel(srH,"sr",srSum());
 }
 const myProgressHTML=()=>pgControls(false)+`<div class="panel"><h2>My progress</h2>${pgDetail(user.id,true)}</div>`;
 function bind9(){
@@ -2406,7 +2438,7 @@ function bind9(){
  if($("#pg_p"))$("#pg_p").onchange=e=>{pg.days=+e.target.value;render()};
  if($("#pg_s"))$("#pg_s").onchange=e=>{pg.sid=e.target.value;render()};
  document.querySelectorAll("[data-pgopen]").forEach(b=>b.onclick=()=>{pg.sid=b.dataset.pgopen;render()});
- document.querySelectorAll("details[data-pgf]").forEach(d=>d.ontoggle=()=>{pgOpen[d.dataset.pgf]=d.open});
+ /* Progress folds now use the shared folds (FOLD) */
  if($("#tm_allv"))$("#tm_allv").onclick=()=>{TM.allv=!TM.allv;render()};
  
 }
@@ -3182,7 +3214,7 @@ function bindRestore(){
 }
 /* ===== Guide: everything the site can do (Settings) ===== */
 const GUIDE=[
- ["Overview","Active now","See which students are online right now and which exercise they have open.","ov||activeBox"],
+ ["Overview","Active now","See which students are online right now and which exercise they have open. When nobody is online it is one line: “Active now: nobody is online”.","ov||activeBox"],
  ["Overview","Who has handed in what","Each student’s exercises with their status (to do, in progress, on time, late, overdue). Press a status to read the student’s draft or answers. Filter by student, sort by due date or name, and search.","ov||ovf_q"],
  ["Overview","Read a student’s answers by question or by attempt","In the answers window choose “By question” (every attempt for each question, with the answer key) or “By attempt”. Tick which attempts to show, and tick “Only questions with a mistake” to hide questions that were always right.","ov"],
  ["Overview","Mark a wrong answer correct (and undo)","In the answers window, press “Mark correct” next to a wrong answer in any attempt (for typos). “Undo mark” puts it back.","ov"],
@@ -3190,7 +3222,7 @@ const GUIDE=[
  ["Overview","Put an exercise away for one student","Hide an exercise from one student without taking it from the others. Bring it back later from the same answers window.","ov"],
  ["Overview","Writing to mark","A box at the top of the Overview lists open writing answers with no mark or comment yet, or rewritten since you last marked them. A ✏️ label also shows next to the student and the exercise. Press Open to mark it.","ov"],
  ["Overview","Archive all finished","Archive every exercise that all students have finished. Archived work is hidden from students but still counts in reports.","ov"],
- ["Overview","Backup reminder","A reminder appears when you have not downloaded a backup on this device for more than 7 days, with a button to download one.","ov"],
+ ["Overview","Backup reminder","When your last backup on this device is 8 to 14 days old, a small line “⚠ Last backup … days ago” appears with a download link; after 14 days (or if you have never downloaded one here) it becomes a full reminder box.","ov"],
  ["Overview","Practice note","“🎯 practised 2× this week (17/20)” next to a student’s name shows how they used Practise my mistakes in the last 7 days. “⭐ 4/7 this week” shows on how many days (Monday to Sunday) they practised or handed in homework.","ov"],
  ["Create","Create an exercise","Write questions: multiple choice, fill in the blank, rewrite the sentence and open writing. Add text, pictures, audio or video between questions. A live preview shows what students will see.","new|quiz|qt"],
  ["Create","Import questions from a CSV file","In the editor, “Add questions from a CSV file” puts the questions from a spreadsheet saved as CSV into the editor, so you can check them before pressing Create exercise. Formatting codes work in questions and options.","new|quiz"],
@@ -3236,6 +3268,8 @@ const GUIDE=[
  ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten. Works with a file from “Download a backup now” and with a locked weekly backup downloaded from GitHub (the site asks for your backup password and unlocks it only on your device).","set||rs_file"],
  ["Everywhere","Formatting codes","The toolbar (B, I, U, S, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [-]strikethrough[/-], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","new|quiz|qt"],
  ["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
+["Everywhere","Folded sections and “On this page”","On Progress, Lessons and Create, some sections open when you press their heading (▸): Exercises, Accuracy, Mistakes, ⏱ Time on the site, 🧠 Vocabulary reviews, 📅 Next lessons, More settings and Preview. They start closed each time you come to the page. A short summary shows next to a heading only when the whole line fits. The “On this page” links at the top jump to each section and open it.","prog"],
+["Settings","Settings menu","The buttons at the top of Settings show one section at a time: Guide, Email alerts, Word reviews, Comment phrases, Storage, and Backup and restore. The last one you chose is remembered on this device. “Open” in the Guide goes straight to the right section.","set"],
  ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
  ["Everywhere","Remembered filters","Sort and filter choices on Overview, Library, Students and Progress are remembered on each device. Search boxes start empty.",""],
  ["What students see","To-do","Four boxes: “Hi, …” (to do / done, ⭐ days this week, next lesson and ▶ Continue where you stopped), Today’s practice, the This week calendar (due dates, ⭐ on practice days), and My exercises with “Due today / Due tomorrow” labels and the homework from their latest lesson at the top.",""],
@@ -3260,8 +3294,13 @@ document.addEventListener("input",e=>{if(e.target&&e.target.id==="hg_q"){guideQ=
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="hg_clear"){guideQ="";const i=document.getElementById("hg_q");if(i){i.value="";i.focus()}guidePaint()}});
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-go]"):null;if(!b)return;const[t,sub,anchor]=b.dataset.go.split("|");
  tab=t;if(t==="ex"&&sub)exSub=sub;if(t==="rsc"&&sub)rscSub=sub;if(t==="new"&&sub)MK=sub;if(t==="lib"){LIB.menu="";LIB.q="";LIB.view=sub&&sub.startsWith("all")?"all":"";if(sub==="all-res")LIB.allk="res";if(sub==="all-ex")LIB.allk="ex";if(!sub||sub==="top")LIB.cur=null}view=null;render();window.scrollTo(0,0);
- if(anchor)setTimeout(()=>{const el=document.getElementById(anchor);if(!el)return;el.scrollIntoView({block:"center"});el.classList.add("goflash");if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(el.tagName))try{el.focus({preventScroll:true})}catch(x){};setTimeout(()=>el.classList.remove("goflash"),2200)},60)});
-function settingsHTML(){return guideHTML()+settingsHTMLMail()+srsSettingsHTML()+cphSettingsHTML()+wsStorageHTML()+backupHTML()+restoreHTML()}
+ if(anchor)setTimeout(()=>{const el=goReveal(anchor);if(!el)return;el.scrollIntoView({block:"center"});el.classList.add("goflash");if(/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(el.tagName))try{el.focus({preventScroll:true})}catch(x){};setTimeout(()=>el.classList.remove("goflash"),2200)},60)});
+/* Settings menu (Anh, 16 Dec 2026): one section at a time, the last one chosen is remembered on this device */
+let SETSEC=(()=>{try{return localStorage.getItem("setSec")||"guide"}catch(e){return"guide"}})();
+function settingsHTML(){const S0=[["guide","📖 Guide",guideHTML()],["mail","✉️ Email alerts",settingsHTMLMail()],["srs","🧠 Word reviews",srsSettingsHTML()],["cph","✍️ Comment phrases",cphSettingsHTML()],["store","💾 Storage",wsStorageHTML()],["bk","🗂 Backup and restore",backupHTML()+restoreHTML()]].filter(x=>x[2]);
+ if(!S0.some(x=>x[0]===SETSEC))SETSEC=S0[0][0];
+ return `<nav class="setmenu" aria-label="Settings sections">${S0.map(([k,l])=>`<button data-setsec="${k}" class="${k===SETSEC?"on":""}" aria-pressed="${k===SETSEC}">${l}</button>`).join("")}</nav>`+S0.map(([k,,h])=>`<div class="setsec" data-sec="${k}" ${k===SETSEC?"":"hidden"}>${h}</div>`).join("")}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-setsec]"):null;if(!b)return;SETSEC=b.dataset.setsec;try{localStorage.setItem("setSec",SETSEC)}catch(x){}render();window.scrollTo(0,0)});
 function bind20(){
  bindRestore();const b=document.getElementById("bk_dl");if(!b)return;
  b.onclick=async()=>{b.disabled=true;toast("Preparing the backup…");
@@ -3523,6 +3562,9 @@ function tmName(a,i){if(a==="ex"){const t=S.tasks.find(x=>x.id===i);return t?t.t
 const tmBar=(by,max)=>`<span class="tmt">${TMA.map(([a])=>by[a]?`<span class="tm-${a}" style="width:${Math.max(1,by[a]/max*100)}%"></span>`:"").join("")}</span>`;
 const tmKey=()=>`<div class="tmkey">${TMA.map(([a,l])=>`<span><i class="tm-${a}"></i>${l}</span>`).join("")}</div>`;
 function tmWeek(d){const x=new Date(d+"T00:00:00Z"),k=(x.getUTCDay()+6)%7;x.setUTCDate(x.getUTCDate()-k);return x.toISOString().slice(0,10)}
+/* short summaries for the Progress folds (shown only when the line fits) */
+function tmSum(){try{if(!TM.data)return"";const t=tmOne()?(TM.data.days||[]).reduce((a,r)=>a+r.m,0):(TM.data||[]).reduce((a,r)=>a+(+r.minutes||0),0);return t?fmtMin(t)+" in total":""}catch(e){return""}}
+function srSum(){try{if(!S.srs||!S.srs.ok)return"";const one=S.students.find(s=>s.id===pg.sid);if(one){const st=srsStat(one.id);return st.W.length?`${st.learned} of ${st.W.length} words learned`:""}const n=S.students.filter(s=>srsWords(s.id).length).length;return n?n+" student"+(n===1?"":"s"):""}catch(e){return""}}
 function timeProgHTML(){
  if(TM.missing||!user||user.role!=="teacher")return"";
  const key=pg.sid+"|"+pg.days;
