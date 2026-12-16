@@ -45,8 +45,11 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
 .s-todo{color:var(--mute)}.s-draft{color:var(--warn)}.s-submitted{color:var(--ok)}.s-late{color:var(--late)}.s-overdue{color:var(--late);background:color-mix(in srgb,var(--late) 12%,transparent)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
-@media(max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}h1{font-size:1.9rem}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.vpstl{font-weight:700;margin:12px 0 6px}.vpst{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 6px}.vpst button{flex:1 1 170px;text-align:left;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;align-items:flex-start}.vpst button b{font-size:1.02rem}.vpst button span{font-size:.85rem;color:var(--mute);font-weight:400}
+.vpst button.on{border:2px solid #1d9e75;background:#e1f5ee;color:#085041}.vpst button.on span{color:#0f6e56}
+.vpmc{display:flex;flex-direction:column;gap:8px;margin-top:12px}.vpmc button{text-align:left;padding:12px 16px;border-radius:10px;font-size:1.08rem;font-weight:500}.vpmc button.ok{background:#eaf3de;border:2px solid #639922;color:#27500a;opacity:1}.vpmc button.no{background:#fcebeb;border:2px solid #e24b4a;color:#791f1f;opacity:1}.vpmc button.dim{opacity:.55}
+@media(max-width:700px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}h1{font-size:1.9rem}}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:480px}
 th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:.95rem}
@@ -2202,7 +2205,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-16T18:25";
+const APP_VER="2026-12-16T18:55";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2970,13 +2973,22 @@ function vpDefaults(r){
 }
 const vpAlts=c=>plainFmt(c||"").split(/\n|\/|;|,/).map(x=>x.trim()).filter(Boolean);
 const vpOk=(cell,input)=>{const n=nrmS(input.trim());if(!n)return false;return nrmS(String(cell).replace(/\n/g," / ")).replace(/\s+/g," ")===n.replace(/\s+/g," ")||vpAlts(cell).some(a=>nrmS(a)===n)};
+/* Multiple choice in "Practise this list": the right answer + up to 3 others from the same list (same topic first), never the same as the right one */
+function vpMcOpts(V,cur){vp.mc=vp.mc||{};const key=cur+"|"+vp.from+"|"+vp.to;if(vp.mc[key])return vp.mc[key];
+ const right=V.rows[cur][vp.to],n=x=>nrmS(plainFmt(String(x||""))).replace(/\s+/g," ").trim(),seen=new Set([n(right)]),tc=vTopicCol(V.cols),tp=tc>=0?vTopicOf(V.rows[cur][tc]):null;
+ const pool=V.rows.map((r,k)=>[k,r]).filter(([k,r])=>k!==cur&&String(r[vp.to]||"").trim()).map(x=>[Math.random()+(tp!=null&&vTopicOf(x[1][tc])===tp?0:1),x[1][vp.to]]).sort((a,b)=>a[0]-b[0]);
+ const out=[right];for(const[,v]of pool){if(out.length>=4)break;const k=n(v);if(!k||seen.has(k))continue;seen.add(k);out.push(v)}
+ for(let i=out.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}
+ return vp.mc[key]=out}
 function vocabPracticeHTML(){
  const r=S.res.find(x=>x.id===vp.rid);if(!r){vp=null;return""}
  const V=practiceTable(r),back=`<p><button id="vp_back">Back to resources</button></p>`,cur=vp.order[vp.i],row=cur!=null?V.rows[cur]:null;
  if(vp.phase==="setup"){
   const opts=sel=>V.cols.map((c,i)=>`<option value="${i}" ${sel===i?"selected":""}>${esc(c)}</option>`).join("");
-  return back+`<div class="panel"><h2>Practice: ${esc(r.title)}</h2><div class="grid2"><div><label for="vp_from">Show me</label><select id="vp_from">${opts(vp.from)}</select></div><div><label for="vp_to">I give</label><select id="vp_to">${opts(vp.to)}</select></div></div>
-  <div class="grid2"><div><label for="vp_mode">Practice style</label><select id="vp_mode"><option value="type" ${vp.mode==="type"?"selected":""}>Type the answer</option><option value="cards" ${vp.mode==="cards"?"selected":""}>Flashcards</option></select></div><div><label for="vp_n">Number of words</label><select id="vp_n"><option value="10" ${vp.n===10?"selected":""}>10</option><option value="20" ${vp.n===20?"selected":""}>20</option><option value="0" ${vp.n===0?"selected":""}>All words selected</option></select></div></div>
+  /* Setup (Anh, 16 Dec 2026): row 1 = Show me · I give · Number of words; row 2 = the three practice styles as buttons */
+  const ST=[["type","⌨️ Type the answer","Write the word yourself"],["cards","🃏 Flashcards","Think, then turn the card"],["mc","🔘 Multiple choice","Pick from 4 answers"]];
+  return back+`<div class="panel"><h2>Practice: ${esc(r.title)}</h2><div class="grid3"><div><label for="vp_from">Show me</label><select id="vp_from">${opts(vp.from)}</select></div><div><label for="vp_to">I give</label><select id="vp_to">${opts(vp.to)}</select></div><div><label for="vp_n">Number of words</label><select id="vp_n"><option value="10" ${vp.n===10?"selected":""}>10</option><option value="20" ${vp.n===20?"selected":""}>20</option><option value="0" ${vp.n===0?"selected":""}>All words selected</option></select></div></div>
+  <div class="vpstl" id="vp_stl" style="margin-top:16px">Practice style</div><div class="vpst" role="radiogroup" aria-labelledby="vp_stl">${ST.map(([k,t,d])=>`<button type="button" role="radio" aria-checked="${vp.mode===k}" class="${vp.mode===k?"on":""}" data-vpst="${k}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
   ${(()=>{const tc=vTopicCol(V.cols);if(tc<0)return"";const cnt={};V.rows.forEach(r=>{const t=vTopicOf(r[tc]);cnt[t]=(cnt[t]||0)+1});const all=Object.keys(cnt);if(all.length<2)return"";const on=t=>!vp.topics||vp.topics.includes(t);
    return `<fieldset class="note" style="margin-top:12px;border:1px solid var(--line)"><legend><b>Topics to practise</b></legend><div class="row" style="margin:4px 0"><button type="button" id="vp_tall">Tick all</button><button type="button" id="vp_tnone">Untick all</button><span class="sub" id="vp_tcount" role="status"></span></div>${all.map(t=>`<label class="pick" style="margin:5px 0"><input type="checkbox" class="vp_tp" data-tp="${esc(t)}" ${on(t)?"checked":""}><span>${esc(t)} <span class="sub">· ${cnt[t]} word${cnt[t]>1?"s":""}</span></span></label>`).join("")}</fieldset>`})()}
   <p><button class="p" id="vp_start">Start</button></p><div class="sub">Practice is only for you. Results are not saved or sent to your teacher.</div></div>`;
@@ -2986,34 +2998,43 @@ function vocabPracticeHTML(){
   return back+`<div class="panel"><h2>Finished!</h2><p><b>${vp.score} / ${vp.order.length}</b> ${vp.mode==="cards"?"you knew":"correct"}</p>${miss.length?`<h3>To practise again</h3><div class="scroll plain"><table><thead><tr><th>${esc(V.cols[vp.from])}</th><th>${esc(V.cols[vp.to])}</th></tr></thead><tbody>${miss.map(m=>`<tr><td>${fmtText(m[vp.from])}</td><td>${fmtText(m[vp.to])}</td></tr>`).join("")}</tbody></table></div><p><button class="p" id="vp_missed">Practise the ${miss.length} missed word${miss.length>1?"s":""}</button> <button id="vp_again">Start again</button></p>`:`<p class="right">No mistakes. Great job!</p><p><button class="p" id="vp_again">Practise again</button></p>`}</div>`;
  }
  const last=vp.i>=vp.order.length-1,head=`<div class="row" style="justify-content:space-between"><h3>${vp.i+1} / ${vp.order.length}</h3><span class="sub">${esc(V.cols[vp.from])} → ${esc(V.cols[vp.to])}</span></div><div class="qtxt" style="font-size:1.3rem;margin-top:8px">${fmtText(row[vp.from])}</div>`;
+ if(vp.mode==="mc"){const O=vpMcOpts(V,cur);
+  return back+`<div class="panel">${head}<div class="vpmc" role="group" aria-label="Choose the answer">${O.map((o,k)=>{const right=vpOk(row[vp.to],plainFmt(o))||o===row[vp.to],cls=vp.checked?(right?"ok":k===vp.pick?"no":"dim"):"";
+   return `<button type="button" class="${cls}" data-vpmc="${k}" ${vp.checked?"disabled":""}>${k+1}. ${fmtText(o)}${vp.checked&&right?" ✓":vp.checked&&k===vp.pick?" ✗":""}</button>`}).join("")}</div>${vp.checked?`<div class="${vp.ok?"right":"wrong"}" style="margin:8px 0" aria-live="polite">${vp.ok?"Correct!":"Not quite"}</div><p><button class="p" id="vp_next">${last?"See results":"Next"}</button></p>`:`<p class="sub" style="margin-top:4px">Press an answer, or the keys 1–${O.length}.</p>`}</div>`}
  if(vp.mode==="cards")return back+`<div class="panel">${head}${vp.checked?`<div class="vpbig" aria-live="polite">${fmtText(row[vp.to])}</div><p class="row"><button class="p" id="vp_knew">I knew it</button><button id="vp_not">Not yet</button></p>`:`<p><button class="p" id="vp_reveal">Show the answer</button></p>`}</div>`;
  return back+`<div class="panel">${head}${vp.checked?`<div class="${vp.ok?"right":"wrong"}" style="margin-top:8px">${vp.ok?"Correct!":"Not quite"}</div><div class="sub" style="margin-top:6px">Answer</div><div class="vpbig" style="margin-top:2px">${fmtText(row[vp.to])}</div><p><button class="p" id="vp_next">${last?"See results":"Next"}</button></p>`:`<label for="vp_in">Your answer</label><input id="vp_in" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="row"><button class="p" id="vp_check">Check</button><button id="vp_skip">I don’t know</button></p>`}</div>`;
 }
 document.addEventListener("keydown",e=>{
+ if(vp&&vp.phase==="run"&&vp.mode==="mc"&&!vp.checked&&/^[1-4]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const b=document.querySelector('[data-vpmc="'+(+e.key-1)+'"]');if(b){e.preventDefault();b.click()}return}
  if(!vp||vp.phase!=="run"||e.key!=="Enter"||e.defaultPrevented)return;
  const t=e.target;if(t&&/^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(t.tagName))return;
  const b=document.getElementById("vp_next")||document.getElementById("vp_reveal");
  if(b&&b.click){e.preventDefault();b.click()}});
 function bind17(){
  const $=s=>document.querySelector(s);
- document.querySelectorAll("[data-vprac]").forEach(b=>b.onclick=()=>{vp={rid:b.dataset.vprac,phase:"setup",...vpDefaults(S.res.find(x=>x.id===b.dataset.vprac)),mode:"type",n:10,order:[],i:0,score:0,wrong:[],checked:false,ok:false};const ts=document.querySelector('[data-vd="'+b.dataset.vprac+'"] select.vtopic');if(ts&&ts.value&&ts.value!=="*")vp.topics=[ts.value];render()});
+ document.querySelectorAll("[data-vprac]").forEach(b=>b.onclick=()=>{vp={rid:b.dataset.vprac,phase:"setup",...vpDefaults(S.res.find(x=>x.id===b.dataset.vprac)),mode:(()=>{try{const m=localStorage.getItem("vpMode");return["type","cards","mc"].includes(m)?m:"type"}catch(e){return"type"}})(),n:10,order:[],i:0,score:0,wrong:[],checked:false,ok:false};const ts=document.querySelector('[data-vd="'+b.dataset.vprac+'"] select.vtopic');if(ts&&ts.value&&ts.value!=="*")vp.topics=[ts.value];render()});
  document.querySelectorAll("[data-wk]").forEach(b=>b.onclick=()=>{wkOff=b.dataset.wk==="0"?0:wkOff+Number(b.dataset.wk);render()});
  if(!vp)return;
  const r=S.res.find(x=>x.id===vp.rid);if(!r)return;const V=practiceTable(r);
  const start=ids=>{vp.order=ids;vp.i=0;vp.score=0;vp.wrong=[];vp.checked=false;vp.phase=ids.length?"run":"done";render()};
- const advance=()=>{if(vp.i>=vp.order.length-1){vp.phase="done";stMark("list")}else{vp.i++;vp.checked=false}render()};
+ const advance=()=>{if(vp.i>=vp.order.length-1){vp.phase="done";stMark("list")}else{vp.i++;vp.checked=false;vp.pick=null}render()};
  if($("#vp_back"))$("#vp_back").onclick=()=>{vp=null;render()};
  const tcount=()=>{const c=$("#vp_tcount");if(!c)return;const tc=vTopicCol(V.cols),sel=[...document.querySelectorAll(".vp_tp")].filter(x=>x.checked).map(x=>x.dataset.tp);const n=V.rows.filter(r=>sel.includes(vTopicOf(r[tc]))).length;c.textContent=n+" word"+(n===1?"":"s")+" selected"};
  document.querySelectorAll(".vp_tp").forEach(c=>c.onchange=tcount);
  if($("#vp_tall"))$("#vp_tall").onclick=()=>{document.querySelectorAll(".vp_tp").forEach(c=>c.checked=true);tcount()};
  if($("#vp_tnone"))$("#vp_tnone").onclick=()=>{document.querySelectorAll(".vp_tp").forEach(c=>c.checked=false);tcount()};
  tcount();
- if($("#vp_start"))$("#vp_start").onclick=()=>{vp.from=+$("#vp_from").value;vp.to=+$("#vp_to").value;vp.mode=$("#vp_mode").value;vp.n=+$("#vp_n").value;
+ document.querySelectorAll("[data-vpst]").forEach(b=>b.onclick=()=>{vp.mode=b.dataset.vpst;document.querySelectorAll("[data-vpst]").forEach(x=>{const on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-checked",on)})});
+ document.querySelectorAll("[data-vpmc]").forEach(b=>b.onclick=()=>{if(vp.checked)return;const V2=practiceTable(S.res.find(x=>x.id===vp.rid)),cur=vp.order[vp.i],O=vpMcOpts(V2,cur),o=O[+b.dataset.vpmc];
+  vp.pick=+b.dataset.vpmc;vp.ok=o===V2.rows[cur][vp.to]||vpOk(V2.rows[cur][vp.to],plainFmt(o));if(vp.ok)vp.score++;else vp.wrong.push(cur);vp.checked=true;render()});
+ if($("#vp_start"))$("#vp_start").onclick=()=>{vp.from=+$("#vp_from").value;vp.to=+$("#vp_to").value;vp.n=+$("#vp_n").value;try{localStorage.setItem("vpMode",vp.mode)}catch(e){}
   if(vp.from===vp.to)return say("Choose two different columns.");
   let ids=V.rows.map((_,k)=>k).filter(k=>String(V.rows[k][vp.from]||"").trim()&&String(V.rows[k][vp.to]||"").trim());
   const tc=vTopicCol(V.cols);if(tc>=0&&document.querySelector(".vp_tp")){const sel=[...document.querySelectorAll(".vp_tp")].filter(c=>c.checked).map(c=>c.dataset.tp);if(!sel.length)return say("Tick at least one topic.");vp.topics=sel;ids=ids.filter(k=>sel.includes(vTopicOf(V.rows[k][tc])))}
   ids=ids.map(k=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);if(vp.n)ids=ids.slice(0,vp.n);
-  if(!ids.length)return say("This list has no words for those columns.");start(ids)};
+  if(!ids.length)return say("This list has no words for those columns.");
+  if(vp.mode==="mc"&&new Set(V.rows.map(r=>nrmS(plainFmt(String(r[vp.to]||""))).trim()).filter(Boolean)).size<2)return say("Multiple choice needs at least 2 different answers in this list. Choose another style.");
+  vp.mc={};start(ids)};
  const check=()=>{const v=$("#vp_in").value;vp.ok=vpOk(V.rows[vp.order[vp.i]][vp.to],v);if(vp.ok)vp.score++;else vp.wrong.push(vp.order[vp.i]);vp.checked=true;render()};
  if($("#vp_check"))$("#vp_check").onclick=check;
  if($("#vp_in")){$("#vp_in").focus();$("#vp_in").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();check()}}}
@@ -3023,7 +3044,7 @@ function bind17(){
  if($("#vp_reveal"))$("#vp_reveal").onclick=()=>{vp.checked=true;render()};
  if($("#vp_knew"))$("#vp_knew").onclick=()=>{vp.score++;advance()};
  if($("#vp_not"))$("#vp_not").onclick=()=>{vp.wrong.push(vp.order[vp.i]);advance()};
- if($("#vp_missed"))$("#vp_missed").onclick=()=>start(vp.wrong.slice());
+ if($("#vp_missed"))$("#vp_missed").onclick=()=>{vp.mc={};start(vp.wrong.slice())};
  if($("#vp_again"))$("#vp_again").onclick=()=>{vp.phase="setup";render()};
 }
 const fbOf=(tid,sid)=>(S.fb&&S.fb[tid+"_"+sid])||{};
@@ -3288,7 +3309,8 @@ const GUIDE=[
  ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
  ["Everywhere","Remembered filters","Sort and filter choices on Overview, Library, Students and Progress are remembered on each device. Search boxes start empty.",""],
  ["What students see","To-do","Four boxes: “Hi, …” (to do / done, ⭐ days this week, next lesson and ▶ Continue where you stopped), Today’s practice, the This week calendar (due dates, ⭐ on practice days), and My exercises with “Due today / Due tomorrow” labels and the homework from their latest lesson at the top.",""],
- ["What students see","⭐ Stars for practice days","In the “Hi, …” box on their To-do page: “⭐ 4 of 7 days this week”, and a ⭐ next to the date in the week calendar for each day (Monday to Sunday) they handed in homework, finished the day’s word review, did a round of Practise my mistakes or a round of “Practise this list”. On Overview you see “⭐ 4/7 this week” next to each name.",""],
+ ["What students see","Practise this list","On a vocabulary list or word forms, students press “Practise this list”, choose Show me, I give and Number of words, then a style: ⌨️ Type the answer, 🃏 Flashcards or 🔘 Multiple choice (4 answers taken from the same list, same topic first; press an answer or the keys 1–4). The style is remembered on their device. Practice is not saved or sent to you, but a finished round counts as a ⭐ practice day.",""],
+["What students see","⭐ Stars for practice days","In the “Hi, …” box on their To-do page: “⭐ 4 of 7 days this week”, and a ⭐ next to the date in the week calendar for each day (Monday to Sunday) they handed in homework, finished the day’s word review, did a round of Practise my mistakes or a round of “Practise this list”. On Overview you see “⭐ 4/7 this week” next to each name.",""],
 ["What students see","Practise my mistakes","10 random questions they got wrong, only from exercises they can no longer change (all retries used, or everything right), so it never gives away answers for a retry. Answers you accepted with Mark correct count as right. It never changes scores.",""],
  ["What students see","⭐ Today’s practice and 🧠 word reviews","Students with reviews on see “⭐ Today’s practice” on their To-do page: words to review, new words to learn (up to the daily limit) and Practise my mistakes. Some cards ask them to type the word; the site then decides Again or Good. Each vocabulary list shows their progress, a Review button and a “Next review” column.",""],
  ["What students see","Retries, rewrites and feedback","They see your feedback, can retry when you allow it, and see their earlier wrong answers for each question.",""],
