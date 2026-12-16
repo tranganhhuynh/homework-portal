@@ -30,6 +30,12 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 .tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px;overflow-x:auto}
 .tabs button{border:0;border-radius:0;background:none;padding:10px 14px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
 .tabs button.on{color:var(--ink);background:var(--acc);border-radius:10px 10px 0 0;font-weight:600}
+.lestop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:stretch}.lestop>details{margin:0 0 14px!important}.lestop>details[open]{grid-column:1/-1}
+details.fpanel.fsmall>summary>.fh{font-size:1rem;font-weight:700}details.fpanel.fsmall>summary:before{font-size:.7em}details.fpanel.fsmall:not([open])>summary{margin:0}
+/* phones (Anh, 16 Dec 2026): every tab visible (two rows), top bar on one row */
+@media (max-width:600px){.tabs{flex-wrap:wrap;overflow:visible;gap:2px 2px}.tabs button{padding:8px 10px}
+ .topctl{flex-wrap:nowrap;gap:6px}.topctl .vaslbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.topctl button,.topctl select{padding:6px 10px;font-size:.9rem}
+ .lestop{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--surf);border:2px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 0 #dcecf8}
 /* Boxes that follow each other always keep a gap (margins collapse, so boxes that already have a gap are not doubled) */
 .panel+.panel,.note+.panel,.panel+.note{margin-top:14px}
@@ -1050,8 +1056,8 @@ const canSee=(r,u)=>{const a=acc(r);return a==="all"||a.includes(u.id)};
 let teacherUser=null,prevTab="ov";
 function topRight(){
  if(user.preview)return `<div class="row"><span class="badge s-draft">Preview: ${esc(user.name)}</span><button class="p" id="exitprev">Exit preview</button></div>`;
- if(user.role==="teacher")return `<div class="row"><label for="vas" class="sub" style="margin:0">View as</label><select id="vas" style="width:auto"><option value="">Teacher</option>${S.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select><button id="refresh">Refresh</button><button id="out">Log out</button></div>`;
- return `<div class="row"><span class="sub">${esc(user.name)} (student)</span><button id="refresh">Refresh</button><button id="out">Log out</button></div>`;
+ if(user.role==="teacher")return `<div class="row topctl"><label for="vas" class="sub vaslbl" style="margin:0">View as</label><select id="vas" style="width:auto"><option value="">Teacher</option>${S.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select><button id="refresh">Refresh</button><button id="out">Log out</button></div>`;
+ return `<div class="row topctl"><span class="sub">${esc(user.name)} (student)</span><button id="refresh">Refresh</button><button id="out">Log out</button></div>`;
 }
 function enterPreview(id){const s=S.students.find(x=>x.id===id);if(!s)return;teacherUser=user;prevTab=tab;user={...s,role:"student",preview:true};tab="todo";open=null;view=null;render()}
 function exitPreview(){user=teacherUser;teacherUser=null;tab=prevTab||"ov";open=null;view=null;render()}
@@ -1883,12 +1889,14 @@ function lesHTML(){
   <li>Google asks for permission: press <b>Authorize access</b>, choose your account, then <b>Advanced → Go to Homework Portal lessons (unsafe) → Allow</b>. Google says “unsafe” only because you made the script yourself. It works only with your sheets, and only with the secret key.</li>
   <li>Copy the <b>Web app</b> address (it ends with <b>/exec</b>), paste it below, press <b>Save</b>, then <b>Test the connection</b>.</li></ol>
   <p class="sub">If you copy the script again later: in Google, press Deploy → Manage deployments → ✏️ → Version: New version → Deploy. The address stays the same.</p>`;
- let h=`<details class="panel fold" id="les_conn" style="margin-bottom:18px" ${conn&&!les.connOpen?"":"open"}><summary>${conn?`<b><span style="color:#0f6e56">✓</span> Google Sheets connected</b><span class="sub">&nbsp;· Settings ▸</span>`:`<b>Google Sheets connection</b> · not set up yet`}</summary>${steps}
+ let h=`<details class="panel fold" id="les_conn" style="margin-bottom:18px" ${conn&&!les.connOpen?"":"open"}><summary>${conn?`<b><span style="color:#0f6e56">✓</span> Google Sheets</b><span class="sub">&nbsp;connected</span>`:`<b>Google Sheets connection</b> · not set up yet`}</summary>${steps}
   <p class="row"><button id="les_key">${c.script_key?"Copy the script again":"Make my secret key and copy the script"}</button></p>
   ${les.showCode?`<label for="les_code">The script (already copied, or select it all and copy)</label><textarea id="les_code" readonly style="min-height:120px;font-family:monospace;font-size:12px">${esc(lesCode())}</textarea>`:""}
   <label for="les_url">Web app address</label><input id="les_url" value="${esc(c.script_url||"")}" placeholder="https://script.google.com/macros/s/…/exec">
   <p class="row"><button class="p" id="les_save">Save</button><button id="les_test" ${conn?"":"disabled"}>Test the connection</button></p>${conn?`<h3 style="margin-top:16px">Tidy up old sheets</h3><p class="sub" style="margin-top:0">Clears the date in rows that have only a date (no time, lesson, comment or homework), in every month before this one, for every student with a sheet link. Real lessons and this month are not touched.</p><p><button id="les_tidyall" ${les.busy?"disabled":""}>Tidy up all students</button></p>`:""}</details>`;
- h=jumpHTML([["les_conn","Google Sheets"],["nlbox","Next lessons"],["lespanel","Lessons"]])+h;foldOpen("nl");if(NL.edit||NL.brk||NL.msg)FOLD.open.add("nl");h+=foldPanel(nlHTML(),"nl","");h+=`<div class="panel" id="lespanel"><h2>Lessons</h2><p class="sub">Add each lesson here. It is also written into the student’s Google Sheet. Students see the date, time, lesson and homework, never your comment.</p>
+ foldOpen("nl");if(NL.edit||NL.brk||NL.msg)FOLD.open.add("nl");
+ /* the two folded boxes at the top: same size, side by side on wide screens; an opened one takes the whole width (Anh, 16 Dec 2026) */
+ h=jumpHTML([["nlbox","Next lessons"],["les_conn","Google Sheets"],["lespanel","Lessons"]])+`<div class="lestop">${foldPanel(nlHTML(),"nl","").replace('class="panel fold fpanel','class="panel fold fpanel fsmall')}${h}</div>`;h+=`<div class="panel" id="lespanel"><h2>Lessons</h2><p class="sub">Add each lesson here. It is also written into the student’s Google Sheet. Students see the date, time, lesson and homework, never your comment.</p>
   <label for="les_s">Student</label><select id="les_s" style="max-width:320px"><option value="">Choose a student…</option>${studs.map(s=>`<option value="${s.id}" ${les.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select>`;
  const s=S.students.find(x=>x.id===les.sid);
  if(s){
@@ -2218,7 +2226,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-16T23:05";
+const APP_VER="2026-12-16T23:15";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3355,7 +3363,7 @@ const GUIDE=[
  ["Everywhere","Formatting codes","The toolbar (B, I, U, S, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [-]strikethrough[/-], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","new|quiz|qt"],
  ["Everywhere","✕ in search boxes","Every search box has a ✕ on the right while there is text in it. Press it to empty the box and see the full list again (same on computers, iPads and phones).",""],
 ["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
-["Everywhere","Folded sections and “On this page”","On Progress, Lessons and Create, some sections open when you press their heading (▸): Exercises, Accuracy, Mistakes, ⏱ Time on the site, 🧠 Vocabulary reviews, 📅 Next lessons, More settings and Preview. They start closed each time you come to the page. A short summary shows next to a heading only when the whole line fits. The “On this page” links at the top jump to each section and open it.","prog"],
+["Everywhere","Folded sections and “On this page”","On Progress, Lessons and Create, some sections open when you press their heading (▸): Exercises, Accuracy, Mistakes, ⏱ Time on the site, 🧠 Vocabulary reviews, 📅 Next lessons, More settings and Preview. They start closed each time you come to the page. On Lessons, “📅 Next lessons” and “✓ Google Sheets” sit side by side; the one you open takes the whole width. A short summary shows next to a heading only when the whole line fits. The “On this page” links at the top jump to each section and open it.","prog"],
 ["Settings","Settings menu","The buttons at the top of Settings show one section at a time: Guide, Email alerts, Word reviews, Comment phrases, Storage, and Backup and restore. The last one you chose is remembered on this device. “Open” in the Guide goes straight to the right section.","set"],
  ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
  ["Everywhere","Remembered filters","Sort and filter choices on Overview, Library, Students and Progress are remembered on each device. Search boxes start empty.",""],
