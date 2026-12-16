@@ -273,7 +273,7 @@ button.dng{color:#b3261e}
 .tmnot{color:#b42318}.starchip{margin-left:10px;font-size:.85em;background:#fff4d6;color:#7a4b00;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .stars{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.stars span{width:38px;text-align:center;font-size:.8em;color:var(--mut,#667)}.stars b{display:block;font-size:1.5em;line-height:1.2}.stars .off b{opacity:.25}.stars .today{font-weight:700;color:inherit}
 .prchip{margin-left:10px;font-size:.85em;background:#f1edff;color:#4b3aa8;border-radius:99px;padding:2px 10px;white-space:nowrap}
-.hwcard{border-left:5px solid #3aa66a}.hwline{background:#eef8f1;color:#1f5a35;border-radius:10px;padding:8px 12px;margin:0 0 12px;line-height:1.55}.myexh{margin:0 0 10px}.hicont{margin-top:10px;display:block;max-width:100%;text-align:left;overflow-wrap:anywhere}.histar{white-space:nowrap}.wkstar{font-size:.95em}
+.hwcard{border-left:5px solid #3aa66a}.hwline{background:#eef8f1;color:#1f5a35;border-radius:10px;padding:8px 12px;margin:0 0 12px;line-height:1.55}.hwline>b{display:block;margin-bottom:2px}.myexh{margin:0 0 10px}.hicont{margin-top:10px;display:block;max-width:100%;text-align:left;overflow-wrap:anywhere}.histar{white-space:nowrap}.wkstar{font-size:.95em}
 mark.hl{background:#ffe066;color:inherit;border-radius:3px;padding:0 1px}
 .aq{padding:10px 0 10px 12px;border-bottom:1px solid var(--line);border-left:4px solid var(--line);margin:6px 0}.aq.bad{border-left-color:#e05a6a}.aq.ok{border-left-color:#3aa66a}
 .aqbox{background:#f6f7fb;border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:8px 0}.aq.bad .aqbox{background:#fff1f2;border-color:#f3b8c0}
@@ -962,7 +962,7 @@ function wsStorageHTML(){if(!user||user.role!=="teacher")return"";try{WS.sort=lo
  <p style="margin:6px 0"><b>${wsMB(used)}</b> of 1 GB used · ${L.length} worksheet${L.length===1?"":"s"}${avg?` · about ${Math.floor((WS_LIMIT-used)/avg).toLocaleString("en-GB")} more of this size would fit`:""}</p>
  <p class="sub" style="margin-top:0">This is the free Supabase storage (1 GB). Only the page pictures count; audio stays in your Google Drive. The exact amount and the monthly downloads are in Supabase → Usage. Page pictures are not in the backup files (re-make a worksheet from its PDF if ever needed).</p>
  ${pc>=70?`<div class="note" role="alert" style="background:#fff3d6"><b>Storage is ${Math.round(pc)}% full.</b> Delete worksheets you no longer use (list below) to free space.</div>`:""}
- ${L.length?`<div class="row" style="align-items:flex-end;margin-top:10px"><h3 style="margin:0 auto 4px 0">Free up space</h3><div><label for="ws_sort" style="margin-top:0">Sort</label><select id="ws_sort" style="width:auto">${mxOpt([["big","Biggest first"],["small","Smallest first"],["old","Given longest ago first"],["new","Given most recently first"]],WS.sort)}</select></div></div>
+ ${L.length?`<div class="row" style="align-items:flex-end;margin:10px 0 12px"><h3 style="margin:0 auto 4px 0">Free up space</h3><div><label for="ws_sort" style="margin-top:0">Sort</label><select id="ws_sort" style="width:auto">${mxOpt([["big","Biggest first"],["small","Smallest first"],["old","Given longest ago first"],["new","Given most recently first"]],WS.sort)}</select></div></div>
  <div class="scroll"><table class="stk vauto"><thead><tr><th>Worksheet</th><th>Size</th><th>Pages</th><th>Last given</th><th></th></tr></thead><tbody>${srt.map(r=>`<tr><td>${esc(r.title)}</td><td>${wsMB(wsBytes(r))}</td><td>${wsPages(r).length}</td><td>${esc(gtxt(r))}</td><td><button class="dng" data-wsdel="${r.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>`:`<p class="sub">No PDF worksheets yet. Make one in Create → “Resource: PDF worksheet with audio”.</p>`}</div>`}
 
 function resCard(r){
@@ -2116,7 +2116,7 @@ function lesHwLine(id){
  if(!S.lesOk)return"";const l=(S.lessons||[]).filter(x=>x.student_id===id).sort((a,b)=>b.day.localeCompare(a.day))[0];
  if(!l||!(l.homework||(l.hw_ex||[]).length))return"";
  const ex=(l.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(Boolean);
- return `<div class="hwline"><b>📒 From your lesson on ${fmt(l.day)}:</b> ${l.homework?`<span>${fmtText(l.homework)}</span>`:ex.map(t=>esc(t.title)).join(", ")}</div>`}
+ return `<div class="hwline"><b>📒 From your lesson on ${fmt(l.day)}:</b><div>${l.homework?fmtText(l.homework):ex.map(t=>esc(t.title)).join(", ")}</div></div>`}
 function bkRemindHTML(){
  let last=null;try{last=localStorage.getItem("bk_last")}catch(e){}
  const days=last?Math.floor((Date.now()-new Date(last).getTime())/864e5):null;
@@ -2145,7 +2145,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-16T10:05";
+const APP_VER="2026-12-16T10:15";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
