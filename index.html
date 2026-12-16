@@ -1565,7 +1565,7 @@ function modal(){
     return `<div class="aq ${now}"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div>${optsHTML(q)}<div class="aqbox">${lines}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${keyHTML(q)}</div>`:""}</div>`}).join("");
    return items||`<p class="empty">${ansMist()?"No mistakes in the attempts shown. Untick “Only questions with a mistake” to see every question.":"No questions."}</p>`};
   const block=(h,title,mark,last,hi)=>`<div class="panel" style="margin:10px 0;box-shadow:none"><h3>${title}</h3>`+t.quiz.map((q,i)=>{if(q.t==="block")return"";const a=(h.ans||[])[i],bad=(h.wrong||[]).includes(i);
-   return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div><div>${isPre(h,i)?mk(h,i,last,hi):`Answer: <b>${ansHTML(q,a)}</b> ${mark&&q.t!=="open"?mk(h,i,last,hi):""}`}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${keyHTML(q)}</div>`:""}</div>`}).join("")+`</div>`;
+   return `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><div>${qNum(t,i)}. ${fmtText(q.q)} <span class="sub">${QL[q.t]}</span></div>${optsHTML(q)}<div>${isPre(h,i)?mk(h,i,last,hi):`Answer: <b>${ansHTML(q,a)}</b> ${mark&&q.t!=="open"?mk(h,i,last,hi):""}`}</div>${q.t!=="open"&&keyText(q)?`<div class="akey"><b>Answer key:</b> ${keyHTML(q)}</div>`:""}</div>`}).join("")+`</div>`;
   body=(subm?`<p><b>Attempts: ${(b.history&&b.history.length)||b.attempts||1}</b> · Retries this round: ${roundRetries(b)} of ${t.maxRetries??3}${b.retry?" · <span class='s-draft'>Retry in progress</span>":""}</p>`:"")+
    (hist.length?`<div class="row noprint" style="margin:8px 0;align-items:center" role="group" aria-label="How to show the answers"><button class="lv ${ansView()==="q"?"on":""}" data-ansv="q" aria-pressed="${ansView()==="q"}">By question</button><button class="lv ${ansView()==="a"?"on":""}" data-ansv="a" aria-pressed="${ansView()==="a"}">By attempt</button>${ansView()==="q"?`<label style="margin:0 0 0 8px"><input type="checkbox" id="ans_mist" ${ansMist()?"checked":""} style="width:auto"> Only questions with a mistake${hist.length>1?" in the attempts shown":""}</label>`:""}</div>`
     +(hist.length>1?`<div class="row noprint" style="margin:4px 0 8px;align-items:center;gap:4px 14px" role="group" aria-label="Which attempts to show"><b>Show:</b>${hist.map((h,hi)=>`<label style="margin:0;font-weight:400"><input type="checkbox" class="ans_att" data-hi="${hi}" ${ansHid().includes(hi)?"":"checked"} style="width:auto"> Attempt ${h.attempt||hi+1}</label>`).join("")}</div>`:"")
@@ -2202,7 +2202,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-16T18:20";
+const APP_VER="2026-12-16T18:25";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2429,7 +2429,7 @@ function pgDetail(sid,mine){
  const mrows=ms.slice(-60).reverse().map(m=>{const rv=((S.reveal||{})[m.t.id]||{})[m.i];
   const ans=m.q.a!=null?keyHTML(m.q):(rv!=null?(m.q.t==="mc"?fmtText(m.q.o[rv]):esc(revText(m.q,rv))):`<span class="sub">${m.still?"Shown when you have no retries left":"–"}</span>`);
   const a=ansHTML(m.q,m.given);
-  return `<tr><td>${esc(m.t.title)}</td><td>${fmtText(m.q.q)}</td><td>${a}</td><td>${ans}</td><td>${m.still?"Still incorrect":"Corrected on retry"}</td></tr>`}).join("");
+  return `<tr><td>${esc(m.t.title)}</td><td>${fmtText(m.q.q)}${optsHTML(m.q)}</td><td>${a}</td><td>${ans}</td><td>${m.still?"Still incorrect":"Corrected on retry"}</td></tr>`}).join("");
  return `<div class="rep"><div class="stats">${stat(st.assigned,"Assigned")}${stat(st.ontime,"On time")}${stat(st.late,"Late")}${stat(st.missing,"Missing")}${stat(pctTxt(st.avgFirst),"Average first try")}${stat(pctTxt(st.avgFinal),"Average final")}${stat(st.retries,"Retries")}</div>
  <h3>Scores by exercise</h3>${scoreChart(sc)}
  ${rows.length?`<details class="pgfold fold" data-fold="pg_ex" data-pgf="ex" id="pg_exf" ${foldOpen("pg_ex")?"open":""}><summary><span class="fh">${mine?"My exercises":"Exercises"}</span><span class="fsum">&nbsp;· ${rows.length} exercise${rows.length===1?"":"s"}${st.avgFirst!=null?` · first try ${pctTxt(st.avgFirst)} · final ${pctTxt(st.avgFinal)}`:""}</span></summary><div class="scroll"><table><thead><tr><th>Exercise</th><th>Due</th><th>Status</th><th>First try</th><th>Final</th><th>Retries</th></tr></thead><tbody>${trs}</tbody></table></div></details>`:`<div class="empty">No assignments in this period.</div>`}
