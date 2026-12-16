@@ -273,7 +273,7 @@ button.dng{color:#b3261e}
 .tmnot{color:#b42318}.starchip{margin-left:10px;font-size:.85em;background:#fff4d6;color:#7a4b00;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .stars{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.stars span{width:38px;text-align:center;font-size:.8em;color:var(--mut,#667)}.stars b{display:block;font-size:1.5em;line-height:1.2}.stars .off b{opacity:.25}.stars .today{font-weight:700;color:inherit}
 .prchip{margin-left:10px;font-size:.85em;background:#f1edff;color:#4b3aa8;border-radius:99px;padding:2px 10px;white-space:nowrap}
-.hwcard{border-left:5px solid #3aa66a}
+.hwcard{border-left:5px solid #3aa66a}.hwline{background:#eef8f1;color:#1f5a35;border-radius:10px;padding:8px 12px;margin:0 0 12px;line-height:1.55}.myexh{margin:0 0 10px}.hicont{margin-top:10px;display:block;max-width:100%;text-align:left;overflow-wrap:anywhere}.histar{white-space:nowrap}.wkstar{font-size:.95em}
 mark.hl{background:#ffe066;color:inherit;border-radius:3px;padding:0 1px}
 .aq{padding:10px 0 10px 12px;border-bottom:1px solid var(--line);border-left:4px solid var(--line);margin:6px 0}.aq.bad{border-left-color:#e05a6a}.aq.ok{border-left-color:#3aa66a}
 .aqbox{background:#f6f7fb;border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:8px 0}.aq.bad .aqbox{background:#fff1f2;border-color:#f3b8c0}
@@ -374,7 +374,6 @@ function loginHTML(){return `<div class="login"><h1>Ms Anh’s Homework Portal</
 function contTask(todo,id){let last=null;try{last=localStorage.getItem("last_ex_"+id)}catch(e){}
  const d=t=>status(t,id)[0]==="draft";
  return todo.find(t=>t.id===last&&d(t))||todo.find(d)||null}
-function contHTML(todo,id){const t=contTask(todo,id);return t?`<div class="panel"><button class="p" data-open="${t.id}" id="cont">▶ Continue where you stopped: ${esc(t.title)}</button></div>`:""}
 function okOpen(tid){try{if(!user||user.role!=="student"||user.preview||open===tid)return true;const t=S.tasks.find(x=>x.id===tid);if(!t||!t.lockS)return true;const b=sub(tid,user.id);if((b.status==="submitted"&&!b.retry)||b.opened||startedB(b))return true;return confirm("This exercise is closed book.\n\nOnce you open it, Resources and word search are switched off until you submit it.\n\nOpen it now?")}catch(e){return true}}
 function markOpened(tid){try{if(!user||user.role!=="student"||user.preview)return;const t=S.tasks.find(x=>x.id===tid);if(!t||!t.lockS)return;const k=tid+"_"+user.id,b=S.subs[k]=S.subs[k]||{};if(b.status==="submitted"&&!b.retry)return;if(!b.opened){b.opened=true;save()}}catch(e){}}
 function startedB(b){return !!b&&!!(b.hs||(b.text&&b.text.trim())||(b.ans&&b.ans.some(x=>x!==null&&x!==""&&x!==undefined)))}
@@ -389,7 +388,7 @@ function studentHTML(){
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
  const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}${t.lockS&&!doneSt(t)?` <span class="lockchip" title="Resources and word search are switched off from the moment you open this exercise until you submit it">🔒 Closed book</span>`:""}</div></div><span class="badges">${fbNew(t.id,id)?`<span class="badge s-submitted">New feedback</span>`:""}${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}</span></div>`).join(""):`<div class="empty">Nothing here.</div>`;
  return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}<button data-tab="les" class="${tab==="les"?"on":""}">My lessons</button>${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
- (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length)+starHTML(id)+todayHTML()+lesHwCard(id)+weekHTML(mine,id)+contHTML(todo,id)+`<div class="panel">${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():(SRS.ses?srsSesHTML():"")+resStudent());
+ (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length,contTask(todo,id),id)+todayHTML()+weekHTML(mine,id)+`<div class="panel" id="myex"><h3 class="myexh">My exercises</h3>${lesHwLine(id)}${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():(SRS.ses?srsSesHTML():"")+resStudent());
 }
 
 /* ===== Teacher screens ===== */
@@ -2113,12 +2112,11 @@ function bindLes(){
  if(g("lf_xadd"))g("lf_xadd").onchange=()=>{const id=g("lf_xadd").value;if(!id)return;lesKeep();if(!les.form.hw_ex.includes(id))les.form.hw_ex.push(id);render();const d=document.querySelector('.lf_xd[data-x="'+id+'"]');if(d)d.focus()};
  if(g("lf_cancel"))g("lf_cancel").onclick=()=>{les.form=null;render()};
 }
-function lesHwCard(id){
+function lesHwLine(id){
  if(!S.lesOk)return"";const l=(S.lessons||[]).filter(x=>x.student_id===id).sort((a,b)=>b.day.localeCompare(a.day))[0];
  if(!l||!(l.homework||(l.hw_ex||[]).length))return"";
  const ex=(l.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(Boolean);
- return `<div class="panel hwcard" style="margin-bottom:14px"><h3 style="margin:0 0 10px">📒 Homework from your lesson on ${fmt(l.day)}</h3>${l.homework?`<div style="line-height:1.55">${fmtText(l.homework)}</div>`:""}${ex.length?`<div class="row" style="margin-top:12px">${ex.map(t=>t.assigned.includes(id)&&!t.archived?`<button data-open="${t.id}">📝 ${esc(t.title)} <span class="sub">· ${esc(status(t,id)[1])}</span></button>`:`<span class="sub">📝 ${esc(t.title)}</span>`).join("")}</div>`:""}</div>`;
-}
+ return `<div class="hwline"><b>📒 From your lesson on ${fmt(l.day)}:</b> ${l.homework?`<span>${fmtText(l.homework)}</span>`:ex.map(t=>esc(t.title)).join(", ")}</div>`}
 function bkRemindHTML(){
  let last=null;try{last=localStorage.getItem("bk_last")}catch(e){}
  const days=last?Math.floor((Date.now()-new Date(last).getTime())/864e5):null;
@@ -2147,7 +2145,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-16T09:40";
+const APP_VER="2026-12-16T10:05";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2868,23 +2866,25 @@ const prSum=sid=>{if(!S.prac){prLogLoad();return""}const L=S.prac[sid]||[];if(!L
 const ST={rows:null,loading:false,ok:true,marked:{}};
 const stWeek=()=>{const t=vnDay(),m=tmWeek(t);return[...Array(7)].map((_,k)=>{const x=new Date(m+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+k);return x.toISOString().slice(0,10)})};
 async function stLoad(){if(ST.loading||!sb)return;ST.loading=true;const W=stWeek();
- try{ST.rows=await q(sb.from("star_days").select("student_id,day,kinds").gte("day",W[0]).lte("day",W[6]));ST.ok=true;ST.at=Date.now()}catch(e){ST.rows=[];ST.ok=false}
+ try{const from=new Date(W[0]+"T00:00:00Z");from.setUTCDate(from.getUTCDate()-49);
+  ST.rows=await q(sb.from("star_days").select("student_id,day,kinds").gte("day",from.toISOString().slice(0,10)).lte("day",W[6]));ST.ok=true;ST.at=Date.now()}catch(e){ST.rows=[];ST.ok=false}
  ST.loading=false;render()}
-const stDays=sid=>{if(ST.rows===null){stLoad();return null}if(!ST.loading&&Date.now()-(ST.at||0)>120000){ST.at=Date.now();stLoad()}const W=stWeek();return new Set(ST.rows.filter(r=>r.student_id===sid&&W.includes(r.day)).map(r=>r.day))};
+const stDays=sid=>{if(ST.rows===null){stLoad();return null}if(!ST.loading&&Date.now()-(ST.at||0)>120000){ST.at=Date.now();stLoad()}return new Set(ST.rows.filter(r=>r.student_id===sid).map(r=>r.day))};
 /* a student finished something: tell the server (srs/list) and show the star straight away */
 function stMark(kind){if(!user||user.role!=="student"||user.preview||!sb)return;const t=vnDay(),k=kind+t;if(ST.marked[k])return;ST.marked[k]=1;
  const add=()=>{if(!ST.rows)return;let r=ST.rows.find(x=>x.student_id===user.id&&x.day===t);if(!r)ST.rows.push(r={student_id:user.id,day:t,kinds:[]});if(!r.kinds.includes(kind))r.kinds.push(kind)};
  add();if(kind==="srs"||kind==="list")sb.rpc("mark_day",{p_kind:kind}).then(()=>{},()=>{})}
-function starHTML(sid){if(!ST.ok)return"";const D=stDays(sid);if(!D)return"";const W=stWeek(),t=vnDay(),n=W.filter(d=>D.has(d)).length;
- return `<div class="panel" id="starcard"><b>⭐ ${n} of 7 days this week</b><div class="sub">A star for every day you hand in homework or practise (word review, your mistakes or a word list).</div><div class="stars" role="img" aria-label="${n} of 7 days this week">${W.map(d=>`<span class="${D.has(d)?"":"off"} ${d===t?"today":""}">${new Date(d+"T00:00:00Z").toLocaleDateString("en-GB",{weekday:"short",timeZone:"UTC"})}<b>${D.has(d)?"⭐":"☆"}</b></span>`).join("")}</div></div>`}
-const starSum=sid=>{if(!ST.ok)return"";const D=stDays(sid);if(!D)return"";return `<span class="starchip" title="Days with practice or homework handed in, this week (Monday to Sunday)">⭐ ${D.size}/7 this week</span>`};
-function hiHTML(nt,nd){const tot=nt+nd,pc=tot?Math.round(nd/tot*100):0;
- return `<div class="hi"><div class="hit"><b>Hi, ${esc(user.name)}! 👋</b><span>${tot?(nt?`${nt} to do · ${nd} done`:"All done. Great work! 🎉"):"Nothing assigned yet."}</span></div>${nlStudentHTML()}${tot?`<div class="hib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" aria-label="Exercises done"><i style="width:${pc}%"></i></div>`:""}</div>`}
+const starSum=sid=>{if(!ST.ok)return"";const D=stDays(sid);if(!D)return"";const n=stWeek().filter(d=>D.has(d)).length;return `<span class="starchip" title="Days with practice or homework handed in, this week (Monday to Sunday)">⭐ ${n}/7 this week</span>`};
+/* Student front page (simplified 16 Dec 2026, Anh): Hi box (counts, ⭐ days, next lesson, ▶ Continue) · Today's practice · week calendar (⭐ on practice days) · My exercises (lesson homework line on top) */
+function hiHTML(nt,nd,ct,sid){const tot=nt+nd,pc=tot?Math.round(nd/tot*100):0,D=sid&&ST.ok?stDays(sid):null,W=stWeek(),ns=D?W.filter(d=>D.has(d)).length:null;
+ const stars=ns===null?"":`<span class="histar" title="A star for every day you hand in homework or practise (word review, your mistakes or a word list), Monday to Sunday">⭐ ${ns} of 7 days this week</span>`;
+ return `<div class="hi"><div class="hit"><b>Hi, ${esc(user.name)}! 👋</b><span>${tot?(nt?`${nt} to do · ${nd} done`:"All done. Great work! 🎉"):"Nothing assigned yet."}${stars?(" · "+stars):""}</span></div>${nlStudentHTML()}${tot?`<div class="hib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" aria-label="Exercises done"><i style="width:${pc}%"></i></div>`:""}${ct?`<button class="p hicont" data-open="${ct.id}" id="cont">▶ Continue where you stopped: ${esc(ct.title)}</button>`:""}</div>`}
 function weekHTML(mine,sid){
  const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow+wkOff*7);
  const days=[...Array(7)].map((_,k)=>new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+k)),today=lIso(now),names=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
- const cell=(d,k)=>{const key=lIso(d),its=mine.filter(t=>dueOf(t,sid)===key);
-  return `<div class="wk ${key===today?"today":""} ${its.length?"":"emp"}"><div class="wkh">${names[k]} ${d.getDate()} ${d.toLocaleDateString("en-GB",{month:"short"})}</div>${its.map(t=>{const c=status(t,sid)[0],dn=c==="submitted"||c==="late";return `<button class="wkit ${dn?"done":c==="overdue"?"over":""}" data-open="${t.id}" title="${esc(t.title)}">${dn?"✓ ":""}${esc(t.title)}</button>`}).join("")}</div>`};
+ const SD=ST.ok&&user&&user.role==="student"?stDays(sid):null;
+ const cell=(d,k)=>{const key=lIso(d),its=mine.filter(t=>dueOf(t,sid)===key),star=SD&&SD.has(key);
+  return `<div class="wk ${key===today?"today":""} ${its.length?"":"emp"}"><div class="wkh">${names[k]} ${d.getDate()} ${d.toLocaleDateString("en-GB",{month:"short"})}${star?` <span class="wkstar" title="You practised or handed in homework on this day">⭐</span>`:""}</div>${its.map(t=>{const c=status(t,sid)[0],dn=c==="submitted"||c==="late";return `<button class="wkit ${dn?"done":c==="overdue"?"over":""}" data-open="${t.id}" title="${esc(t.title)}">${dn?"✓ ":""}${esc(t.title)}</button>`}).join("")}</div>`};
  const label=wkOff===0?"This week":wkOff===1?"Next week":wkOff===-1?"Last week":"Week of "+days[0].getDate()+"/"+(days[0].getMonth()+1);
  return `<div class="panel" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>${label}</h3><div class="row"><button data-wk="-1" aria-label="Previous week">‹</button><button data-wk="0">Today</button><button data-wk="1" aria-label="Next week">›</button></div></div><div class="wkgrid">${days.map(cell).join("")}</div></div>`;
 }
@@ -3224,8 +3224,8 @@ const GUIDE=[
  ["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
  ["Everywhere","View as a student","Choose a student in “View as” at the top to see the site exactly as they do (read-only).",""],
  ["Everywhere","Remembered filters","Sort and filter choices on Overview, Library, Students and Progress are remembered on each device. Search boxes start empty.",""],
- ["What students see","To-do","Their exercises with “Due today / Due tomorrow” labels, a This week calendar, and the homework from their latest lesson.",""],
- ["What students see","⭐ Stars for practice days","Under “Hi, …” on their To-do page: “⭐ 4 of 7 days this week” with a star for each day (Monday to Sunday) they handed in homework, finished the day’s word review, did a round of Practise my mistakes or a round of “Practise this list”. On Overview you see “⭐ 4/7 this week” next to each name.",""],
+ ["What students see","To-do","Four boxes: “Hi, …” (to do / done, ⭐ days this week, next lesson and ▶ Continue where you stopped), Today’s practice, the This week calendar (due dates, ⭐ on practice days), and My exercises with “Due today / Due tomorrow” labels and the homework from their latest lesson at the top.",""],
+ ["What students see","⭐ Stars for practice days","In the “Hi, …” box on their To-do page: “⭐ 4 of 7 days this week”, and a ⭐ next to the date in the week calendar for each day (Monday to Sunday) they handed in homework, finished the day’s word review, did a round of Practise my mistakes or a round of “Practise this list”. On Overview you see “⭐ 4/7 this week” next to each name.",""],
 ["What students see","Practise my mistakes","10 random questions they got wrong, only from exercises they can no longer change (all retries used, or everything right), so it never gives away answers for a retry. Answers you accepted with Mark correct count as right. It never changes scores.",""],
  ["What students see","⭐ Today’s practice and 🧠 word reviews","Students with reviews on see “⭐ Today’s practice” on their To-do page: words to review, new words to learn (up to the daily limit) and Practise my mistakes. Some cards ask them to type the word; the site then decides Again or Good. Each vocabulary list shows their progress, a Review button and a “Next review” column.",""],
  ["What students see","Retries, rewrites and feedback","They see your feedback, can retry when you allow it, and see their earlier wrong answers for each question.",""],
