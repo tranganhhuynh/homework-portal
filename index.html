@@ -51,7 +51,7 @@ label{display:block;font-weight:600;margin:12px 0 4px}
 .vpmc{display:flex;flex-direction:column;gap:8px;margin-top:12px}.vpmco{display:flex;align-items:center;gap:12px}.vpmco>button{flex:1;min-width:0}.vpmci{flex:none;margin:0}
 .ipa{display:flex;align-items:center;gap:8px;margin-top:4px;color:#6b7280;font-size:.95rem;font-weight:400}.ipa:empty{display:none}
 .sp{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:14px;line-height:28px;flex:none;cursor:pointer;box-shadow:none}.sp:hover,.sp:focus-visible{background:#e8f0fb}
-.sw{display:flex;align-items:center;gap:8px;min-height:32px}.sw+.sw{margin-top:2px}.sw .wfw{margin:0}.vpmc button{text-align:left;padding:12px 16px;border-radius:10px;font-size:1.08rem;font-weight:500}.vpmc button.ok{background:#eaf3de;border:2px solid #639922;color:#27500a;opacity:1}.vpmc button.no{background:#fcebeb;border:2px solid #e24b4a;color:#791f1f;opacity:1}.vpmc button.dim{opacity:.55}
+.sw{display:flex;align-items:flex-start;gap:8px}.sw+.sw{margin-top:6px}.sw>.sp{width:26px;height:26px;line-height:24px;font-size:12px;margin:-2px 0 -3px}.sw>span,.sw>.wfw{padding-top:0}.sw .wfw{margin:0}.vpmc button{text-align:left;padding:12px 16px;border-radius:10px;font-size:1.08rem;font-weight:500}.vpmc button.ok{background:#eaf3de;border:2px solid #639922;color:#27500a;opacity:1}.vpmc button.no{background:#fcebeb;border:2px solid #e24b4a;color:#791f1f;opacity:1}.vpmc button.dim{opacity:.55}
 @media(max-width:700px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}h1{font-size:1.9rem}}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:480px}
@@ -296,7 +296,7 @@ mark.hl{background:#ffe066;color:inherit;border-radius:3px;padding:0 1px}
 .lpk{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:14px 0 4px}
 .lescard{border:1px solid var(--line);border-left:5px solid #3aa66a;border-radius:10px;padding:10px 14px;margin:10px 0}
 #saybox{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:3000;width:min(580px,94vw);display:flex;flex-direction:column;gap:8px;pointer-events:none}.sayitem{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;background:#fff8e1;color:var(--ink);border:1px solid #f2d27a;border-left:6px solid #f2b705;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.18);font-size:.97rem}.sayitem .saytxt{flex:1;white-space:pre-line;overflow-wrap:anywhere}.sayitem button{min-height:30px;padding:2px 10px}@media print{#saybox{display:none}}
-.vtopic{width:100%;min-width:150px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
+.vtopic{width:100%;min-width:90px;max-width:230px;padding:6px 8px;font:inherit;font-weight:700}table.stk.vauto th,table.stk.vauto td{overflow-wrap:normal;word-break:normal;min-width:64px}
 .sr{position:absolute;left:-9999px}button.lnk{background:none;border:0;box-shadow:none;padding:0;min-height:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}#rx_tbl input[type=checkbox]{width:20px;height:20px}
 table.stk thead th{position:sticky;top:0;z-index:2;background:#eaf4fd;box-shadow:0 1px 0 var(--line)}
 table.stk th:first-child,table.stk td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:2px 0 4px -2px rgba(0,0,0,.18)}
@@ -407,13 +407,13 @@ function addClearX(){document.querySelectorAll('input[type="search"]:not([data-s
  b.addEventListener("click",()=>{i.value="";show();i.focus();["input","search","change","keyup"].forEach(t=>i.dispatchEvent(new Event(t,{bubbles:true})))})})}
 /* search boxes added outside render() (pop-ups, editors) get the ✕ too */
 try{new MutationObserver(()=>{if(document.querySelector('input[type="search"]:not([data-sx])'))addClearX()}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
-function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,select,textarea"))return;const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");/* column widths follow the content (16 Dec 2026, Anh: "strange ratio"): short columns (numbers, dates, buttons) stay narrow,
+function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,textarea,tbody select"))return;   /* a menu only in the heading (Topic) is fine */const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");/* column widths follow the content (16 Dec 2026, Anh: "strange ratio"): short columns (numbers, dates, buttons) stay narrow,
    text columns get the room; a short heading (≤18 letters) gets room for one line and a longer one for two lines; on narrow screens headings wrap between words.
    The table gets a minimum width so words never split; below that it scrolls sideways. */
 const v=t.classList.contains("vocab"),cap=v?48:40,L=[],LW=[];
-for(let i=0;i<n;i++){const h=(t.rows[0].cells[i].textContent||"").trim(),hw=h.length<=18?h.length:(i=>i>0?Math.max(i,h.length-i-1):h.length)(h.indexOf(" "));let m=0,lw=h.split(/\s+/).reduce((a,w)=>Math.max(a,w.length),0);
+for(let i=0;i<n;i++){const hc=t.rows[0].cells[i],hs0=hc.querySelector("select"),h=(hs0?"":(hc.textContent||"")).trim(),   /* a heading that is a menu (Topic) takes the width of its column's words */hw=h.length<=18?h.length:(i=>i>0?Math.max(i,h.length-i-1):h.length)(h.indexOf(" "));let m=0,lw=h.split(/\s+/).reduce((a,w)=>Math.max(a,w.length),0);
  Array.from(t.rows).slice(1,301).forEach(r=>{const c=r.cells[i];if(!c)return;const x=c.querySelector("select")?12:(c.querySelector("br,div,p,li")?(c.innerText||c.textContent||""):(c.textContent||"")).split(/\n/).reduce((a,l)=>Math.max(a,l.trim().length),0);m=Math.max(m,Math.min(x,cap));if(!c.querySelector("select"))lw=Math.max(lw,(c.textContent||"").split(/\s+/).reduce((a,w)=>Math.max(a,Math.min(w.length,24)),0))});
- L.push(Math.max(m,Math.ceil(hw*1.4),v?11:7)+2);LW.push(lw)}
+ L.push(Math.max(m,Math.ceil(hw*1.4),7)+2);LW.push(lw)}
 const T=L.reduce((a,b)=>a+b,0);t.style.tableLayout="auto";t.style.minWidth="";L.forEach((x,i)=>{const c=t.rows[0].cells[i];c.style.width=(Math.floor(x/T*1000)/10)+"%";c.style.whiteSpace=""});
 /* auto layout: the widths above are what each column gets; a column is never narrower than its longest word (so words never split).
    Each heading stays on one line when the table still fits that way (shortest first); the rest wrap between words. */
@@ -2208,7 +2208,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-16T19:20";
+const APP_VER="2026-12-16T22:15";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2278,7 +2278,7 @@ function vTopicSel(id,V,tc){const seen=[];V.rows.forEach(r=>{const t=vTopicOf(r[
    🔊 plays the dictionary's US recording; if there is none (or it is not loaded yet) the device reads the word with an en-US voice. ===== */
 const PRON={mem:{},p:{},q:[],busy:0};
 const pronKey=w=>plainFmt(String(w||"")).toLowerCase().replace(/\s+/g," ").trim();
-const pronFirst=w=>(plainFmt(String(w||"")).split(/\n|\/|;|,/).map(x=>x.trim()).filter(Boolean)[0]||"");
+const pronFirst=w=>(plainFmt(String(w||"")).replace(/\([^)]*\)/g," ").split(/\n|\/|;|,/).map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean)[0]||"");
 function pronPick(d){const E=Array.isArray(d)?d:[],P=E.flatMap(e=>e.phonetics||[]),us=P.find(p=>/-us\.mp3/i.test(p.audio||""));
  let i=(us&&us.text)||E.map(e=>e.phonetic).find(Boolean)||(P.find(p=>p.text)||{}).text||"";let a=us&&us.audio||"";
  if(a.startsWith("//"))a="https:"+a;if(i&&!/^[\/\[]/.test(i))i="/"+i+"/";return i||a?{i,a}:null}
@@ -2292,7 +2292,8 @@ function pronTTS(w){try{if(!window.speechSynthesis)return;const u=new SpeechSynt
  const v=speechSynthesis.getVoices().find(x=>/^en[-_]US/i.test(x.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 let PRON_AUD=null;
 function pronSay(w){const c=pronCached(pronFirst(w)===plainFmt(w).trim()?w:pronFirst(w)),v=c&&c.v;
- if(v&&v.a){try{if(PRON_AUD)PRON_AUD.pause();PRON_AUD=new Audio(v.a);PRON_AUD.play().catch(()=>pronTTS(w))}catch(e){pronTTS(w)}}else{pronTTS(w);if(!c)pronGet(pronFirst(w))}}
+ const say=pronFirst(w)||w;   /* "lorry (US truck)" → "lorry" */
+ if(v&&v.a){try{if(PRON_AUD)PRON_AUD.pause();PRON_AUD=new Audio(v.a);PRON_AUD.play().catch(()=>pronTTS(say))}catch(e){pronTTS(say)}}else{pronTTS(say);if(!c)pronGet(pronFirst(w))}}
 /* 🔊 button (just the button, no word "Listen" — Anh) */
 const sayBtn=w=>{const t=plainFmt(String(w||"")).trim();return t?`<button type="button" class="sp" data-say="${esc(t)}" aria-label="Listen to ${esc(t)}" title="Listen">🔊</button>`:""};
 /* a cell with one or more words → one word per line, 🔊 in front so the buttons line up */
