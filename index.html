@@ -56,7 +56,7 @@ details.fpanel.fsmall>summary>.fh{font-size:1rem;font-weight:700}details.fpanel.
 .vpst button.on{border:2px solid #1d9e75;background:#e1f5ee;color:#085041}.vpst button.on span{color:#0f6e56}
 .vpmc{display:flex;flex-direction:column;gap:8px;margin-top:12px}.vpmco{display:flex;align-items:center;gap:12px}.vpmco>button{flex:1;min-width:0}.vpmci{flex:none;margin:0}
 .ipa{display:flex;align-items:center;gap:8px;margin-top:4px;color:#6b7280;font-size:.95rem;font-weight:400}.ipa:empty{display:none}
-.sp{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:14px;line-height:28px;flex:none;cursor:pointer;box-shadow:none}.sp:hover,.sp:focus-visible{background:#e8f0fb}.strt{background:#fff8dc;border-radius:12px;padding:12px 16px;margin-bottom:14px;color:#5a4300}.strt ol{margin:6px 0 0 20px;padding:0;line-height:1.7}.stgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.stcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;background:#fff}.stcard h3{margin:0 0 4px;font-size:1.02rem}.stcard p{margin:0 0 8px;color:#4a5568;line-height:1.55}.stic{font-size:1.5rem;line-height:1.2}.stlang button{min-width:46px;padding:5px 10px}.stlang button.on{background:#2b3a55;color:#fff;border-color:#2b3a55}.sp.dev{background:#efefef;border:1px dashed #9a9a9a;filter:grayscale(1);opacity:.75}.pmkey{display:flex;align-items:center;gap:8px;margin:8px 2px}.pmkey>.sp{width:22px;height:22px;line-height:20px;font-size:11px;cursor:default}
+.sp{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:14px;line-height:28px;flex:none;cursor:pointer;box-shadow:none}.sp:hover,.sp:focus-visible{background:#e8f0fb}.lk{background:none;border:none;padding:0;min-height:0;color:#1d5fb4;text-decoration:underline;cursor:pointer;font:inherit;text-align:left}.lk.on{background:#fff3c4;color:#5a4300;text-decoration:none;border-radius:4px;padding:0 4px;font-weight:600}.srsv{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;background:#fafcff}.srsg{margin:6px 0}.srsg2{margin:4px 0 0 14px}.lppill{font-size:.85em;background:#eef2f7;border-radius:6px;padding:1px 7px;white-space:nowrap}.strt{background:#fff8dc;border-radius:12px;padding:12px 16px;margin-bottom:14px;color:#5a4300}.strt ol{margin:6px 0 0 20px;padding:0;line-height:1.7}.stgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.stcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;background:#fff}.stcard h3{margin:0 0 4px;font-size:1.02rem}.stcard p{margin:0 0 8px;color:#4a5568;line-height:1.55}.stic{font-size:1.5rem;line-height:1.2}.stlang button{min-width:46px;padding:5px 10px}.stlang button.on{background:#2b3a55;color:#fff;border-color:#2b3a55}.sp.dev{background:#efefef;border:1px dashed #9a9a9a;filter:grayscale(1);opacity:.75}.pmkey{display:flex;align-items:center;gap:8px;margin:8px 2px}.pmkey>.sp{width:22px;height:22px;line-height:20px;font-size:11px;cursor:default}
 .sw{display:flex;align-items:flex-start;gap:8px}.sw+.sw{margin-top:6px}.sw>.sp{width:26px;height:26px;line-height:24px;font-size:12px;margin:-2px 0 -3px}.sw>span,.sw>.wfw{padding-top:0}.sw .wfw{margin:0}.vpmc button{text-align:left;padding:12px 16px;border-radius:10px;font-size:1.08rem;font-weight:500}.vpmc button.ok{background:#eaf3de;border:2px solid #639922;color:#27500a;opacity:1}.vpmc button.no{background:#fcebeb;border:2px solid #e24b4a;color:#791f1f;opacity:1}.vpmc button.dim{opacity:.55}
 @media(max-width:700px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}h1{font-size:1.9rem}}
 .scroll{overflow-x:auto}
@@ -187,7 +187,7 @@ table.stk th,table.stk td{overflow-wrap:break-word;word-break:normal}table.stk.v
 /* Touch screens (iPad, phones): bigger tap areas, and 16px text in boxes so iPad does not zoom in */
 @media (pointer:coarse){
  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:max(16px,1em)}
- button:not(.wfw):not(.lnk):not(.sp):not(.sxb){min-height:38px}
+ button:not(.wfw):not(.lnk):not(.sp):not(.sxb):not(.lk){min-height:38px}
  .sp{width:34px;height:34px;line-height:32px;font-size:15px}.sw>.sp{width:32px;height:32px;line-height:30px;font-size:14px;margin:-6px 0 -6px}.sw+.sw{margin-top:10px}
  .rowact{gap:6px}.rowact button{padding:6px 12px;font-size:.85rem}.nb{padding:6px 10px;font-size:.85rem}
  .q label.o{min-height:44px;align-items:center;padding:8px 10px;margin:6px 0;border:1px solid var(--line);border-radius:10px}
@@ -2262,7 +2262,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-17T13:20";
+const APP_VER="2026-12-17T19:10";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2548,8 +2548,8 @@ function progressHTML(){
   body=`<div class="panel"><h2>Progress: all students</h2><div class="scroll"><table class="vauto tmtbl"><thead><tr><th>Student</th><th>Assigned</th><th>On time</th><th>Late</th><th>Missing</th><th>Avg first try</th><th>Avg final</th><th>Retries</th><th></th></tr></thead><tbody>`+
    S.students.map(s=>{const st=pgStats(pgRows(s.id,pg.days));return `<tr><td>${esc(s.name)}</td><td>${st.assigned}</td><td>${st.ontime}</td><td>${st.late}</td><td>${st.missing}</td><td>${pctTxt(st.avgFirst)}</td><td>${pctTxt(st.avgFinal)}</td><td>${st.retries}</td><td><button data-pgopen="${s.id}">Open</button></td></tr>`}).join("")+`</tbody></table></div></div>`;
  }else body=`<div class="panel"><h2>Progress: ${esc(S.students.find(s=>s.id===pg.sid).name)}</h2>${pgDetail(pg.sid,false)}</div>`;
- const tmH=timeProgHTML(),srH=srsProgHTML();
- return pgControls(true)+jumpHTML([[ "pg_top","Progress"],pg.sid!=="all"&&body.includes('id="pg_exf"')?["pg_exf","Exercises"]:null,body.includes('id="pg_accf"')?["pg_accf","Accuracy"]:null,body.includes('id="pg_misf"')?["pg_misf","Mistakes"]:null,tmH?["tmprog","⏱ Time on the site"]:null,srH?["srprog","🧠 Vocabulary reviews"]:null])+`<div id="pg_top"></div>`+body+foldPanel(tmH,"tm",tmSum())+foldPanel(srH,"sr",srSum());
+ const tmH=timeProgHTML(),srH=srsProgHTML(),lpH=lpProgHTML();
+ return pgControls(true)+jumpHTML([[ "pg_top","Progress"],pg.sid!=="all"&&body.includes('id="pg_exf"')?["pg_exf","Exercises"]:null,body.includes('id="pg_accf"')?["pg_accf","Accuracy"]:null,body.includes('id="pg_misf"')?["pg_misf","Mistakes"]:null,tmH?["tmprog","⏱ Time on the site"]:null,srH?["srprog","🧠 Vocabulary reviews"]:null,lpH?["lpprog","📝 Word list practice"]:null])+`<div id="pg_top"></div>`+body+foldPanel(tmH,"tm",tmSum())+foldPanel(srH,"sr",srSum())+foldPanel(lpH,"lp",lpSum());
 }
 const myProgressHTML=()=>pgControls(false)+`<div class="panel"><h2>My progress</h2>${pgDetail(user.id,true)}</div>`;
 function bind9(){
@@ -3065,6 +3065,17 @@ function quizOrder(t,sid){
 const optOrder=(t,q,i,sid)=>t.shuffleO&&q.t==="mc"?shuf(q.o.map((_,j)=>j),t.id+"|"+sid+"|o"+i):q.o.map((_,j)=>j);
 const dispNum=(t,ord,pos)=>ord.slice(0,pos+1).filter(k=>t.quiz[k].t!=="block").length;
 let vp=null;
+/* save a round of "Practise this list" for Anh (update-48). Same round id = the same row, so a round stopped early and then finished is one round. */
+function rid4(){try{return crypto.randomUUID()}catch(e){return"xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g,()=>(Math.random()*16|0).toString(16))}}
+function vpSave(done){try{
+ if(!vp||!vp.rnd||!user||user.role!=="student"||user.preview||!sb)return;
+ const r=S.res.find(x=>x.id===vp.rid);if(!r)return;const V=practiceTable(r),wc=r.type==="wordforms"?0:vEnCol(V.cols);
+ const n=done?vp.order.length:vp.i+(vp.checked?1:0);if(n<1||(vp.savedN===n&&vp.savedDone===!!done))return;
+ const wd=k=>plainFmt(String((V.rows[k]||[])[wc]||"")).trim().slice(0,80);
+ vp.savedN=n;vp.savedDone=!!done;
+ sb.rpc("save_list_round",{p_id:vp.rnd,p_res:vp.rid,p_mode:vp.mode,p_total:n,p_correct:Math.min(vp.score,n),p_words:vp.order.slice(0,n).map(wd).filter(Boolean),p_wrong:vp.wrong.map(wd).filter(Boolean),p_done:!!done}).then(()=>{},()=>{});
+}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&vp&&vp.phase==="run")vpSave(false)});
 function vpDefaults(r){
  if(!r)return{from:0,to:1};
  if(r.type==="wordforms")return{from:3,to:0};
@@ -3094,7 +3105,7 @@ function vocabPracticeHTML(){
   <div class="vpstl" id="vp_stl" style="margin-top:16px">Practice style</div><div class="vpst" role="radiogroup" aria-labelledby="vp_stl">${ST.map(([k,t,d])=>`<button type="button" role="radio" aria-checked="${vp.mode===k}" class="${vp.mode===k?"on":""}" data-vpst="${k}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
   ${(()=>{const tc=vTopicCol(V.cols);if(tc<0)return"";const cnt={};V.rows.forEach(r=>{const t=vTopicOf(r[tc]);cnt[t]=(cnt[t]||0)+1});const all=Object.keys(cnt);if(all.length<2)return"";const on=t=>!vp.topics||vp.topics.includes(t);
    return `<fieldset class="note" style="margin-top:12px;border:1px solid var(--line)"><legend><b>Topics to practise</b></legend><div class="row" style="margin:4px 0"><button type="button" id="vp_tall">Tick all</button><button type="button" id="vp_tnone">Untick all</button><span class="sub" id="vp_tcount" role="status"></span></div>${all.map(t=>`<label class="pick" style="margin:5px 0"><input type="checkbox" class="vp_tp" data-tp="${esc(t)}" ${on(t)?"checked":""}><span>${esc(t)} <span class="sub">· ${cnt[t]} word${cnt[t]>1?"s":""}</span></span></label>`).join("")}</fieldset>`})()}
-  <p><button class="p" id="vp_start">Start</button></p><div class="sub">Practice is only for you. Results are not saved or sent to your teacher.</div></div>`;
+  <p><button class="p" id="vp_start">Start</button></p><div class="sub">Ms Anh can see which lists you practise and your results. Practice never changes your scores.</div></div>`;
  }
  if(vp.phase==="done"){
   const miss=vp.wrong.map(k=>V.rows[k]);
@@ -3123,9 +3134,9 @@ function bind17(){
  document.querySelectorAll("[data-wk]").forEach(b=>b.onclick=()=>{wkOff=b.dataset.wk==="0"?0:wkOff+Number(b.dataset.wk);render()});
  if(!vp)return;
  const r=S.res.find(x=>x.id===vp.rid);if(!r)return;const V=practiceTable(r);
- const start=ids=>{vp.order=ids;vp.i=0;vp.score=0;vp.wrong=[];vp.checked=false;vp.phase=ids.length?"run":"done";render()};
- const advance=()=>{if(vp.i>=vp.order.length-1){vp.phase="done";stMark("list")}else{vp.i++;vp.checked=false;vp.pick=null}render()};
- if($("#vp_back"))$("#vp_back").onclick=()=>{vp=null;render()};
+ const start=ids=>{if(vp.phase==="run")vpSave(false);vp.order=ids;vp.i=0;vp.score=0;vp.wrong=[];vp.checked=false;vp.rnd=rid4();vp.savedN=0;vp.savedDone=false;vp.phase=ids.length?"run":"done";render()};
+ const advance=()=>{if(vp.i>=vp.order.length-1){vp.phase="done";stMark("list");vpSave(true)}else{vp.i++;vp.checked=false;vp.pick=null}render()};
+ if($("#vp_back"))$("#vp_back").onclick=()=>{if(vp&&vp.phase==="run")vpSave(false);vp=null;render()};
  const tcount=()=>{const c=$("#vp_tcount");if(!c)return;const tc=vTopicCol(V.cols),sel=[...document.querySelectorAll(".vp_tp")].filter(x=>x.checked).map(x=>x.dataset.tp);const n=V.rows.filter(r=>sel.includes(vTopicOf(r[tc]))).length;c.textContent=n+" word"+(n===1?"":"s")+" selected"};
  document.querySelectorAll(".vp_tp").forEach(c=>c.onchange=tcount);
  if($("#vp_tall"))$("#vp_tall").onclick=()=>{document.querySelectorAll(".vp_tp").forEach(c=>c.checked=true);tcount()};
@@ -3414,7 +3425,8 @@ const GUIDE=[
  ["Students","Add students and PINs","Add a student with a name and PIN, see their PIN, change it, or remove the student. See who was online and what is open or late.","stu||addst"],
  ["Progress","Time on the site","The “⏱ Time on the site” box shows how long each student really used the site (touching, typing or scrolling), split into exercises, vocabulary reviews, Practise my mistakes, reading resources and other pages. Choose one student for minutes per day or week, every visit with what they did, and time per exercise. Follows the Student and Period menus. Counted from the day update-38.sql was run.","prog||tmprog"],
  ["Progress","Resources opened and first/last opened","Inside “⏱ Time on the site” for one student: “Time per exercise” and “📚 Resources opened” show the minutes, the first and last day each one was opened, and resources the student has not opened yet (in red). Resources are counted from 16 Dec 2026 (update-43.sql).","prog||tmprog"],
-["Progress","Vocabulary reviews","The “🧠 Vocabulary reviews” box shows, for each student with reviews on: words learned, words to review today, new words, cards answered in the last 7 days and the words they forget most.","prog"],
+["Progress","Vocabulary reviews","The “🧠 Vocabulary reviews” box shows, for each student with reviews on: words learned, words to review today, new words, cards answered in the last 7 days and the words they forget most. Click a number to see the words behind it: words learned (with how often reviewed and forgotten, and the next review), words to review today, new words grouped by list (the next ones first), and every review answer from the last 7 days.","prog"],
+ ["Progress","Word list practice","The “📝 Word list practice” box shows each “Practise this list” round students did (saved from 17 Dec 2026, kept 6 months, then deleted automatically): per list the number of rounds, last practised, different words practised, % right and the words most often wrong. Click a list to see every round (when, style, score, wrong words; a round stopped early is marked). Students see a note that you can see their practice.","prog"],
  ["Progress","Progress","For all students or one student: exercises given, on time, late and missing, average first-try and final scores, and retries, over the last 4 weeks, 12 weeks or all time. For one student, the Exercises list and Mistakes to practise are folded (closed each time you open a student, with a count on the heading); press the heading to open them.","prog||pg_s"],
  ["Parent reports","Exercise results for parents","Choose a student and exercises, show only mistakes or all questions, pick the language, add a comment, then print, save as PDF, download pictures (one long picture or one per exercise) or share. The results table and the number of attempts are only about the questions the site checks. Writing (open) questions are a separate part below the table: the question, the student’s answer and your feedback; after a rewrite, each version is listed with its own number and date (“Version 1”, “Version 2” / “Lần viết 1”, “Lần viết 2”). A hand-in that only rewrote writing is not an attempt in the table.","rep||rx_go"],
  ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
@@ -3536,10 +3548,12 @@ async function srsLoad(s2,T){
  s2.srs={ok:false,set:{},cards:{},log:[]};
  try{const r=await q(sb.from("srs_settings").select("data").eq("id",1));s2.srs.set=(r&&r[0]&&r[0].data)||{};
   const cards=await qAll(()=>sb.from("srs_cards").select("*"));
-  const log=await qAll(()=>sb.from("srs_log").select("student_id,word_key,grade,was_new,day").gte("day",vnDay(T?-7:-1)));
+  const log=await qAll(()=>sb.from("srs_log").select("student_id,word_key,grade,was_new,day,at").gte("day",vnDay(T?-7:-1)));
   cards.forEach(c=>{(s2.srs.cards[c.student_id]=s2.srs.cards[c.student_id]||{})[c.word_key]=c});s2.srs.log=log;s2.srs.ok=true;
   if(T){try{await q(sb.from("srs_log").delete().lt("day",vnDay(-90)))}catch(e){}}
  }catch(e){}
+ /* "Practise this list" rounds (update-48, kept 6 months), teacher only */
+ if(T){s2.lp=null;try{s2.lp=await qAll(()=>sb.from("list_practice").select("id,student_id,res_id,at,mode,total,correct,words,wrong,done").gte("at",new Date(Date.now()-183*864e5).toISOString()).order("at",{ascending:false}))}catch(e){s2.lp=null}}
 }
 const srsKey=w=>nrmS(plainFmt(w==null?"":w)).replace(/\s+/g," ").trim();
 const srsAlts=w=>plainFmt(w.w).split(/\/|\||\n/).map(x=>x.trim()).filter(Boolean);
@@ -3761,7 +3775,45 @@ function srsProgHTML(){
  const wk=vnDay(-6);
  return `<div class="panel" id="srprog"><h2>🧠 Vocabulary reviews</h2><p class="sub">Words from vocabulary lists with 🧠 Review switched on. “Reviews” counts the cards answered in the last 7 days.</p><div class="scroll"><table><thead><tr><th>Student</th><th>Learned</th><th>To review today</th><th>New</th><th>Reviews (7 days)</th><th>Hardest words</th></tr></thead><tbody>${L.map(s=>{const st=srsStat(s.id),lg=S.srs.log.filter(x=>x.student_id===s.id&&x.day>=wk),ok=lg.filter(x=>x.grade>1).length;
   const W=new Map(st.W.map(w=>[w.k,w])),hard=Object.values(st.C).filter(c=>c.lapses>0&&W.has(c.word_key)).sort((a,b)=>b.lapses-a.lapses).slice(0,5);
-  return `<tr><td>${esc(s.name)}</td><td>${st.learned} of ${st.W.length}</td><td>${st.due.length}</td><td>${st.fresh.length}</td><td>${lg.length}${lg.length?` <span class="sub">(${Math.round(ok/lg.length*100)}% right)</span>`:""}</td><td>${hard.length?hard.map(c=>`${esc(plainFmt(W.get(c.word_key).w))} <span class="sub">forgot ${c.lapses}×</span>`).join("<br>"):`<span class="sub">None yet</span>`}</td></tr>`}).join("")}</tbody></table></div></div>`}
+  const L2=(k,txt)=>`<button type="button" class="lk${SRV&&SRV.sid===s.id&&SRV.k===k?" on":""}" data-srsv="${s.id}|${k}" aria-expanded="${!!(SRV&&SRV.sid===s.id&&SRV.k===k)}">${txt}</button>`;
+  return `<tr><td>${esc(s.name)}</td><td>${L2("l",st.learned+" of "+st.W.length)}</td><td>${L2("d",st.due.length)}</td><td>${L2("n",st.fresh.length)}</td><td>${L2("r",lg.length)}${lg.length?` <span class="sub">(${Math.round(ok/lg.length*100)}% right)</span>`:""}</td><td>${hard.length?hard.map(c=>`${esc(plainFmt(W.get(c.word_key).w))} <span class="sub">forgot ${c.lapses}×</span>`).join("<br>"):`<span class="sub">None yet</span>`}</td></tr>`}).join("")}</tbody></table></div>${srsWordsHTML()}</div>`}
+/* Vocabulary reviews: the words behind each number (Anh, 17 Dec 2026). Click a number in the table. */
+let SRV=null,LPV=null;
+function srsWordsHTML(){
+ if(!SRV)return"";const s=S.students.find(x=>x.id===SRV.sid);if(!s)return"";
+ const st=srsStat(s.id),C=st.C,title=r=>{const x=S.res.find(y=>y.id===r);return x?esc(x.title):"(deleted list)"},W=new Map(st.W.map(w=>[w.k,w])),wd=k=>W.has(k)?esc(plainFmt(W.get(k).w)):esc(k);
+ const more=(n,lim,k)=>n>lim&&!SRV.all?`<p><button type="button" data-srsall="1">Show all ${n}</button></p>`:"";
+ const box=(h,sub,body)=>`<div class="srsv" id="srsv" aria-live="polite"><div class="row" style="justify-content:space-between;align-items:center;margin:0"><h3 style="margin:0">${esc(s.name)}: ${h}</h3><button type="button" data-srsv="close">Close</button></div>${sub?`<p class="sub">${sub}</p>`:""}${body}</div>`;
+ if(SRV.k==="l"){const L=st.W.filter(w=>C[w.k]&&C[w.k].reps>0).sort((a,b)=>(C[b.k].last_day||"").localeCompare(C[a.k].last_day||"")),V=SRV.all?L:L.slice(0,30);
+  return box(`${L.length} word${L.length===1?"":"s"} learned`,"Last reviewed first. “Next review” is when the word comes back.",L.length?`<div class="scroll"><table class="vauto"><thead><tr><th>Word</th><th>List</th><th>Reviewed</th><th>Forgot</th><th>Next review</th></tr></thead><tbody>${V.map(w=>{const c=C[w.k];return `<tr><td>${esc(plainFmt(w.w))}</td><td>${title(w.rid)}</td><td>${c.reps}×</td><td>${c.lapses}</td><td>${fmt(c.due)}</td></tr>`}).join("")}</tbody></table></div>${more(L.length,30)}`:`<p class="empty">No words learned yet.</p>`)}
+ if(SRV.k==="d"){const L=st.due;
+  return box(L.length?`${L.length} word${L.length===1?"":"s"} to review today`:"nothing to review today",L.length?"Most overdue first.":(st.next?`Next: ${st.nextN} word${st.nextN===1?"":"s"} on ${fmt(st.next)}.`:""),L.length?`<div class="scroll"><table class="vauto"><thead><tr><th>Word</th><th>List</th><th>Due since</th><th>Forgot</th></tr></thead><tbody>${(SRV.all?L:L.slice(0,30)).map(w=>`<tr><td>${esc(plainFmt(w.w))}</td><td>${title(w.rid)}</td><td>${fmt(C[w.k].due)}</td><td>${C[w.k].lapses}</td></tr>`).join("")}</tbody></table></div>${more(L.length,30)}`:"")}
+ if(SRV.k==="n"){const G=new Map();st.fresh.forEach(w=>{if(!G.has(w.rid))G.set(w.rid,[]);G.get(w.rid).push(w)});
+  return box(`${st.fresh.length} new word${st.fresh.length===1?"":"s"} (not started yet)`,"Grouped by list. New words come in list order, so the first ones are the next to be learned.",st.fresh.length?[...G].map(([rid,L])=>`<details class="srsg"><summary><b>${title(rid)}</b> · ${L.length} new</summary><p class="sub" style="margin:4px 0 0">Next up: ${L.slice(0,8).map(w=>esc(plainFmt(w.w))).join(", ")}${L.length>8?" …":""}</p>${L.length>8?`<details class="srsg2"><summary>Show all ${L.length}</summary><p style="margin:4px 0 0;line-height:1.7">${L.map(w=>esc(plainFmt(w.w))).join(", ")}</p></details>`:""}</details>`).join(""):`<p class="empty">Every word has been started.</p>`)}
+ if(SRV.k==="r"){const wk=vnDay(-6),L=S.srs.log.filter(x=>x.student_id===s.id&&x.day>=wk).sort((a,b)=>(b.at||b.day).localeCompare(a.at||a.day)),G={1:"✗ Again",2:"✓ Hard",3:"✓ Good",4:"✓ Easy"};
+  return box(`${L.length} review${L.length===1?"":"s"} in the last 7 days`,"Newest first. Each time a word was answered.",L.length?`<div class="scroll"><table class="vauto"><thead><tr><th>Day</th><th>Word</th><th>Answer</th></tr></thead><tbody>${(SRV.all?L:L.slice(0,40)).map(x=>`<tr><td>${fmt(x.day)}</td><td>${wd(x.word_key)}</td><td class="${x.grade>1?"right":"wrong"}">${G[x.grade]||x.grade}${x.was_new?` <span class="sub">(new word)</span>`:""}</td></tr>`).join("")}</tbody></table></div>${more(L.length,40)}`:`<p class="empty">No reviews in the last 7 days.</p>`)}
+ return""}
+/* Word list practice ("Practise this list" rounds, update-48): one box on Progress (Anh, 17 Dec 2026) */
+const LPM={type:"Type the answer",cards:"Flashcards",mc:"Multiple choice"};
+function lpRows(sid){const from=pg.days?Date.now()-pg.days*864e5:0;return(S.lp||[]).filter(r=>r.student_id===sid&&Date.parse(r.at)>=from)}
+function lpSum(){if(!S.lp)return"";const one=S.students.find(s=>s.id===pg.sid),R=one?lpRows(one.id):S.students.flatMap(s=>lpRows(s.id));return R.length?R.length+" round"+(R.length===1?"":"s"):""}
+function lpProgHTML(){
+ if(!S.lp)return"";const one=S.students.find(s=>s.id===pg.sid),L=one?[one]:S.students;
+ const per=pg.days?`the last ${pg.days/7} weeks`:"all time (up to 6 months)",lists=st=>S.res.filter(r=>(r.type==="vocab"||r.type==="wordforms")&&canSee(r,st));
+ const rowsFor=st=>{const R=lpRows(st.id),by={};R.forEach(r=>(by[r.res_id]=by[r.res_id]||[]).push(r));const seen=lists(st);
+  const done=Object.keys(by).sort((a,b)=>by[b][0].at.localeCompare(by[a][0].at)),not=seen.filter(r=>!by[r.id]);
+  return done.map(rid=>{const rs=by[rid],r=S.res.find(x=>x.id===rid),tot=rs.reduce((a,x)=>a+x.total,0),ok=rs.reduce((a,x)=>a+x.correct,0),ws=new Set(rs.flatMap(x=>x.words||[]).map(w=>w.toLowerCase())),n=r?practiceTable(r).rows.length:0,wc={};
+   rs.forEach(x=>(x.wrong||[]).forEach(w=>wc[w]=(wc[w]||0)+1));const often=Object.entries(wc).sort((a,b)=>b[1]-a[1]).slice(0,3),on=LPV&&LPV.sid===st.id&&LPV.rid===rid;
+   return `<tr>${one?"":`<td>${esc(st.name)}</td>`}<td><button type="button" class="lk${on?" on":""}" data-lpv="${st.id}|${rid}" aria-expanded="${!!on}">${r?(RTY[r.type]||RTY.text)[0]+" "+esc(r.title):"(deleted list)"}</button></td><td>${rs.length}</td><td>${fmt(rs[0].at.slice(0,10))}</td><td>${ws.size}${n?" of "+n:""}</td><td>${tot?Math.round(ok/tot*100)+"%":"–"}</td><td>${often.length?often.map(([w,c])=>`${esc(w)} <span class="sub">wrong ${c}×</span>`).join("<br>"):`<span class="sub">None</span>`}</td></tr>`}).join("")
+   +(one?not.map(r=>`<tr><td>${(RTY[r.type]||RTY.text)[0]} ${esc(r.title)}</td><td colspan="5" class="tmnot">Not practised in ${per}</td></tr>`).join(""):"")};
+ const body=L.map(rowsFor).join("");
+ let det="";if(LPV){const st=S.students.find(x=>x.id===LPV.sid),r=S.res.find(x=>x.id===LPV.rid),R=st?lpRows(st.id).filter(x=>x.res_id===LPV.rid):[];
+  if(st&&R.length)det=`<div class="srsv" id="lpv" aria-live="polite"><div class="row" style="justify-content:space-between;align-items:center;margin:0"><h3 style="margin:0">${esc(st.name)} · ${r?esc(r.title):"(deleted list)"}: ${R.length} round${R.length===1?"":"s"}</h3><button type="button" data-lpv="close">Close</button></div><p class="sub">Newest first. A round the student stopped early is saved with the words they answered.</p><div class="scroll"><table class="vauto"><thead><tr><th>When</th><th>Style</th><th>Score</th><th>Wrong / not yet</th></tr></thead><tbody>${R.map(x=>`<tr><td>${fmtDT(x.at)}</td><td><span class="lppill">${LPM[x.mode]||x.mode}</span></td><td>${x.correct} / ${x.total}${x.done?"":` <span class="sub">(stopped early)</span>`}</td><td>${(x.wrong||[]).length?(x.wrong||[]).map(esc).join(", "):`<span class="sub">None</span>`}</td></tr>`).join("")}</tbody></table></div></div>`}
+ return `<div class="panel" id="lpprog"><h2>📝 Word list practice</h2><p class="sub">Rounds of “Practise this list” in ${per}. Saved from 17 Dec 2026 and kept for 6 months. Click a list to see each round.</p>${body?`<div class="scroll"><table class="vauto"><thead><tr>${one?"":"<th>Student</th>"}<th>List</th><th>Rounds</th><th>Last practised</th><th>Words practised</th><th>Right</th><th>Often wrong</th></tr></thead><tbody>${body}</tbody></table></div>`:`<p class="empty">No practice rounds in ${per} yet.</p>`}${det}</div>`}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-srsv],[data-srsall],[data-lpv]"):null;if(!b)return;
+ if(b.dataset.srsall){if(SRV)SRV.all=true;render();return}
+ if(b.dataset.srsv){const v=b.dataset.srsv;if(v==="close")SRV=null;else{const[sid,k]=v.split("|");SRV=SRV&&SRV.sid===sid&&SRV.k===k?null:{sid,k}}FOLD.open.add("sr");render();setTimeout(()=>{const x=document.getElementById(SRV?"srsv":"srprog");if(x&&SRV)x.scrollIntoView({block:"nearest"})},30);return}
+ if(b.dataset.lpv){const v=b.dataset.lpv;if(v==="close")LPV=null;else{const[sid,rid]=v.split("|");LPV=LPV&&LPV.sid===sid&&LPV.rid===rid?null:{sid,rid}}render();setTimeout(()=>{const x=document.getElementById("lpv");if(x)x.scrollIntoView({block:"nearest"})},30)}});
 /* Teacher: columns used for reviews (vocabulary list editor) */
 function srsEdHTML(d){const fake={words:{cols:d.cols,rows:[],srs:d.srs||{}}},auto=srsCols({words:{cols:d.cols,rows:[]}}),o=d.srs||{};
  const sel=(k,lab,none)=>{const v=!(k in o)?"":o[k]===""?"-":o[k];
