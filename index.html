@@ -2263,7 +2263,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-17T21:20";
+const APP_VER="2026-12-17T21:35";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2943,7 +2943,8 @@ function dpHTML(stu,lang){const D=DPT[lang]||DPT.en,[f,to]=dpRange(),key=stu.id+
    ln.push(`🧠 <b>${D.vr}:</b> ${old.length?`${old.length} ${D.words}, ${old.filter(x=>x.grade>1).length} ${D.rem}`:""}${old.length&&nw?" · ":""}${nw?`${nw} ${lang==="en"&&nw===1?"new word learned":D.newl}`:""}${fg.length?`. ${D.forgot}: <span class="x">${fg.map(wd).join(", ")}</span>`:""}`)}
   P.forEach(r=>{const R=S.res.find(x=>x.id===r.res_id);ln.push(`📝 <b>${R?esc(R.title):"–"}</b> · ${D.M[r.mode]||r.mode} · ${r.correct} / ${r.total}${(r.wrong||[]).length?` · ${r.mode==="cards"?D.notyet:D.wrong}: <span class="x">${r.wrong.map(esc).join(", ")}</span>`:""}`)});
   if(M.length){const a=M.reduce((s,x)=>s+x.total,0),c=M.reduce((s,x)=>s+x.correct,0);ln.push(`🎯 <b>${D.mis}:</b> ${a} ${D.q}, ${c} ${D.right}`)}
-  Hh.forEach(x=>ln.push(`📋 <b>${D.hw}:</b> ${esc(x.t.title)} (${x.w?D.rw:`${D.att} ${x.n}${autoN(x.t)?`, ${x.sc}/${autoN(x.t)}`:""}`})`));
+  /* one line per exercise: all of that day's attempts (Anh 17 Dec 2026) */
+  [...new Set(Hh.map(x=>x.t.id))].forEach(id=>{const A=Hh.filter(x=>x.t.id===id),t=A[0].t;ln.push(`📋 <b>${D.hw}:</b> ${esc(t.title)}: ${A.map(x=>x.w?D.rw:`${D.att} ${x.n}${autoN(t)?` ${x.sc}/${autoN(t)}`:""}`).join(" → ")}`)});
   return `<div class="dpday"><h3>${star.has(d)?`<span class="dpst">⭐</span> `:""}${dl(d)}${m?` <span class="sub">· ${hm(m)}</span>`:""}</h3>${ln.length?ln.map(x=>`<div class="dpln">${x}</div>`).join(""):`<div class="dpln dpnone">${D.none}</div>`}</div>`}).join("");
  const nd=days.length,sd=days.filter(d=>star.has(d)).length,c=(n,l)=>`<div><b>${n}</b><span class="sub">${l}</span></div>`;
  return `<div class="dprep"><h2>${D.t}: ${esc(stu.name)}</h2><div class="sub">${dl(f)} – ${dl(to)}</div>
