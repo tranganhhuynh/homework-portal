@@ -56,7 +56,7 @@ details.fpanel.fsmall>summary>.fh{font-size:1rem;font-weight:700}details.fpanel.
 .vpst button.on{border:2px solid #1d9e75;background:#e1f5ee;color:#085041}.vpst button.on span{color:#0f6e56}
 .vpmc{display:flex;flex-direction:column;gap:8px;margin-top:12px}.vpmco{display:flex;align-items:center;gap:12px}.vpmco>button{flex:1;min-width:0}.vpmci{flex:none;margin:0}
 .ipa{display:flex;align-items:center;gap:8px;margin-top:4px;color:#6b7280;font-size:.95rem;font-weight:400}.ipa:empty{display:none}
-.sp{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:14px;line-height:28px;flex:none;cursor:pointer;box-shadow:none}.sp:hover,.sp:focus-visible{background:#e8f0fb}.sp.dev{background:#efefef;border:1px dashed #9a9a9a;filter:grayscale(1);opacity:.75}.pmkey{display:flex;align-items:center;gap:8px;margin:8px 2px}.pmkey>.sp{width:22px;height:22px;line-height:20px;font-size:11px;cursor:default}
+.sp{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:14px;line-height:28px;flex:none;cursor:pointer;box-shadow:none}.sp:hover,.sp:focus-visible{background:#e8f0fb}.strt{background:#fff8dc;border-radius:12px;padding:12px 16px;margin-bottom:14px;color:#5a4300}.strt ol{margin:6px 0 0 20px;padding:0;line-height:1.7}.stgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.stcard{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;background:#fff}.stcard h3{margin:0 0 4px;font-size:1.02rem}.stcard p{margin:0 0 8px;color:#4a5568;line-height:1.55}.stic{font-size:1.5rem;line-height:1.2}.stlang button{min-width:46px;padding:5px 10px}.stlang button.on{background:#2b3a55;color:#fff;border-color:#2b3a55}.sp.dev{background:#efefef;border:1px dashed #9a9a9a;filter:grayscale(1);opacity:.75}.pmkey{display:flex;align-items:center;gap:8px;margin:8px 2px}.pmkey>.sp{width:22px;height:22px;line-height:20px;font-size:11px;cursor:default}
 .sw{display:flex;align-items:flex-start;gap:8px}.sw+.sw{margin-top:6px}.sw>.sp{width:26px;height:26px;line-height:24px;font-size:12px;margin:-2px 0 -3px}.sw>span,.sw>.wfw{padding-top:0}.sw .wfw{margin:0}.vpmc button{text-align:left;padding:12px 16px;border-radius:10px;font-size:1.08rem;font-weight:500}.vpmc button.ok{background:#eaf3de;border:2px solid #639922;color:#27500a;opacity:1}.vpmc button.no{background:#fcebeb;border:2px solid #e24b4a;color:#791f1f;opacity:1}.vpmc button.dim{opacity:.55}
 @media(max-width:700px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}h1{font-size:1.9rem}}
 .scroll{overflow-x:auto}
@@ -463,8 +463,8 @@ function studentHTML(){
  const ordS=a=>SORT.st==="due"?a:a.slice().sort(byTitle("st",x=>x.title));
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
  const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}${t.lockS&&!doneSt(t)?` <span class="lockchip" title="Resources and word search are switched off from the moment you open this exercise until you submit it">🔒 Closed book</span>`:""}</div></div><span class="badges">${fbNew(t.id,id)?`<span class="badge s-submitted">New feedback</span>`:""}${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}</span></div>`).join(""):`<div class="empty">Nothing here.</div>`;
- return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button><button data-tab="prog" class="${tab==="prog"?"on":""}">My progress</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}<button data-tab="les" class="${tab==="les"?"on":""}">My lessons</button>${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
- (tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length,contTask(todo,id),id)+todayHTML()+weekHTML(mine,id)+`<div class="panel" id="myex"><h3 class="myexh">My exercises</h3>${lesHwLine(id)}${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():(SRS.ses?srsSesHTML():"")+resStudent());
+ return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}<button data-tab="study" class="${tab==="study"?"on":""}">How to study</button>${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
+ (tab==="study"?studyHTML():tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">🔒 Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">🔒 Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length,contTask(todo,id),id)+todayHTML()+weekHTML(mine,id)+`<div class="panel" id="myex"><h3 class="myexh">My exercises</h3>${lesHwLine(id)}${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():(SRS.ses?srsSesHTML():"")+resStudent());
 }
 
 /* ===== Teacher screens ===== */
@@ -2206,6 +2206,32 @@ function bkRemindHTML(){
  return `<div class="note" role="status" style="margin-bottom:14px;border-left:5px solid #f2b705"><b>Backup reminder.</b> ${last?`Your last backup on this device was ${days} days ago (${fmtY(last)}).`:"You haven’t downloaded a backup on this device yet."} Your free Supabase plan keeps no backups, so download one every week. <button id="ov_bk" style="margin-left:6px">Download a backup now</button></div>`;
 }
 document.addEventListener("click",async e=>{if(!(e.target&&e.target.id==="ov_bk"))return;e.target.disabled=true;try{await exportBackup();toast("Backup downloaded")}catch(err){say("Could not make the backup: "+(err.message||err))}render()});
+/* "How to study" tab for students (17 Dec 2026, Anh): EN/VI for this page only (tab names stay English), opens in English, Vietnamese uses "bạn".
+   My progress and My lessons tabs are hidden for students (their pages still exist: tab "prog" / "les"). When a student feature is added, add a card here in both languages. */
+const STUDY={en:{h:"How to study",rt:"A good routine (15–20 minutes a day)",r:["Review your words (Today’s practice).","Do your homework in To-do (if you have any).","Practise your mistakes."],go:"Try it →",
+ c:[["📝","Do your homework","Your homework is in To-do. Press ▶ Continue to go back to where you stopped. Your answers are saved by themselves.","todo|myex"],
+  ["🧠","Review words every day","Press Start review first, then Learn 10 new words. Be honest with the buttons: words you forget come back sooner.","todo|tpcard"],
+  ["🎯","Practise your mistakes","Questions you got wrong in finished exercises, 10 at a time. It never changes your scores.","todo|tpcard"],
+  ["🃏","Practise a word list","In Resources, open a word list and press Practise this list. Choose Type the answer, Flashcards or Multiple choice.","res|"],
+  ["🔊","Listen to words","Press 🔊 to hear a word. The small grey letters show how to say it.","res|"],
+  ["✅","Check your answers","After you hand in, see which answers were wrong in Submitted. Use your retries to fix them.","done|"],
+  ["⭐","Collect stars","Practise on any day (homework, review, mistakes or a word list) to get a ⭐ for that day. Try for 7 of 7!","todo|"]]},
+ vi:{h:"Cách học",rt:"Thói quen tốt (15–20 phút mỗi ngày)",r:["Ôn từ vựng (Today’s practice).","Làm bài tập về nhà ở mục To-do (nếu có).","Luyện lại các câu làm sai."],go:"Thử ngay →",
+ c:[["📝","Làm bài tập về nhà","Bài tập về nhà nằm ở mục To-do. Bấm ▶ Continue để làm tiếp chỗ đang dừng. Bài làm được tự động lưu."],
+  ["🧠","Ôn từ vựng mỗi ngày","Bấm Start review trước, sau đó bấm Learn 10 new words. Hãy chọn nút thật lòng: từ nào bạn quên sẽ quay lại sớm hơn."],
+  ["🎯","Luyện các câu làm sai","Các câu bạn làm sai trong những bài đã nộp, mỗi lần 10 câu. Không ảnh hưởng đến điểm của bạn."],
+  ["🃏","Luyện một danh sách từ","Ở mục Resources, mở một danh sách từ và bấm Practise this list. Chọn gõ đáp án, thẻ từ hoặc trắc nghiệm."],
+  ["🔊","Nghe cách đọc","Bấm 🔊 để nghe cách đọc từ. Chữ nhỏ màu xám là phiên âm."],
+  ["✅","Xem lại bài làm","Sau khi nộp bài, vào mục Submitted để xem câu nào sai. Dùng lượt làm lại để sửa."],
+  ["⭐","Sưu tầm ngôi sao","Ngày nào bạn luyện tập (làm bài, ôn từ, luyện câu sai hoặc luyện danh sách từ) sẽ được một ⭐. Cố gắng đạt 7/7 nhé!"]]}};
+function studyLang(){try{return localStorage.getItem("studyLang")==="vi"?"vi":"en"}catch(e){return"en"}}
+function studyHTML(){const L=studyLang(),T=STUDY[L],E=STUDY.en;
+ return `<div class="panel" id="study" lang="${L}"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">${T.h}</h2><div class="row stlang" role="group" aria-label="Language" style="margin:0;gap:6px"><button data-stlang="en" aria-pressed="${L==="en"}" class="${L==="en"?"on":""}">EN</button><button data-stlang="vi" aria-pressed="${L==="vi"}" class="${L==="vi"?"on":""}">VI</button></div></div>
+ <div class="strt"><b>${T.rt}</b><ol>${T.r.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div>
+ <div class="stgrid">${T.c.map((c,k)=>`<div class="stcard"><span class="stic" aria-hidden="true">${c[0]}</span><div><h3>${esc(c[1])}</h3><p>${esc(c[2])}</p><button data-stgo="${E.c[k][3]}">${T.go}</button></div></div>`).join("")}</div></div>`}
+document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-stlang],[data-stgo]"):null;if(!b)return;
+ if(b.dataset.stlang){try{localStorage.setItem("studyLang",b.dataset.stlang)}catch(x){}render();return}
+ const[t,id]=b.dataset.stgo.split("|");tab=t;view=null;render();setTimeout(()=>{const el=id&&document.getElementById(id);if(el&&el.scrollIntoView)el.scrollIntoView({block:"start",behavior:"smooth"});else window.scrollTo(0,0)},30)});
 function lesStudentHTML(id){
  const list=(S.lessons||[]).filter(l=>l.student_id===id).sort((a,b)=>b.day.localeCompare(a.day));
  if(!S.lesOk||!list.length)return `<div class="panel"><h2>My lessons</h2><div class="empty">No lessons yet.</div></div>`;
@@ -2227,7 +2253,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-17T11:45";
+const APP_VER="2026-12-17T12:45";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3388,7 +3414,8 @@ const GUIDE=[
  ["What students see","⭐ Today’s practice and 🧠 word reviews","Students with reviews on see “⭐ Today’s practice” on their To-do page: words to review, new words to learn (up to the daily limit) and Practise my mistakes. Some cards ask them to type the word; the site then decides Again or Good. Each vocabulary list shows their progress, a Review button and a “Next review” column.",""],
  ["What students see","Retries, rewrites and feedback","They see your feedback, can retry when you allow it, and see their earlier wrong answers for each question.",""],
  ["What students see","Resources and word search","Their resources with a search box that highlights the word they look for, and “Look up a word” while doing exercises.",""],
- ["What students see","My progress and My lessons","Their own scores and their lesson notes and homework (never your comments).",""]];
+ ["What students see","Tabs","Students have four tabs: To-do, Submitted, Resources and How to study (plus “Doing: …” while they work on an exercise). The old My progress and My lessons tabs are hidden: their latest lesson homework is at the top of My exercises on To-do, and scores are in Submitted.",""],
+ ["What students see","How to study","A page of short cards on how to use the site to study (homework, vocabulary review, practising mistakes, practising a word list, 🔊, checking answers, ⭐ stars), each with a “Try it →” button that goes there, and a daily routine at the top. EN / VI at the top switches only this page (tab names stay English); it opens in English and each device remembers the choice.",""]];
 let guideQ="";
 function guideList(){
  const v=nrmS(guideQ.trim()),words=v.split(" ").filter(Boolean);
