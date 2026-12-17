@@ -2226,7 +2226,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-17T00:25";
+const APP_VER="2026-12-17T10:50";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2312,6 +2312,8 @@ let PRON_AUD=null;
 function pronSay(w){const c=pronCached(pronFirst(w)===plainFmt(w).trim()?w:pronFirst(w)),v=c&&c.v;
  const say=pronFirst(w)||w;   /* "lorry (US truck)" → "lorry" */
  if(v&&v.a){try{if(PRON_AUD)PRON_AUD.pause();PRON_AUD=new Audio(v.a);PRON_AUD.play().catch(()=>pronTTS(say))}catch(e){pronTTS(say)}}else{pronTTS(say);if(!c)pronGet(pronFirst(w))}}
+/* "Mark correct" on attempt hi, question item: the first attempt from hi on that is then all correct (its later attempts get deleted, update-45), or -1 */
+function cutAfter(H,hi,item){for(let k=hi;k<H.length-1;k++){const w=(H[k].wrong||[]).filter(x=>+x!==item);if(!w.length)return k}return -1}
 /* 🔊 button (just the button, no word "Listen" — Anh) */
 const sayBtn=w=>{const t=plainFmt(String(w||"")).trim();return t?`<button type="button" class="sp" data-say="${esc(t)}" aria-label="Listen to ${esc(t)}" title="Listen">🔊</button>`:""};
 /* a cell with one or more words → one word per line, 🔊 in front so the buttons line up */
@@ -2734,8 +2736,9 @@ function bind14(){
   try{await q(sb.rpc("unmark_correct",{p_ex:tid,p_student:sid,p_item:+item}));await loadAll(user.id,true);toast("Mark undone for "+s.name)}catch(e){say("Could not undo the mark: "+(e.message||e)+"\n\nIf this says the function does not exist, run update-23.sql in Supabase first.")}});
  document.querySelectorAll("[data-markat]").forEach(b=>b.onclick=async()=>{
   const[tid,sid,hi,item]=b.dataset.markat.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid),h=(sub(tid,sid).history||[])[+hi]||{};
-  if(!confirm("Mark question "+qNum(t,+item)+" correct in attempt "+(h.attempt||+hi+1)+" for "+s.name+"? That attempt’s score goes up by one and the reports show a ✓ for it."+((sub(tid,sid).history||[]).length>+hi+1?" The question is also taken out of the later attempts, so the final score goes up too.":"")))return;
-  try{await q(sb.rpc("mark_attempt_correct",{p_ex:tid,p_student:sid,p_idx:+hi,p_item:+item}));await loadAll(user.id,true);toast("Marked correct in attempt "+(h.attempt||+hi+1)+((sub(tid,sid).history||[]).length>+hi+1?" and taken out of the later attempts":""))}catch(e){say("Could not mark it correct: "+(e.message||e)+(/mark_attempt_correct/.test(String(e.message||e))?"\n\nRun update-29.sql in Supabase first.":""))}});
+  const H=sub(tid,sid).history||[],cut=cutAfter(H,+hi,+item),later=H.length>+hi+1,gone=cut>=0?H.slice(cut+1).map((x,k)=>x.attempt||cut+k+2):[],gl=gone.length>1?gone.slice(0,-1).join(", ")+" and "+gone[gone.length-1]:String(gone[0]);
+  if(!confirm("Mark question "+qNum(t,+item)+" correct in attempt "+(h.attempt||+hi+1)+" for "+s.name+"? That attempt’s score goes up by one and the reports show a ✓ for it."+(cut>=0?"\n\nAttempt "+(H[cut].attempt||cut+1)+" is then all correct, so "+(gone.length>1?"attempts "+gl+" are":"attempt "+gl+" is")+" DELETED for good (Undo will not bring "+(gone.length>1?"them":"it")+" back).":later?" The question is also taken out of the later attempts, so the final score goes up too.":"")))return;
+  try{await q(sb.rpc("mark_attempt_correct",{p_ex:tid,p_student:sid,p_idx:+hi,p_item:+item}));await loadAll(user.id,true);toast("Marked correct in attempt "+(h.attempt||+hi+1)+(cut>=0?". Attempt"+(gone.length>1?"s ":" ")+gl+" deleted":later?" and taken out of the later attempts":""))}catch(e){say("Could not mark it correct: "+(e.message||e)+(/mark_attempt_correct/.test(String(e.message||e))?"\n\nRun update-29.sql in Supabase first.":""))}});
  document.querySelectorAll("[data-unmarkat]").forEach(b=>b.onclick=async()=>{
   const[tid,sid,hi,item]=b.dataset.unmarkat.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid),h=(sub(tid,sid).history||[])[+hi]||{};
   if(!confirm("Undo the mark on question "+qNum(t,+item)+" in attempt "+(h.attempt||+hi+1)+" for "+s.name+"? It counts as a mistake again."))return;
@@ -3320,7 +3323,7 @@ const GUIDE=[
  ["Overview","Active now","See which students are online right now and which exercise they have open. When nobody is online it is one line: “Active now: nobody is online”.","ov||activeBox"],
  ["Overview","Who has handed in what","Each student’s exercises with their status (to do, in progress, on time, late, overdue). Press a status to read the student’s draft or answers. Filter by student, sort by due date or name, and search.","ov||ovf_q"],
  ["Overview","Read a student’s answers by question or by attempt","In the answers window choose “By question” (every attempt for each question, with the answer key) or “By attempt”. Tick which attempts to show, and tick “Only questions with a mistake” to hide questions that were always right.","ov"],
- ["Overview","Mark a wrong answer correct (and undo)","In the answers window, press “Mark correct” next to a wrong answer in any attempt (for typos). If it is an earlier attempt, the question is also taken out of the later attempts (shown as “— already correct in an earlier attempt”, and “—” in parent reports) and the final score goes up. “Undo mark” puts everything back.","ov"],
+ ["Overview","Mark a wrong answer correct (and undo)","In the answers window, press “Mark correct” next to a wrong answer in any attempt (for typos). If it is an earlier attempt, the question is also taken out of the later attempts (shown as “— already correct in an earlier attempt”, and “—” in parent reports) and the final score goes up. “Undo mark” puts everything back. If marking makes an attempt all correct, every attempt after it is deleted for good (the pop-up says which ones first); that attempt becomes the final result, and Undo does not bring the deleted attempts back.","ov"],
  ["Overview","Feedback, rewrite and redo","Write feedback on answers, ask a student to rewrite open writing, allow a redo of the whole exercise or only the mistakes, and undo a redo the student has not started.","ov"],
  ["Overview","Put an exercise away for one student","Hide an exercise from one student without taking it from the others. Bring it back later from the same answers window.","ov"],
  ["Overview","Writing to mark","A box at the top of the Overview lists open writing answers with no mark or comment yet, or rewritten since you last marked them. A ✏️ label also shows next to the student and the exercise. Press Open to mark it.","ov"],
