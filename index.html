@@ -417,7 +417,7 @@ try{new MutationObserver(()=>{if(document.querySelector('input[type="search"]:no
 /* After the widths are set and the table is on screen (also when a closed list is opened, or the topic/search changes):
    headings, then SHORT columns (≤26 letters a line, e.g. "proper noun (name)"), stay on one line while the table still fits;
    the long columns (Meaning…) take the rest of the room and wrap. (Anh, 16 Dec 2026: "a lot of space but the words got cut off") */
-function tblFit(t){try{if(!t||!t.offsetWidth||!t.rows[0])return;const hs=Array.from(t.rows[0].cells),fits=()=>t.offsetWidth<=t.parentNode.clientWidth+1;
+function tblFit(t){try{if(!t||!t.offsetWidth||!t.rows[0]||t.querySelector("colgroup"))return;const hs=Array.from(t.rows[0].cells),fits=()=>t.offsetWidth<=t.parentNode.clientWidth+1;
  for(const r of t.rows)for(const c of r.cells)if(c.tagName==="TD"&&c.style.whiteSpace)c.style.whiteSpace="";
  hs.forEach(c=>{if(c.querySelector("br"))return;c.style.whiteSpace=""});
  /* headings longer than 18 letters: two lines, broken after the first word ("Practise / my mistakes", Anh 16 Dec) */
@@ -428,7 +428,8 @@ function tblFit(t){try{if(!t||!t.offsetWidth||!t.rows[0])return;const hs=Array.f
  if(fits())(t.__short||[]).forEach(i=>{const cs=[...t.rows].slice(1).map(r=>r.cells[i]).filter(Boolean);cs.forEach(c=>c.style.whiteSpace="nowrap");if(!fits())cs.forEach(c=>c.style.whiteSpace="")})}catch(e){}}
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.open&&d.querySelectorAll)setTimeout(()=>d.querySelectorAll(".scroll > table").forEach(tblFit),0)},true);
 window.addEventListener("resize",()=>{clearTimeout(window.__tfT);window.__tfT=setTimeout(()=>document.querySelectorAll(".scroll > table").forEach(tblFit),200)});
-function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,textarea,tbody select"))return;   /* a menu only in the heading (Topic) is fine */const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");/* column widths follow the content (16 Dec 2026, Anh: "strange ratio"): short columns (numbers, dates, buttons) stay narrow,
+function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,textarea,tbody select"))return;   /* a menu only in the heading (Topic) is fine */const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");if(t.querySelector("colgroup"))return;   /* tables with their own column widths keep them: lesson reports, Comment widest (17 Dec 2026, Anh: "really odd") */
+/* column widths follow the content (16 Dec 2026, Anh: "strange ratio"): short columns (numbers, dates, buttons) stay narrow,
    text columns get the room; a short heading (≤18 letters) gets room for one line and a longer one for two lines; on narrow screens headings wrap between words.
    The table gets a minimum width so words never split; below that it scrolls sideways. */
 const v=t.classList.contains("vocab"),cap=v?48:40,L=[],LW=[],SH=[];
@@ -2226,7 +2227,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-17T10:50";
+const APP_VER="2026-12-17T11:00";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
