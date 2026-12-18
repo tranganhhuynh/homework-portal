@@ -2011,9 +2011,10 @@ function cmhBuild(s){const f=les.form,c=les.cmh||{},name=s.name,low=x=>x?x.charA
  const content=plainFmt(document.getElementById("lf_c")?document.getElementById("lf_c").value:f.content||"").split("\n").map(x=>x.trim()).filter(Boolean).join("; ");
  const parts=[
   ["Bài tập về nhà",[...cphList("hwtype").filter(ty=>(c.hw||{})[ty]).map(ty=>ty+": "+low(c.hw[ty])),web]],
-  ["Bài học hôm nay",[content&&"Hôm nay "+name+" học: "+content,c.und&&name+" "+low(c.und),c.focus&&cap(c.focus)]],
-  ["Nhận xét",[(c.attn||[]).length&&"Cần chú ý: "+c.attn.join(", "),...(c.advice||[]),c.close]]]
-  .map(([h,L])=>[h,L.filter(Boolean).map(x=>"• "+dot(String(x)))]).filter(([h,L])=>L.length);
+  ["Bài học hôm nay",[content&&"Hôm nay "+name+" học: "+content,c.und&&name+" "+low(c.und),c.focus&&cap(c.focus),
+   /* ticked phrases: a bullet with the list's name, then one line per tick starting with "-" (Anh 18 Dec 2026) */
+   (c.attn||[]).length&&{h:"Cần chú ý",L:c.attn},(c.advice||[]).length&&{h:"Lời khuyên",L:c.advice},c.close]]]
+  .map(([h,L])=>[h,L.filter(Boolean).map(x=>typeof x==="object"?"• "+x.h+":\n"+x.L.map(v=>"- "+String(v).replace(/[.]$/,"")).join("\n"):"• "+dot(String(x)))]).filter(([h,L])=>L.length);
  return parts.map(([h,L],k)=>"[b][u]"+(k+1)+". "+h+":[/u][/b]\n"+L.join("\n")).join("\n")}
 document.addEventListener("change",e=>{const t=e.target;if(!t||!t.classList)return;if(!les||!les.form)return;les.cmh=les.cmh||{attn:[],advice:[]};
  if(t.classList.contains("cmh_s"))les.cmh[t.dataset.k]=t.value;
@@ -2306,7 +2307,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-18T15:40";
+const APP_VER="2026-12-18T20:00";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3531,7 +3532,7 @@ const GUIDE=[
  ["Lessons","📅 Next lessons","The Lessons tab shows each student’s next lesson, worked out from their usual days and times. Students see it on their To-do page under “Hi, …”. “Change” moves only the next lesson to another date and time, or skips it (“No lesson this time”), with an optional note; it replaces the usual lessons before it, and the usual days come back by themselves afterwards. “Undo change” goes back to the usual day. “🏖️ Breaks”: plan breaks ahead for all students or one student (first day with no lessons, the day lessons start again, an optional note). Lessons before the break show as usual; during the break each student’s next lesson is their first usual day after it, and the usual days come back by themselves. For each break choose when students are told: “Now” (the note shows under their next lesson at once) or “After their last lesson before the break”. Edit or delete a break any time. Homework due dates that use the next lesson follow the change.","les||nlbox"],
  ["What students see","Next lesson","Under “Hi, …” on their To-do page: “📅 Next lesson: today, 17:30–19:00” (or tomorrow, or the date), with your note if you wrote one.",""],
  ["Lessons","Add a lesson","Date and time, what you did, homework, and a comment for parents (students never see comments). Tick exercises as homework and choose their due dates.","les"],
- ["Lessons","Comment helper","In Add a lesson, pick phrases about last lesson’s homework (with the web exercise results if you tick it), today’s lesson and things to work on, then press “Add to comment”. You can still edit the comment.","les"],
+ ["Lessons","Comment helper","In Add a lesson, pick phrases about last lesson’s homework (with the web exercise results if you tick it), today’s lesson and things to work on, then press “Add to comment”. The comment has two headings (1. Bài tập về nhà, 2. Bài học hôm nay): each phrase you choose is a bullet point (•), and the phrases you tick (Cần chú ý, Lời khuyên) come under their own bullet, one per line starting with “-”. You can still edit the comment.","les"],
  ["Lessons","Comment helper phrases","In the Comment helper (Lessons → Add a lesson), “✏️ Edit phrases” lets you change, add or remove the phrases in each list. One phrase per line; “Save phrases” keeps them.","les||lf_m"],
  ["Lessons","Count lessons by hours or sessions","For each student, choose whether lessons are added up in hours or in sessions (buổi, 1 lesson = 1 session). Used in the lesson list, the Total box and the month report.","les"],
  ["Lessons","Usual lesson days and time","Set each student’s usual lesson days, each with its own start and end time, so “Add a lesson” (and changing its date) and homework due dates are filled in for you.","les"],
