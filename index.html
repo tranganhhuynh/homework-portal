@@ -375,6 +375,7 @@ function prefsSave(){if(!user||user.role!=="teacher"||typeof isPreview!=="undefi
  if(p===prefsLast)return;prefsLast=p;try{localStorage.setItem(PREF_KEY,p)}catch(e){}}
 function render(){
  if(!prefsLoaded&&user&&user.role==="teacher")prefsLoad();else if(prefsLoaded)prefsSave();
+ if(user&&user.role==="teacher"&&S.lesCut){const sid=tab==="les"?les.sid:tab==="rep"?rx.sid:null;if(sid&&!(S.lesAll&&S.lesAll.has(sid)))lesNeed(sid)}
  if(user&&user.role==="teacher"&&S.students&&S.students.length){if(ovF.student&&!S.students.some(x=>x.id===ovF.student))ovF.student="";
   if(S.labelsOk&&S.labels){const L=allLabels();["ex","rsc"].forEach(k=>{const v=mf[k].label;if(v&&v!=="__nolabel__"&&!L.includes(v))mf[k].label=""})}}
  const keepKey=rKey(),keepY=window.scrollY,keepBoxes=Array.from(document.querySelectorAll("#app .asgwrap,#app .scroll,#app .wfscroll")).map(e=>[e.scrollTop,e.scrollLeft]);
@@ -506,7 +507,7 @@ function fAllOptions(skip){const out=[];const walk=(pid,d)=>fSortFolders(fKids(p
 function fldFilter(k){if(!S.foldersOk)return"";const f=mf[k];if(f.folder&&f.folder!=="__none__"&&!fById(f.folder))f.folder="";
  return `<div><label for="mx_f_${k}" style="margin-top:0">Folder</label><select id="mx_f_${k}" data-mx="${k}|folder" style="width:auto;max-width:240px"><option value="">Any folder</option><option value="__none__" ${f.folder==="__none__"?"selected":""}>Not in any folder</option>${fAllOptions().map(([v,l])=>`<option value="${v}" ${f.folder===v?"selected":""}>${esc(l)}</option>`).join("")}</select></div>`}
 const fldChips=(kind,id)=>{if(!S.foldersOk)return"";const l=fOfItem(kind,id).map(fPathTxt).sort(cmpName);return l.length?`<div class="lbls">${l.map(x=>`<span class="lbl">📁 ${esc(x)}</span>`).join("")}</div>`:""};
-const fldBtn=(kind,id,title)=>S.foldersOk?`<button data-fld="${kind}|${id}" aria-label="Folders for ${esc(title)}">Folders</button>`:"";
+
 
 /* ---- saving ---- */
 async function fEnsureStudents(){if(!S.foldersOk||!user||user.role!=="teacher"||user.preview)return;
@@ -1346,6 +1347,17 @@ function bind4(){
 const CFG=window.PORTAL_CONFIG||{};let sb=null,cfgErr="";
 try{sb=supabase.createClient(CFG.url,CFG.key)}catch(e){cfgErr="The website is not connected to the database yet. Please finish the setup step that fills in config.js."}
 const emailOf=n=>n.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/\s+/g,"-")+"@"+CFG.domain;
+const LESDAYS=120,LESBUSY={};
+/* lesson comments for these lessons only (100 at a time); all=true: every comment (when all lessons are loaded) */
+async function lesComLoad(ids,into,all){into=into||S.lcom;
+ if(all){(await q(sb.from("lesson_comments").select("*"))||[]).forEach(r=>into[r.lesson_id]=r.comment);return}
+ for(let i=0;i<ids.length;i+=100)(await q(sb.from("lesson_comments").select("*").in("lesson_id",ids.slice(i,i+100)))||[]).forEach(r=>into[r.lesson_id]=r.comment)}
+/* load a student's older lessons (once). Returns true when all of that student's lessons are on the page. */
+async function lesNeed(sid){if(!sid||!user||user.role!=="teacher"||!S.lesOk||!S.lesCut)return true;S.lesAll=S.lesAll||new Set();if(S.lesAll.has(sid))return true;
+ if(LESBUSY[sid])return LESBUSY[sid];
+ return LESBUSY[sid]=(async()=>{try{const old=await q(sb.from("lessons").select("*").eq("student_id",sid).lt("day",S.lesCut))||[],have=new Set(S.lessons.map(l=>l.id)),add=old.filter(l=>!have.has(l.id));
+   if(add.length){S.lessons.push(...add);await lesComLoad(add.map(l=>l.id))}
+   S.lesAll.add(sid);if(add.length)render();return true}catch(e){return false}finally{delete LESBUSY[sid]}})()}
 const emptyS=()=>({hasDue:false,teacher:{name:"Teacher"},students:[],tasks:[],subs:{},res:[],labels:{},labelsOk:false,lessons:[],lesOk:false,lcom:{},lsheet:{},lcfg:null});
 const q=async p=>{const{data,error}=await p;if(error)throw error;return data};
 const mapSub=r=>({...(r.data||{}),opened:true,history:r.history||[],status:r.status,attempts:r.attempts,wrong:r.wrong||[],score:r.score,retry:r.retry,manual:r.manual||{},at:r.submitted_at?Date.parse(r.submitted_at):undefined});
@@ -1360,12 +1372,15 @@ async function loadAll(uid,keep,silent){
   s2.tasks=ex.map(e=>{const k=ks.find(x=>x.exercise_id===e.id);return{id:e.id,title:e.title,desc:e.descr||"",due:e.due,kind:e.kind,lib:e.in_library!==false,shuffleQ:e.shuffle_q===true,shuffleO:e.shuffle_o===true,hasShuf:e.shuffle_q!==undefined,lockS:e.lock_search===true,hasLock:e.lock_search!==undefined,practice:e.practice!==false,hasPrac:e.practice!==undefined,archived:e.archived===true,maxRetries:e.retries,
    quiz:e.questions?e.questions.map((qq,i)=>k?{...qq,a:k.answers[i]}:qq):undefined,html:e.kind==="link"?undefined:(e.html||undefined),url:e.kind==="link"?(e.html||""):undefined,assigned:es.filter(x=>x.exercise_id===e.id).map(x=>x.student_id),dues:Object.fromEntries(es.filter(x=>x.exercise_id===e.id&&x.due).map(x=>[x.student_id,x.due])),away:es.filter(x=>x.exercise_id===e.id&&x.hidden).map(x=>x.student_id)}});
   s2.hasDue=es.some(x=>"due"in x);
-  sbm.forEach(r=>{s2.subs[r.exercise_id+"_"+r.student_id]=mapSub(r)});
+  s2.subAt={};sbm.forEach(r=>{const k=r.exercise_id+"_"+r.student_id;s2.subs[k]=mapSub(r);s2.subAt[k]=r.updated_at||""});
   s2.res=rs.map(r=>{const rows=ra.filter(a=>a.resource_id===r.id),notes={};rows.forEach(a=>{if(a.note)notes[a.student_id]=a.note});
    return{id:r.id,title:r.title,type:r.type,url:r.url,words:r.words||undefined,description:r.description||"",lastGiven:r.last_given||null,notes,to:T?(r.to_all?"all":rows.filter(a=>a.has_access).map(a=>a.student_id)):"all"}});
   s2.activity={};act.forEach(a=>{s2.activity[a.student_id]=a});
-  s2.lessons=[];s2.lesOk=false;s2.lcom={};s2.lsheet={};s2.lcfg=null;try{s2.lessons=await q(sb.from("lessons").select("*"))||[];s2.lesOk=true}catch(e){}
-  if(T&&s2.lesOk){try{(await q(sb.from("lesson_comments").select("*"))||[]).forEach(r=>s2.lcom[r.lesson_id]=r.comment)}catch(e){}try{(await q(sb.from("lesson_sheets").select("*"))||[]).forEach(r=>s2.lsheet[r.student_id]={url:r.sheet_url,prefix:r.tab_prefix,days:r.usual_days||"",start:r.usual_start||"",end:r.usual_end||"",countBy:r.count_by==="sessions"?"sessions":"hours",hasCount:r.count_by!==undefined})}catch(e){}try{const c=await q(sb.from("lesson_config").select("*"));s2.lcfg=(c&&c[0])||null}catch(e){}}
+  s2.lessons=[];s2.lesOk=false;s2.lcom={};s2.lsheet={};s2.lcfg=null;s2.lesCut=null;s2.lesAll=new Set();
+  /* 20 Dec 2026: the teacher loads lessons of the last 4 months (and all future ones); a student's older lessons load when that student is opened in Lessons or Reports (lesNeed) */
+  if(T){try{const cut=dayAdd(vnDay(),-LESDAYS);s2.lessons=await q(sb.from("lessons").select("*").gte("day",cut))||[];s2.lesCut=cut;s2.lesOk=true}catch(e){}}
+  if(!s2.lesOk){try{s2.lessons=await q(sb.from("lessons").select("*"))||[];s2.lesOk=true;s2.lesCut=null}catch(e){}}
+  if(T&&s2.lesOk){try{await lesComLoad(s2.lessons.map(l=>l.id),s2.lcom,!s2.lesCut)}catch(e){}try{(await q(sb.from("lesson_sheets").select("*"))||[]).forEach(r=>s2.lsheet[r.student_id]={url:r.sheet_url,prefix:r.tab_prefix,days:r.usual_days||"",start:r.usual_start||"",end:r.usual_end||"",countBy:r.count_by==="sessions"?"sessions":"hours",hasCount:r.count_by!==undefined})}catch(e){}try{const c=await q(sb.from("lesson_config").select("*"));s2.lcfg=(c&&c[0])||null}catch(e){}}
   s2.lnext={};s2.lnextOk=false;s2.lsheet=s2.lsheet||{};
   if(T){try{(await q(sb.from("lesson_next").select("*"))||[]).forEach(r=>{s2.lnext[r.student_id]=r});s2.lnextOk=true}catch(e){}}
   else{try{const r=await q(sb.rpc("my_lesson_times"));if(r){s2.lsheet[me.id]={days:r.days||"",start:r.start||"",end:r.end||""};if(r.next)s2.lnext[me.id]=r.next;if(Array.isArray(r.breaks)){s2.lbreaks=r.breaks.map(b=>({id:b.id,sid:b.all?null:me.id,start_day:b.start_day,back_day:b.back_day,note:b.note||"",tell_now:b.tell_now!==false}));s2.lbrOk=true}}s2.lnextOk=true}catch(e){}}
@@ -1477,10 +1492,7 @@ const mxOpt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===St
 const lblOf=(kind,id)=>((S.labels||{})[kind+"|"+id]||[]).slice().sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
 const lpHold=k=>k==="qb"?qb:k==="rf2"?rf2:k==="red"?resDraft:null;
 function lpInit(k){const h=lpHold(k);if(!h)return[];if(!Array.isArray(h.lbl))h.lbl=k==="qb"&&qb.editId?lblOf("ex",qb.editId):k==="red"?lblOf("res",h.id):[];return h.lbl}
-function lblPickHTML(k){if(!S.labelsOk)return"";const sel=lpInit(k),L=[...new Set(allLabels().concat(sel))].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
- return `<fieldset class="lpk" data-lp="${k}"><legend><b>Labels</b> <span class="sub">(only you see these)</span></legend><div class="sub lpnone" ${sel.length?"hidden":""}>No label. Tick one or more labels, or make a new one.</div>
- <div class="row lplist" style="margin:6px 0">${L.map(x=>`<label class="pick" style="margin:0"><input type="checkbox" class="lpk_c" value="${esc(x)}" ${sel.includes(x)?"checked":""}><span>${esc(x)}</span></label>`).join("")}</div>
- <div class="row" style="margin:0;align-items:center"><input class="lpk_new" maxlength="40" placeholder="New label, e.g. Grade 6, Unit 3" aria-label="New label" style="flex:1;min-width:180px"><button type="button" class="lpk_add">Add label</button></div></fieldset>`}
+
 function lpSync(fs){const h=lpHold(fs.dataset.lp);if(!h)return;h.lbl=[...fs.querySelectorAll(".lpk_c")].filter(c=>c.checked).map(c=>c.value);const n=fs.querySelector(".lpnone");if(n)n.hidden=!!h.lbl.length}
 document.addEventListener("change",e=>{const c=e.target;if(c&&c.classList&&c.classList.contains("lpk_c"))lpSync(c.closest(".lpk"))});
 function lpAdd(fs){const inp=fs.querySelector(".lpk_new"),v=inp.value.trim().replace(/\s+/g," ");if(!v)return;if(v.length>40)return say("A label can have up to 40 characters.");
@@ -1493,20 +1505,12 @@ async function lblSetItem(kind,id,now){if(!S.labelsOk||!id)return;const before=l
  try{if(addL.length)await q(sb.from("item_labels").upsert(addL.map(label=>({kind,item_id:id,label})),{onConflict:"kind,item_id,label",ignoreDuplicates:true}));
   for(const label of delL)await q(sb.from("item_labels").delete().eq("kind",kind).eq("item_id",id).eq("label",label));
   S.labels[kind+"|"+id]=now.slice();if(!now.length)delete S.labels[kind+"|"+id];render()}catch(e){say("The item was saved, but its labels were not: "+(e.message||e)+" Use the Labels button to try again.")}}
-async function withLabels_old(kind,hk,fn){const h=lpHold(hk),picks=h&&Array.isArray(h.lbl)?h.lbl.slice():null,editId=hk==="qb"?qb.editId:hk==="red"?resDraft&&resDraft.id:null;
- const list=()=>kind==="ex"?S.tasks:S.res,before=new Set(list().map(x=>x.id));
- await fn();
- const fresh=list().filter(x=>!before.has(x.id)),done=hk==="qb"?qb!==h:hk==="red"?resDraft!==h:rf2!==h;
- if(picks===null)return;
- if(fresh.length)for(const it of fresh)await lblSetItem(kind,it.id,picks);
- else if(editId&&done)await lblSetItem(kind,editId,picks)}
+
 const allLabels=()=>[...new Set(Object.values(S.labels||{}).flat())].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:"base",numeric:true}));
-const lblPass=(kind,id,want)=>!want?true:want==="__nolabel__"?!lblOf(kind,id).length:lblOf(kind,id).includes(want);
-const lblChips=(kind,id)=>{const l=lblOf(kind,id);return l.length?`<div class="lbls">${l.map(x=>`<span class="lbl">${esc(x)}</span>`).join("")}</div>`:""};
-const lblBtn=(kind,id,title)=>S.labelsOk?`<button data-lbl="${kind}|${id}" aria-label="Labels for ${esc(title)}">Labels</button>`:"";
-function lblFilter(k){const kind=k==="ex"?"ex":"res",f=mf[k],L=allLabels();if(!S.labelsOk)return"";
- if(f.label&&f.label!=="__nolabel__"&&!L.includes(f.label))f.label="";
- return `<div><label for="mx_l_${k}" style="margin-top:0">Label</label><select id="mx_l_${k}" data-mx="${k}|label" style="width:auto"><option value="">All labels</option>${L.map(x=>`<option value="${esc(x)}" ${f.label===x?"selected":""}>${esc(x)}</option>`).join("")}<option value="__nolabel__" ${f.label==="__nolabel__"?"selected":""}>No label</option></select></div>${L.length?`<button data-lblman="1" style="align-self:flex-end">Manage labels</button>`:""}`}
+
+
+
+
 function mxBar(k,extra,what){
  const f=mf[k];
  return `<div class="row" style="margin:10px 0 14px;align-items:flex-end">
@@ -1867,10 +1871,7 @@ function nlHTML(){if(!S.lnextOk)return `<div class="panel" id="nlbox"><h2>📅 N
  let h=`<div class="panel" id="nlbox"><h2>📅 Next lessons</h2><p class="sub">Worked out from each student’s usual days (set in the student’s settings below). Students see it on their To-do page. A change is for the next lesson only: it replaces the usual lessons before it, and after it the usual days come back by themselves.</p>`;
  if(NL.msg)h+=`<div class="note" role="status">${NL.msg} <button id="nl_msgx" aria-label="Close">✕</button></div>`;
  h+=brkHTML(studs);
- if(false){const d0=iso(Date.now()+14*86400000);h+=`<div class="note"><h3 style="margin-top:0">Break for all students</h3><p class="sub" style="margin-top:0">Each student’s next lesson becomes their first usual day on or after this date, at their usual time. You can still change one student afterwards.</p>
-  <div class="row" style="align-items:flex-end"><div><label for="nl_bday" style="margin-top:0">Lessons start again on</label><input type="date" id="nl_bday" value="${d0}" style="width:auto"></div></div>
-  <label for="nl_bnote">Note for all students (optional)</label><input id="nl_bnote" maxlength="300" placeholder="e.g. Happy holidays! See you in January.">
-  <p class="row"><button class="p" id="nl_bsave">Save break</button><button id="nl_bx">Cancel</button></p></div>`}
+ 
  h+=`<div class="scroll"><table class="stk vauto"><thead><tr><th>Student</th><th>Usual days</th><th>Next lesson</th><th></th></tr></thead><tbody>${studs.map(s=>{const u=nlUsualTxt(s.id),n=nlNext(s.id),ov=(S.lnext||{})[s.id],act=n&&n.changed;
    return `<tr><td>${esc(s.name)}</td><td>${u?esc(u):`<span class="sub">No usual days yet</span>`}</td><td>${n?`${esc(fmt(n.day))}${nlTimes(n.s,n.e)?", "+esc(nlTimes(n.s,n.e)):""}${act?` <span class="lchip" style="background:#FAEEDA;color:#633806">changed</span>`:""}${n&&!act&&brkFor(s.id).some(b=>b.back_day<=n.day&&b.back_day>iso(Date.now())&&b.start_day<=n.day)?` <span class="lchip" style="background:#fff3c4;color:#5a4300">🏖️ after the break</span>`:""}${act&&n.note?`<div class="sub">“${esc(n.note)}”</div>`:""}`:`<span class="sub">${u?"–":"Set usual days in the student’s settings"}</span>`}</td><td><div class="rowact">${n||u?`<button data-nlch="${s.id}">Change</button>`:""}${act?`<button data-nlundo="${s.id}">Undo change</button>`:""}</div></td></tr>`+
     (NL.edit===s.id?`<tr><td colspan="4">${nlFormHTML(s,n)}</td></tr>`:"")}).join("")}</tbody></table></div></div>`;
@@ -1923,14 +1924,9 @@ function bindNL(){const g=id=>document.getElementById(id);bindBRK();
   else{const day=g("nl_day").value,st=g("nl_s").value,en=g("nl_e").value;if(!day)return say("Choose a date.");if(st&&en&&en<=st)return say("The end time must be after the start time.");
    if(nlEndMs(day,en,st)<=Date.now())return say("That date and time have already passed. Choose a later one.");row={student_id:sid,day,start_t:st||null,end_t:en||null,replaces:b.dataset.base||null,note}}
   b.disabled=true;try{await nlWrite([row]);NL.edit=null;NL.msg=`${esc(s.name)}’s next lesson: ${esc(fmt(row.day))}${nlTimes(row.start_t,row.end_t)?", "+esc(nlTimes(row.start_t,row.end_t)):""}.`;render()}catch(x){b.disabled=false;say("Could not save the change: "+(x.message||x))}};
- if(g("nl_brk"))g("nl_brk").onclick=()=>{NL.brk=!NL.brk;NL.edit=null;render()};
- if(g("nl_bx"))g("nl_bx").onclick=()=>{NL.brk=false;render()};
- if(g("nl_bsave"))g("nl_bsave").onclick=async e=>{const day=g("nl_bday").value,note=(g("nl_bnote").value||"").trim().slice(0,300)||null;if(!day)return say("Choose the date lessons start again.");
-  const start=new Date(day+"T00:00:00").getTime(),rows=[],none=[];
-  S.students.forEach(s=>{const u=nlUsualAfter(s.id,start,"");if(!u){none.push(s.name);return}const n=nlNext(s.id);rows.push({student_id:s.id,day:u.day,start_t:u.s||null,end_t:u.e||null,replaces:n&&!n.changed?n.day:((S.lnext||{})[s.id]||{}).replaces||null,note})});
-  if(!rows.length)return say("No student has usual days yet, so there is nothing to change.");
-  if(!confirm(`Set the next lesson of ${rows.length} student${rows.length===1?"":"s"} to their first usual day on or after ${fmt(day)}?`))return;
-  e.target.disabled=true;try{await nlWrite(rows);NL.brk=false;NL.msg=`Break saved: ${rows.map(r=>esc(S.students.find(s=>s.id===r.student_id).name)+" "+esc(fmt(r.day))).join(" · ")}.${none.length?" Not changed (no usual days): "+esc(none.join(", "))+".":""}`;render()}catch(x){e.target.disabled=false;say("Could not save the break: "+(x.message||x))}};
+ 
+ 
+ 
 }
 
 function lesHTML(){
@@ -2066,6 +2062,7 @@ function lesKeep(){const g=id=>document.getElementById(id);if(!les.form||!g("lf_
 async function lesRead(sid,manual){
  const sh=lesSheet(sid),s=S.students.find(x=>x.id===sid);if(!s)return;
  if(!lesConn()||!sh.url){if(manual)say("Connect Google Sheets and add this student’s sheet link first.");return}
+ if(!await lesNeed(sid)){if(manual)say("Could not load "+s.name+"’s older lessons, so the sheet was not read. Check your internet, then try again.");return}
  les.busy=true;les.msg="Reading "+s.name+"’s Google Sheet…";lesKeep();render();
  try{
   const r=await gs("read",{fileUrl:sh.url,prefix:sh.prefix||""}),mine=lesOf(sid),byDay={};mine.forEach(l=>byDay[l.day]=l);
@@ -2311,7 +2308,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-20T12:55";
+const APP_VER="2026-12-20T13:41";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2499,7 +2496,7 @@ function wrBoxHTML(){const L=wrAll();if(!L.length)return"";const n=L.reduce((a,x
 function overviewHTML(){
  const items=ovItems(),shown=items.filter(i=>ovMatch(ovF.status,i)),fin=ovFinished();
  const pass=(t,sid)=>shown.some(i=>i.t.id===t.id&&i.sid===sid);
- const sopt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?"selected":""}>${l}</option>`).join("");
+ 
  const bar=`<div class="row" style="margin:10px 0 14px;align-items:flex-end">
   <div><label for="ovf_s" style="margin-top:0">Student</label><select id="ovf_s" style="width:auto"><option value="">All students</option>${S.students.map(s=>`<option value="${s.id}" ${ovF.student===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
   <div style="margin-top:0">${sortSel("srt_ov","ov",SD)}</div>
@@ -2740,9 +2737,16 @@ async function autoRefresh(){
  try{
   if(user.role==="teacher"){
    if(!["ov","prog","stu","lib"].includes(tab)||LIB.menu||LIB.add||LIB.nf||LIB.fopt||fbx||view||resDraft||libView||nedit||(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains("ddi")))return;
-   const rows=await q(sb.from("submissions").select("*")),m={};
-   rows.forEach(r=>{m[r.exercise_id+"_"+r.student_id]=mapSub(r)});
-   if(JSON.stringify(m)!==JSON.stringify(S.subs)){S.subs=m;render()}
+   /* 20 Dec 2026: ask only for the keys and dates, then fetch just the hand-ins that changed (update-51 makes updated_at move on every change) */
+   const lite=await q(sb.from("submissions").select("exercise_id,student_id,updated_at")),A=S.subAt||(S.subAt={}),keys=new Set(),chg=[];
+   lite.forEach(r=>{const k=r.exercise_id+"_"+r.student_id;keys.add(k);if(A[k]!==(r.updated_at||""))chg.push(r)});
+   const gone=Object.keys(A).filter(k=>!keys.has(k));
+   if(!chg.length&&!gone.length)return;
+   gone.forEach(k=>{delete A[k];delete S.subs[k]});
+   if(chg.length){const t0=chg.map(r=>r.updated_at||"").sort()[0];
+    const rows=t0&&chg.length<=30?await q(sb.from("submissions").select("*").gte("updated_at",t0)):await q(sb.from("submissions").select("*"));
+    rows.forEach(r=>{const k=r.exercise_id+"_"+r.student_id;S.subs[k]=mapSub(r);A[k]=r.updated_at||""})}
+   render()
   }else{
    if(!["todo","done","prog","res"].includes(tab))return;
    const rows=await q(sb.from("exercises").select("id,due,archived")),esr=await q(sb.from("exercise_students").select("*")).catch(()=>[]),dm={};
@@ -3370,7 +3374,7 @@ function bind18(){
   }catch(e){say("Could not save feedback: "+(e.message||e)+"\n\nIf this says the table does not exist, run update-13.sql in Supabase first.")}
  });
 }
-const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","folders","folder_items","lessons","lesson_comments","lesson_sheets","lesson_config","srs_settings","srs_cards","comment_phrases"];
+const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","folders","folder_items","lessons","lesson_comments","lesson_sheets","lesson_config","srs_settings","srs_cards","comment_phrases","lesson_next","lesson_breaks","feedback_log"];
 async function exportBackup(){
  const out={app:"homework-portal",exported_at:new Date().toISOString(),tables:{},missing:[]};
  for(const t of BK_TABLES){
@@ -3483,6 +3487,10 @@ async function rsRun(){
  await doTab("review setting(s)","srs_settings",T.srs_settings||[],"id");
  await doTab("Comment helper phrase list(s)","comment_phrases",T.comment_phrases||[],"id");
  await doTab("word review row(s)","srs_cards",(T.srs_cards||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id,word_key");
+ /* added 20 Dec 2026: next lesson times, planned breaks, feedback on earlier writing versions (never overwrites what is there) */
+ await doTab("next lesson time(s)","lesson_next",(T.lesson_next||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id");
+ await doTab("planned break(s)","lesson_breaks",(T.lesson_breaks||[]).filter(r=>!r.student_id||idmap[r.student_id]).map(r=>({...r,student_id:r.student_id?idmap[r.student_id]:null})),"id");
+ await doTab("feedback on earlier writing version(s)","feedback_log",mapRows(T.feedback_log||[],"exercise_id",haveEx,R.pickEx).map(({id,replaced_at,...r})=>r),"exercise_id,student_id,item,written_at");
  try{await loadAll(user.id,true)}catch(e){log.push("Restored, but the page could not refresh itself. Press Refresh.")}
  return log.length?log:["Nothing needed restoring."];
 }
@@ -3575,7 +3583,7 @@ const GUIDE=[
  ["Reports","Exercise results for parents","Choose a student and exercises, show only mistakes or all questions, pick the language, add a comment, then print, save as PDF, download pictures (one long picture or one per exercise) or share. The results table and the number of attempts are only about the questions the site checks. Writing (open) questions are a separate part below the table: the question, the student’s answer and your feedback; after a rewrite, each version is listed with its own number and date (“Version 1”, “Version 2” / “Lần viết 1”, “Lần viết 2”). A hand-in that only rewrote writing is not an attempt in the table.","rep||rx_go"],
  ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
  ["Settings","Vocabulary reviews","Settings for spaced repetition: 2 or 4 review buttons, how often a card asks students to type the word, what a typing card shows, strict or forgiving spelling, new words and reviews a day, and different settings for one student. New words come in the list’s order (top to bottom). Reviews: the most overdue words are chosen first, then shown in a random order so students can’t answer from the order. A wrong word comes back at the end of the session.","set||srs_btn"],
- ["Settings","Backup","Download a backup of everything. Keep it private: it contains PINs and answer keys.","set||bk_dl"],
+ ["Settings","Backup","Download a backup of everything (exercises, answers, feedback including feedback on earlier writing versions, resources, lessons, next lesson times, planned breaks, word reviews, settings). Keep it private: it contains PINs and answer keys.","set||bk_dl"],
  ["Settings","Site version and updates","The bottom of every page shows the version of the site. When you upload a new index.html, pages that are already open show “A new version of the site is ready” within about 5 minutes, with a Reload button (students’ answers are saved first). Overview → Active now shows each student’s version and warns “old version: ask … to reload” (needs update-39.sql).","ov||activeBox"],
  ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten. Works with a file from “Download a backup now” and with a locked weekly backup downloaded from GitHub (the site asks for your backup password and unlocks it only on your device).","set||rs_file"],
  ["Everywhere","Formatting codes","The toolbar (B, I, U, S, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [-]strikethrough[/-], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","new|quiz|qt"],
@@ -3658,8 +3666,8 @@ function bind22(){
 }
 let exSub="manage",rscSub="manage";
 const subPills=(attr,cur,items,label)=>`<div class="row noprint" style="margin-bottom:14px" role="group" aria-label="${label}">${items.map(([v,l])=>`<button class="lv ${cur===v?"on":""}" ${attr}="${v}">${l}</button>`).join("")}</div>`;
-function exTabHTML(){return subPills("data-exsub",exSub,[["create","Create"],["manage","Manage"]],"Exercises")+(exSub==="create"?qbHTML():exMatrixHTML()+qviewPanel())}
-function rscTabHTML(){return subPills("data-rscsub",rscSub,[["create","Create"],["manage","Manage"]],"Resources")+resTeacher()}
+
+
 function bind23(){
  document.querySelectorAll("[data-exsub]").forEach(b=>b.onclick=()=>{exSub=b.dataset.exsub;render()});
  document.querySelectorAll("[data-rscsub]").forEach(b=>b.onclick=()=>{rscSub=b.dataset.rscsub;render()});

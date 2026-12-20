@@ -25,7 +25,7 @@ jobs:
           case "$KEY" in eyJ*) H+=(-H "Authorization: Bearer $KEY");; esac
           mkdir out
           : > missing.txt
-          for t in profiles exercises exercise_keys exercise_students submissions resources resource_access student_pins app_settings feedback item_labels folders folder_items lessons lesson_comments lesson_sheets lesson_config srs_settings srs_cards comment_phrases; do
+          for t in profiles exercises exercise_keys exercise_students submissions resources resource_access student_pins app_settings feedback item_labels folders folder_items lessons lesson_comments lesson_sheets lesson_config srs_settings srs_cards comment_phrases lesson_next lesson_breaks feedback_log; do
             code=$(curl -sS -o check.json -w '%{http_code}' "$URL/rest/v1/$t?select=*&limit=1" "${H[@]}" || echo 000)
             if [ "$code" = "404" ]; then
               echo "Skipping $t (table not found)"
