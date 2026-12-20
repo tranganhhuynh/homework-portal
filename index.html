@@ -70,7 +70,7 @@ td button{padding:3px 9px;font-size:.85rem}
 a{color:var(--link)}
 .note{background:color-mix(in srgb,var(--warn) 14%,transparent);border-radius:8px;padding:10px 12px;font-size:.9rem;margin-bottom:16px}
 .vocab td:first-child{font-weight:600}
-.tp{border-left:5px solid #2f9e8f}.tpp{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}.tpdone{color:#1b7f43;font-weight:700}
+.tp{border-left:5px solid #2f9e8f}.tpleft{margin:12px 0 0;color:#8a5a00;font-weight:600}.srround{text-align:center;padding:6px 0}.srrt{font-size:1.35em;font-weight:700;margin:4px 0 0;color:#1d7a4f}.tpp{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}.tpdone{color:#1b7f43;font-weight:700}
 .srbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#cfd8e6;width:260px;max-width:100%;margin-top:6px}.srbar i{display:block;height:100%}
 .srw{font-size:1.5rem;font-weight:700;margin:6px 0}.srm{font-size:1.1rem;margin:6px 0}.srex{font-style:italic;margin:6px 0;white-space:pre-line}.srhint{font-family:ui-monospace,Menlo,monospace;letter-spacing:.05em;margin:8px 0;color:#445}
 .srbtns button{display:flex;flex-direction:column;align-items:center;min-width:92px;line-height:1.2}.srbtns button .sub{font-size:.75rem;font-weight:400}.sragain{border-color:#e9a5a5}
@@ -2273,7 +2273,7 @@ const STUDY={en:{h:"How to study",rt:"A good routine (15–20 minutes a day)",r:
   ["🃏","Practise a word list","In Resources, open a word list and press Practise this list. Choose Type the answer, Flashcards or Multiple choice.","res|"],
   ["🔊","Listen to words","Press 🔊 to hear a word. The small grey letters show how to say it.","res|"],
   ["✅","Check your answers","After you hand in, see which answers were wrong in Submitted. Use your retries to fix them.","done|"],
-  ["⭐","Collect stars","Finish all of Today’s practice (word review and your mistakes) until you see “All practice done for today” to get a ⭐ for that day. Nothing to practise today? Practise a word list in Resources to get your ⭐. Try for 7 of 7!","todo|tpcard"]]},
+  ["⭐","Collect stars","Do one round of each part of Today’s practice (10 words to review, 10 new words, one round of your mistakes) until you see “All practice done for today” to get a ⭐ for that day. More words waiting? “Keep going” helps you remember them better. Nothing to practise today? Practise a word list in Resources to get your ⭐. Try for 7 of 7!","todo|tpcard"]]},
  vi:{h:"Cách học",rt:"Thói quen tốt (15–20 phút mỗi ngày)",r:["Ôn từ vựng (Today’s practice).","Làm bài tập về nhà ở mục To-do (nếu có).","Luyện lại các câu làm sai."],go:"Thử ngay →",
  c:[["📝","Làm bài tập về nhà","Bài tập về nhà nằm ở mục To-do. Bấm ▶ Continue để làm tiếp chỗ đang dừng. Bài làm được tự động lưu."],
   ["🧠","Ôn từ vựng mỗi ngày","Bấm Start review trước, sau đó bấm Learn 10 new words. Hãy chọn nút thật lòng: từ nào bạn quên sẽ quay lại sớm hơn."],
@@ -2281,7 +2281,7 @@ const STUDY={en:{h:"How to study",rt:"A good routine (15–20 minutes a day)",r:
   ["🃏","Luyện một danh sách từ","Ở mục Resources, mở một danh sách từ và bấm Practise this list. Chọn gõ đáp án, thẻ từ hoặc trắc nghiệm."],
   ["🔊","Nghe cách đọc","Bấm 🔊 để nghe cách đọc từ. Chữ nhỏ màu xám là phiên âm."],
   ["✅","Xem lại bài làm","Sau khi nộp bài, vào mục Submitted để xem câu nào sai. Dùng lượt làm lại để sửa."],
-  ["⭐","Sưu tầm ngôi sao","Làm hết phần Today’s practice (ôn từ và luyện câu sai) đến khi thấy “All practice done for today” thì bạn được một ⭐ cho ngày hôm đó. Hôm nay không có gì để luyện? Hãy luyện một danh sách từ trong Resources để nhận ⭐ nhé. Cố gắng đạt 7/7 nhé!"]]}};
+  ["⭐","Sưu tầm ngôi sao","Làm một lượt cho mỗi phần của Today’s practice (ôn 10 từ, học 10 từ mới, một lượt luyện câu sai) đến khi thấy “All practice done for today” thì bạn được một ⭐ cho ngày hôm đó. Còn từ chờ ôn? Bấm “Keep going” để nhớ từ lâu hơn. Hôm nay không có gì để luyện? Hãy luyện một danh sách từ trong Resources để nhận ⭐ nhé. Cố gắng đạt 7/7 nhé!"]]}};
 function studyLang(){try{return localStorage.getItem("studyLang")==="vi"?"vi":"en"}catch(e){return"en"}}
 function studyHTML(){const L=studyLang(),T=STUDY[L],E=STUDY.en;
  return `<div class="panel" id="study" lang="${L}"><div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">${T.h}</h2><div class="row stlang" role="group" aria-label="Language" style="margin:0;gap:6px"><button data-stlang="en" aria-pressed="${L==="en"}" class="${L==="en"?"on":""}">EN</button><button data-stlang="vi" aria-pressed="${L==="vi"}" class="${L==="vi"?"on":""}">VI</button></div></div>
@@ -2311,7 +2311,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-19T12:45";
+const APP_VER="2026-12-20T12:55";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3164,10 +3164,10 @@ function stMark(kind){if(!user||user.role!=="student"||user.preview||!sb)return;
 const TPE={day:null};
 const listToday=()=>{const t=vnDay();return !!ST.marked["list"+t]||!!(ST.rows&&ST.rows.some(r=>r.student_id===user.id&&r.day===t&&(r.kinds||[]).includes("list")))};
 function tpEmpty(on){const t=vnDay();TPE.day=on?t:null;if(on&&listToday())stMark("done")}
-const starSum=sid=>{if(!ST.ok)return"";const D=stDays(sid);if(!D)return"";const n=stWeek().filter(d=>D.has(d)).length;return `<span class="starchip" title="Days with all of Today’s practice done, this week (Monday to Sunday)">⭐ ${n}/7 this week</span>`};
+const starSum=sid=>{if(!ST.ok)return"";const D=stDays(sid);if(!D)return"";const n=stWeek().filter(d=>D.has(d)).length;return `<span class="starchip" title="Days with “All practice done for today” (one round of each part), this week (Monday to Sunday)">⭐ ${n}/7 this week</span>`};
 /* Student front page (simplified 16 Dec 2026, Anh): Hi box (counts, ⭐ days, next lesson, ▶ Continue) · Today's practice · week calendar (⭐ on practice days) · My exercises (lesson homework line on top) */
 function hiHTML(nt,nd,ct,sid){const tot=nt+nd,pc=tot?Math.round(nd/tot*100):0,D=sid&&ST.ok?stDays(sid):null,W=stWeek(),ns=D?W.filter(d=>D.has(d)).length:null;
- const stars=ns===null?"":`<span class="histar" title="A star for every day you finish all of Today’s practice (or practise a word list when there is nothing to practise), Monday to Sunday">⭐ ${ns} of 7 days this week</span>`;
+ const stars=ns===null?"":`<span class="histar" title="A star for every day you do one round of each part of Today’s practice (or practise a word list when there is nothing to practise), Monday to Sunday">⭐ ${ns} of 7 days this week</span>`;
  return `<div class="hi"><div class="hit"><b>Hi, ${esc(user.name)}! 👋</b><span>${tot?(nt?`${nt} to do · ${nd} done`:"All done. Great work! 🎉"):"Nothing assigned yet."}${stars?(" · "+stars):""}</span></div>${nlStudentHTML()}${tot?`<div class="hib" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" aria-label="Exercises done"><i style="width:${pc}%"></i></div>`:""}${ct?`<button class="p hicont" data-open="${ct.id}" id="cont">▶ Continue where you stopped: ${esc(ct.title)}</button>`:""}</div>`}
 function weekHTML(mine,sid){
  const now=new Date(),dow=(now.getDay()+6)%7,mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-dow+wkOff*7);
@@ -3533,7 +3533,7 @@ const GUIDE=[
  ["Overview","Writing to mark","A box at the top of the Overview lists open writing answers with no mark or comment yet, or rewritten since you last marked them. A ✏️ label also shows next to the student and the exercise. Press Open to mark it.","ov"],
  ["Overview","Archive all finished","Archive every exercise that all students have finished. Archived work is hidden from students but still counts in reports.","ov"],
  ["Overview","Backup reminder","When your last backup on this device is 8 to 14 days old, a small line “⚠ Last backup … days ago” appears with a download link; after 14 days (or if you have never downloaded one here) it becomes a full reminder box.","ov"],
- ["Overview","Practice note","“🎯 practised 2× this week (17/20)” next to a student’s name shows how they used Practise my mistakes in the last 7 days. “⭐ 4/7 this week” shows on how many days (Monday to Sunday) they finished all of Today’s practice.","ov"],
+ ["Overview","Practice note","“🎯 practised 2× this week (17/20)” next to a student’s name shows how they used Practise my mistakes in the last 7 days. “⭐ 4/7 this week” shows on how many days (Monday to Sunday) they saw “All practice done for today” (one round of each part of Today’s practice).","ov"],
  ["Create","Create an exercise","Write questions: multiple choice, fill in the blank, rewrite the sentence and open writing. Add text, pictures, audio or video between questions. A live preview shows what students will see.","new|quiz|qt"],
  ["Create","Import questions from a CSV file","In the editor, “Add questions from a CSV file” puts the questions from a spreadsheet saved as CSV into the editor, so you can check them before pressing Create exercise. Formatting codes work in questions and options.","new|quiz"],
  ["Create","Who can see this (when creating)","Choose Not shared, Everyone or Chosen students. Each student’s due date starts at their next usual lesson (set in Lessons) and you can change it before creating.","new|quiz"],
@@ -3588,9 +3588,9 @@ const GUIDE=[
  ["What students see","To-do","Four boxes: “Hi, …” (to do / done, ⭐ days this week, next lesson and ▶ Continue where you stopped), Today’s practice, the This week calendar (due dates, ⭐ on days with all practice done), and My exercises with “Due today / Due tomorrow” labels and the homework from their latest lesson at the top.",""],
  ["What students see","Pronunciation and 🔊","In vocabulary and word form lists, every English word has a 🔊 in front of it (one word per line). In “Practise this list”, the US pronunciation shows in small grey text with a 🔊 under the English word: under the question, or under the answer once it is shown (never before, so it gives nothing away). Your own Pronunciation/IPA column is used first; otherwise it comes from the free online dictionary dictionaryapi.dev. 🔊 plays the dictionary’s US recording, or the device reads the word with a US voice. Nothing is stored in your Supabase. Only you (teacher view, not “View as”): a grey, dashed 🔊 means the dictionary has no recording for that word, so the device’s own voice is used (it sounds a bit different on each device). Words are checked as they come into view, so a button can turn grey a moment later.",""],
 ["What students see","Practise this list","On a vocabulary list or word forms, students press “Practise this list”, choose Show me, I give and Number of words, then a style: ⌨️ Type the answer, 🃏 Flashcards or 🔘 Multiple choice (4 answers taken from the same list, same topic first; press an answer or the keys 1–4). The style is remembered on their device. Practice is not saved or sent to you, but a finished round counts as a ⭐ practice day.",""],
-["What students see","⭐ Stars for practice days","In the “Hi, …” box on their To-do page: “⭐ 4 of 7 days this week”, and a ⭐ next to the date in the week calendar for each day (Monday to Sunday) they finished all of Today’s practice and saw “All practice done for today” (their word review and Practise my mistakes). Students without word reviews get the star when they finish a round of Practise my mistakes. On a day with nothing in Today’s practice (no words to review, no mistakes), the star comes from practising a word / word form list (they see “practise a word list in Resources to get today’s ⭐”). Homework alone gives no star; everything still shows in your Daily practice report. On Overview you see “⭐ 4/7 this week” next to each name.",""],
+["What students see","⭐ Stars for practice days","In the “Hi, …” box on their To-do page: “⭐ 4 of 7 days this week”, and a ⭐ next to the date in the week calendar for each day (Monday to Sunday) they saw “All practice done for today”: one round of each part of Today’s practice that had something that day (10 words to review or all if fewer, 10 new words or all left, one round of Practise my mistakes). Reviews and new words come in rounds of 10; after a round the student can press “Next 10 words”, and words left over wait for the next day. Students without word reviews get the star when they finish a round of Practise my mistakes. On a day with nothing in Today’s practice (no words to review, no mistakes), the star comes from practising a word / word form list (they see “practise a word list in Resources to get today’s ⭐”). Homework alone gives no star; everything still shows in your Daily practice report. On Overview you see “⭐ 4/7 this week” next to each name.",""],
 ["What students see","Practise my mistakes","10 random questions they got wrong, only from exercises they can no longer change (all retries used, or everything right), so it never gives away answers for a retry. Answers you accepted with Mark correct count as right. It never changes scores.",""],
- ["What students see","⭐ Today’s practice and 🧠 word reviews","Students with reviews on see “⭐ Today’s practice” on their To-do page: words to review, new words to learn (up to the daily limit) and Practise my mistakes. Some cards ask them to type the word; the site then decides Again or Good. Each vocabulary list shows their progress, a Review button and a “Next review” column.",""],
+ ["What students see","⭐ Today’s practice and 🧠 word reviews","Students with reviews on see “⭐ Today’s practice” on their To-do page: words to review, new words to learn (up to the daily limit) and Practise my mistakes. Reviews and new words come in rounds of 10: after a round they see “Round done ✓” with “Next 10 words” or “Stop for today”. The box shows “✓ round done” on each part and how many rounds are left for today’s ⭐. Some cards ask them to type the word; the site then decides Again or Good. Each vocabulary list shows their progress, a Review button and a “Next review” column.",""],
  ["What students see","Retries, rewrites and feedback","They see your feedback, can retry when you allow it, and see their earlier wrong answers for each question.",""],
  ["What students see","Resources and word search","Their resources with a search box that highlights the word they look for, and “Look up a word” while doing exercises.",""],
  ["What students see","Tabs","Students have four tabs: To-do, Submitted, Resources and How to study (plus “Doing: …” while they work on an exercise). The old My progress and My lessons tabs are hidden: their latest lesson homework is at the top of My exercises on To-do, and scores are in Submitted.",""],
@@ -3753,9 +3753,11 @@ const srsCanType=(w,cfg)=>!!((cfg.show.m&&plainFmt(w.m).trim())||(cfg.show.ex&&w
 function srsPrep(){const s=SRS.ses,it=s&&s.q[s.i];if(!it)return;const cfg=srsCfg(s.sid);
  it.typing=(s.kind!=="new"||it.re)&&srsCanType(it.w,cfg)&&(cfg.typ==="always"||(cfg.typ==="some"&&Math.random()<1/3));
  s.phase="front";s.inp="";s.res=null}
+/* Rounds of 10 (Anh 20 Dec 2026): one round of each part of Today's practice gives the ⭐; "Next 10 words" carries on */
+const SRR=10;
 function srsStart(kind,rid){const st=srsStat(user.id,rid);
  /* new words: in the list's order; reviews: the most overdue are chosen, then shown in a random order (17 Dec 2026, Anh) */
- const L=kind==="new"?st.fresh.slice(0,st.newLeft):st.due.slice(0,st.revLeft).map(w=>[Math.random(),w]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ const L=kind==="new"?st.fresh.slice(0,Math.min(SRR,st.newLeft)):st.due.slice(0,Math.min(SRR,st.revLeft)).map(w=>[Math.random(),w]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
  if(!L.length)return toast(kind==="new"?"No new words left for today":"No words to review today");
  SRS.ses={kind,rid:rid||null,sid:user.id,q:L.map(w=>({w,re:false})),i:0,first:0,n:L.length};
  srsPrep();render();srsFocus(true)}
@@ -3776,7 +3778,8 @@ function srsInfo(w,o){const g=o.gap?srsGap(w):null;
  return `${o.m&&plainFmt(w.m).trim()?`<div class="srm">${fmtText(w.m)}</div>`:""}${o.ex&&w.ex?`<div class="srex">${g?esc(g.txt):fmtText(w.ex)}</div>`:""}${o.ty&&plainFmt(w.ty).trim()?`<div class="sub srty">${fmtText(w.ty)}</div>`:""}`}
 function srsSesHTML(){const s=SRS.ses;
  const head=`<div class="row" style="justify-content:space-between;margin:0 0 10px"><h3 style="margin:0">🧠 ${s.kind==="new"?"New words":"Review"}${s.i<s.q.length?` · ${s.i+1} / ${s.q.length}`:""}</h3><button id="sr_stop">${s.i<s.q.length?"Stop":"Close"}</button></div>`;
- if(s.i>=s.q.length){const st=srsStat(s.sid,s.rid);
+ if(s.i>=s.q.length){const st=srsStat(s.sid,s.rid),more=s.kind==="rev"?st.toRev:st.toNew;
+  if(more)return `<div class="panel tp" id="srcard">${head}<div class="srround"><p class="srrt">Round done ✓</p><p class="sub" style="margin:4px 0">${nWd(s.n)} ${s.kind==="rev"?"reviewed":"learned"} · ${s.first} right the first time</p><p style="margin:8px 0">${s.kind==="rev"?`${nWd(more)} ${more===1?"is":"are"} still waiting. Reviewing them today helps you remember them better.`:`${more} more new word${more===1?"":"s"} for today.`}</p><p class="row" style="margin:12px 0 0;justify-content:center"><button class="p" data-srgo="${s.kind}|${s.rid||""}">${s.kind==="rev"?"Next":"Learn the next"} ${nWd(Math.min(SRR,more))}</button><button id="sr_end">Stop for today</button></p></div></div>`;
   return `<div class="panel tp" id="srcard">${head}<p style="margin:0 0 6px"><b>Finished! 🎉</b> ${nWd(s.n)} · ${s.first} right the first time.</p><p class="sub" style="margin:0">${st.next?`Next review: ${srsWhen(st.t,st.next)} (${nWd(st.nextN)}).`:""}${st.toRev?` Still to review today: ${st.toRev}.`:""}</p><p class="row" style="margin:12px 0 0">${st.toRev?`<button class="p" data-srgo="rev|${s.rid||""}">Review ${nWd(st.toRev)}</button>`:""}${st.toNew?`<button ${st.toRev?"":`class="p"`} data-srgo="new|${s.rid||""}">Learn ${st.toNew} new word${st.toNew===1?"":"s"}</button>`:""}<button id="sr_end">Done</button></p></div>`}
  const it=s.q[s.i],w=it.w,cfg=srsCfg(s.sid),C=((S.srs.cards||{})[s.sid]||{})[w.k],isNew=!C&&!it.re,full=srsInfo(w,{m:1,ex:1,ty:1});
  let body;
@@ -3802,29 +3805,38 @@ function todayHTML(){
   return h}
  prCardHTML();
  const st=srsStat(user.id),n=PR.pool?PR.pool.length:0,prToday=lsGet("prd:"+user.id)===st.t;
- if((st.revT||st.newT)&&st.toRev===0)stMark("srs");
- const revDone=st.toRev===0,prDone=PR.missing||PR.pool===null||!n||prToday;
- /* ⭐ only on a day with "All practice done for today" (Anh 19 Dec 2026); wait until the mistakes list has loaded */
- if(revDone&&(st.revT||prToday)&&(PR.missing||(PR.pool!==null&&!PR.loading&&(!n||prToday))))stMark("done");
- const empty=revDone&&!st.revT&&!st.newT&&!st.toNew&&!prToday&&(PR.missing||(PR.pool!==null&&!PR.loading&&!n));tpEmpty(empty);
+ if(st.revT||st.newT)stMark("srs");
+ /* ⭐ = one round of each part that has something today (Anh 20 Dec 2026): 10 reviews (or all if fewer), 10 new words (or all left), one round of mistakes */
+ const prReady=PR.missing||(PR.pool!==null&&!PR.loading);
+ const revNeed=!!(st.revT||st.toRev),revOk=st.revT>=SRR||(st.revT>0&&!st.toRev);
+ const newNeed=!!(st.newT||st.toNew),newOk=st.newT>=SRR||(st.newT>0&&!st.toNew);
+ const misNeed=!PR.missing&&(prToday||n>0),misOk=prToday;
+ const parts=[[revNeed,revOk],[newNeed,newOk],[misNeed,misOk]].filter(x=>x[0]),left=parts.filter(x=>!x[1]).length;
+ const allOk=prReady&&parts.length>0&&!left;
+ if(allOk)stMark("done");
+ const empty=prReady&&!parts.length;tpEmpty(empty);
  const nextTxt=st.next?`next review ${srsWhen(st.t,st.next)} (${nWd(st.nextN)})`:"";
- if(revDone&&prDone&&!SRS.more&&(st.revT||prToday||(!st.toNew&&st.W.length)))return `<div class="panel tp" id="tpcard"><span class="tpdone">⭐ ${st.revT||prToday?"All practice done for today ✓":"Nothing to practise today ✓"}</span> <span class="sub">${[st.revT?nWd(st.revT)+" reviewed":"",empty?(listToday()?"⭐ for your word list practice today":`practise a word list in <a href="#" data-go="res">Resources</a> to get today’s ⭐`):"",nextTxt].filter(Boolean).map(x=>"· "+x).join(" ")}</span> <button id="sr_more" style="margin-left:8px">Practise more</button></div>`;
- const newBtn=(p)=>st.toNew?`<button ${p?`class="p"`:""} data-srgo="new|">Learn ${st.toNew} new word${st.toNew===1?"":"s"}</button>`:"";
+ if((allOk||empty)&&!SRS.more)return `<div class="panel tp" id="tpcard"><span class="tpdone">⭐ ${allOk?"All practice done for today ✓":"Nothing to practise today ✓"}</span> <span class="sub">${[st.revT?nWd(st.revT)+" reviewed":"",st.toRev?nWd(st.toRev)+" still to review":"",empty?(listToday()?"⭐ for your word list practice today":`practise a word list in <a href="#" data-go="res">Resources</a> to get today’s ⭐`):"",st.toRev?"":nextTxt].filter(Boolean).map(x=>"· "+x).join(" ")}</span> <button id="sr_more" style="margin-left:8px">${st.toRev?"Keep reviewing":"Practise more"}</button></div>`;
  let rev;
- if(st.toRev)rev=`<div><b>🧠 Words to review: ${st.toRev}</b><div class="sub">${st.learned} learned · ${st.fresh.length} new</div>${srsBar(st)}</div><div class="row" style="margin:0"><button class="p" data-srgo="rev|">Start review</button>${newBtn(false)}</div>`;
+ if(st.toRev&&!revOk)rev=`<div><b>🧠 Words to review: ${st.toRev}</b><div class="sub">${st.learned} learned · ${st.fresh.length} new · ${Math.min(SRR,st.toRev)} at a time</div>${srsBar(st)}</div><div class="row" style="margin:0"><button class="p" data-srgo="rev|">Start review</button></div>`;
+ else if(st.toRev)rev=`<div><span class="tpdone">🧠 Review round done ✓</span> <span class="sub">· ${st.toRev} more waiting</span><div class="sub">Reviewing them today helps you remember them better.</div>${srsBar(st)}</div><div class="row" style="margin:0"><button data-srgo="rev|">Keep going</button></div>`;
  else{const lim=st.due.length&&!st.revLeft;
-  rev=`<div>${st.revT?`<span class="tpdone">🧠 Reviews done ✓</span>`:st.W.length&&!Object.keys(st.C).length?`<b>🧠 New words to learn: ${st.fresh.length}</b>`:lim?`<b>🧠 Today’s review limit reached</b>`:`<b>🧠 No words to review today</b>`} <span class="sub">${lim?`· ${nWd(st.due.length)} wait for tomorrow`:nextTxt?"· "+nextTxt:""}</span>${!st.toNew&&st.fresh.length?`<div class="sub">${st.fresh.length} new word${st.fresh.length===1?"":"s"} left · today’s new words are done</div>`:""}${srsBar(st)}</div><div class="row" style="margin:0">${newBtn(true)}</div>`}
+  rev=`<div>${st.revT?`<span class="tpdone">🧠 Reviews done ✓</span>`:lim?`<b>🧠 Today’s review limit reached</b>`:`<b>🧠 No words to review today</b>`} <span class="sub">${lim?`· ${nWd(st.due.length)} wait for tomorrow`:nextTxt?"· "+nextTxt:""}</span>${srsBar(st)}</div>`}
+ let nw="";
+ if(st.toNew&&!newOk)nw=`<div><b>🌱 New words to learn: ${st.toNew}</b><div class="sub">${Math.min(SRR,st.toNew)} at a time</div></div><div class="row" style="margin:0"><button ${st.toRev&&!revOk?"":`class="p"`} data-srgo="new|">Learn new words</button></div>`;
+ else if(st.toNew)nw=`<div><span class="tpdone">🌱 New words round done ✓</span> <span class="sub">· ${st.toNew} more for today</span></div><div class="row" style="margin:0"><button data-srgo="new|">Learn more</button></div>`;
+ else if(st.newT)nw=`<div><span class="tpdone">🌱 New words learned today ✓</span>${st.fresh.length?` <span class="sub">· ${st.fresh.length} new word${st.fresh.length===1?"":"s"} left for the next days</span>`:""}</div>`;
  let mis="";
  if(!PR.missing){if(PR.pool===null)mis=`<div class="sub">Loading your mistakes…</div>`;
-  else if(!n)mis=`<div><b>🎯 Practise my mistakes</b><div class="sub">Nothing yet. Questions you get wrong appear here once you have finished the exercise.</div></div>`;
-  else if(prToday&&!SRS.more)mis=`<div><span class="tpdone">🎯 Mistakes practised today ✓</span></div><div class="row" style="margin:0"><button id="pr_start">Practise again</button></div>`;
+  else if(!n&&!prToday)mis=`<div><b>🎯 Practise my mistakes</b><div class="sub">Nothing yet. Questions you get wrong appear here once you have finished the exercise.</div></div>`;
+  else if(prToday)mis=`<div><span class="tpdone">🎯 Mistakes round done ✓</span>${n?` <span class="sub">· ${n} question${n===1?"":"s"} waiting</span>`:""}</div><div class="row" style="margin:0"><button id="pr_start">Practise again</button></div>`;
   else mis=`<div><b>🎯 Practise my mistakes: ${n} question${n===1?"":"s"}</b><div class="sub">From exercises you have finished. ${Math.min(10,n)} at a time.</div></div><div class="row" style="margin:0"><button class="p" id="pr_start">Start practising</button></div>`}
- return `<div class="panel tp" id="tpcard"><h3 style="margin:0 0 4px">⭐ Today’s practice</h3><p class="sub" style="margin:0">A few minutes a day. It never changes your scores.</p><div class="tpp">${rev}</div>${mis?`<div class="tpp">${mis}</div>`:""}${SRS.more?`<p style="margin:8px 0 0"><button id="sr_less">Close</button></p>`:""}</div>`;
+ return `<div class="panel tp" id="tpcard"><h3 style="margin:0 0 4px">⭐ Today’s practice</h3><p class="sub" style="margin:0">One round of each part = today’s ⭐. It never changes your scores.</p><div class="tpp">${rev}</div>${nw?`<div class="tpp">${nw}</div>`:""}${mis?`<div class="tpp">${mis}</div>`:""}${parts.length&&left&&prReady?`<p class="tpleft">${left} more round${left===1?"":"s"} for today’s ⭐</p>`:""}${SRS.more?`<p style="margin:8px 0 0"><button id="sr_less">Close</button></p>`:""}</div>`;
 }
 function srsListHTML(r){
  if(!user||user.role!=="student"||!S.srs||!S.srs.ok||!srsOnList(r.id,user.id))return"";
  const st=srsStat(user.id,r.id);if(!st.W.length)return"";
- const btn=st.toRev?`<button class="p" data-srgo="rev|${r.id}">Review ${nWd(st.toRev)}</button>`:st.toNew?`<button class="p" data-srgo="new|${r.id}">Learn ${st.toNew} new word${st.toNew===1?"":"s"}</button>`:`<button disabled>Nothing to review today</button>`;
+ const btn=st.toRev?`<button class="p" data-srgo="rev|${r.id}">Review ${nWd(Math.min(SRR,st.toRev))}${st.toRev>SRR?` (${st.toRev} due)`:""}</button>`:st.toNew?`<button class="p" data-srgo="new|${r.id}">Learn ${Math.min(SRR,st.toNew)} new word${Math.min(SRR,st.toNew)===1?"":"s"}</button>`:`<button disabled>Nothing to review today</button>`;
  return `<div class="srl"><div><b>🧠 Reviews:</b> ${st.learned} of ${nWd(st.W.length)} learned${st.next&&!st.toRev?` <span class="sub">· next review ${srsWhen(st.t,st.next)}</span>`:""}${srsBar(st)}</div>${btn}</div>`;
 }
 const srsShowNext=r=>!!(user&&user.role==="student"&&S.srs&&S.srs.ok&&srsOnList(r.id,user.id));
