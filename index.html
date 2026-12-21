@@ -70,7 +70,7 @@ td button{padding:3px 9px;font-size:.85rem}
 a{color:var(--link)}
 .note{background:color-mix(in srgb,var(--warn) 14%,transparent);border-radius:8px;padding:10px 12px;font-size:.9rem;margin-bottom:16px}
 .vocab td:first-child{font-weight:600}
-.tp{border-left:5px solid #2f9e8f}.tpleft{margin:12px 0 0;color:#8a5a00;font-weight:600}.srround{text-align:center;padding:6px 0}.srrt{font-size:1.35em;font-weight:700;margin:4px 0 0;color:#1d7a4f}.tpp{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}.tpdone{color:#1b7f43;font-weight:700}
+.lessw{display:inline-flex;margin:0 0 14px;border:1px solid #b9c4d6;border-radius:10px;overflow:hidden;background:#fff}.lessw button{border:0;border-radius:0;margin:0;padding:9px 18px;background:#fff;color:#2b3a55;font-weight:600}.lessw button+button{border-left:1px solid #b9c4d6}.lessw button.on{background:#2b3a55;color:#fff}.tp{border-left:5px solid #2f9e8f}.tpleft{margin:12px 0 0;color:#8a5a00;font-weight:600}.srround{text-align:center;padding:6px 0}.srrt{font-size:1.35em;font-weight:700;margin:4px 0 0;color:#1d7a4f}.tpp{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0 0;margin-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}.tpdone{color:#1b7f43;font-weight:700}
 .srbar{display:flex;height:8px;border-radius:99px;overflow:hidden;background:#cfd8e6;width:260px;max-width:100%;margin-top:6px}.srbar i{display:block;height:100%}
 .srw{font-size:1.5rem;font-weight:700;margin:6px 0}.srm{font-size:1.1rem;margin:6px 0}.srex{font-style:italic;margin:6px 0;white-space:pre-line}.srhint{font-family:ui-monospace,Menlo,monospace;letter-spacing:.05em;margin:8px 0;color:#445}
 .srbtns button{display:flex;flex-direction:column;align-items:center;min-width:92px;line-height:1.2}.srbtns button .sub{font-size:.75rem;font-weight:400}.sragain{border-color:#e9a5a5}
@@ -696,14 +696,14 @@ function teacherHTML(){
  /* Exercises and Resources live in Library (folders + the who-has-what lists) and Create since 15 Dec 2026. */
  if(tab==="ex"){if(exSub!=="create"){tab="lib";LIB.view=LIB.ret==="folder"?"":"all";if(LIB.view)LIB.allk="ex";LIB.ret="";exSub="manage"}else if(!qb.editId){tab="new";if(!["quiz","link","html"].includes(MK))MK=qb.kind==="link"?"link":"quiz"}}
  if(tab==="rsc"){if(rscSub==="create"){tab="new";MK=rf2.type==="link"?"rlink":(FT[rf2.type]?rf2.type:"vocab")}else{tab="lib";LIB.view="all";LIB.allk="res";LIB.cur=LIB.cur||null}rscSub="manage"}
- const tabs=[["ov","Overview"],["lib","Library"],["new","Create"],["les","Lessons"],["stu","Students"],["prog","Progress"],["rep","Reports"],["set","Settings"]],navT=tab==="ex"?"new":tab;
+ const tabs=[["ov","Overview"],["lib","Library"],["new","Create"],["les","Lessons"],["stu","Students"],["prog","Progress"],["set","Settings"]],navT=tab==="ex"?"new":tab==="rep"?"les":tab;   /* Reports sits inside Lessons (Anh, 21 Dec 2026) */
  let h=`<div class="tabs">${tabs.map(([k,l])=>`<button data-tab="${k}" class="${navT===k?"on":""}">${l}</button>`).join("")}</div>`;
  if(tab==="ov"||tab==="todo"){
   h+=bkRemindHTML()+activeHTML()+overviewHTML();
  }else if(tab==="stu"){
   h+=`<div class="panel"><h2>Students</h2><div class="row" style="margin:10px 0 14px;align-items:flex-end">${sortSel("srt_stu","stu",SA)}</div><div class="scroll"><table><thead><tr><th>Name</th><th>PIN</th><th>Status</th><th>Open tasks</th><th>Late or overdue</th><th></th></tr></thead><tbody>`+S.students.map(s=>{const m=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived);return `<tr><td>${esc(s.name)}</td>${pinCell(s)}<td data-st="${s.id}">${statusInner(s)}</td><td>${m.filter(t=>!["submitted","late"].includes(status(t,s.id)[0])).length}</td><td>${m.filter(t=>["late","overdue"].includes(status(t,s.id)[0])).length}</td><td><button data-spin="${s.id}">Change PIN</button> <button data-sdel="${s.id}">Remove</button></td></tr>`}).join("")+`</tbody></table></div>
   <h3 style="margin-top:18px">Add a student</h3><div class="grid2"><div><label for="stn">Name</label><input id="stn"></div><div><label for="stp">PIN (at least 6 characters)</label><input id="stp" autocomplete="off"></div></div><p><button class="p" id="addst">Add student</button></p></div>`;
- }else if(tab==="les"){h+=lesHTML()}else if(tab==="rep"){h+=repHTML()}else if(tab==="ex"){h+=qbHTML()}else if(tab==="lib"){h+=libHTML()}else if(tab==="new"){h+=createHTML()}else if(tab==="prog"){h+=progressHTML()}else if(tab==="set"){h+=settingsHTML()}else h+=resTeacher();
+ }else if(tab==="les"){h+=lesSwHTML()+lesHTML()}else if(tab==="rep"){h+=lesSwHTML()+repHTML()}else if(tab==="ex"){h+=qbHTML()}else if(tab==="lib"){h+=libHTML()}else if(tab==="new"){h+=createHTML()}else if(tab==="prog"){h+=progressHTML()}else if(tab==="set"){h+=settingsHTML()}else h+=resTeacher();
  return h;
 }
 
@@ -1929,6 +1929,13 @@ function bindNL(){const g=id=>document.getElementById(id);bindBRK();
  
 }
 
+/* Lessons tab = 📒 Lessons + 📄 Reports for parents (Anh, 21 Dec 2026). Switching keeps the chosen student. */
+function lesSwHTML(){return `<div class="lessw noprint" role="group" aria-label="Lessons or reports"><button type="button" data-lsw="les" class="${tab==="les"?"on":""}" aria-pressed="${tab==="les"}">📒 Lessons</button><button type="button" data-lsw="rep" class="${tab==="rep"?"on":""}" aria-pressed="${tab==="rep"}">📄 Reports for parents</button></div>`}
+function lesSwitch(to){if(to===tab)return;
+ if(to==="rep"&&les.sid&&rx.sid!==les.sid){rx.sid=les.sid;rx.ids=[];rx.manual=false;rx.show=false;rx.lesId=""}
+ if(to==="les"&&rx.sid&&les.sid!==rx.sid){les.sid=rx.sid;les.form=null;les.msg="";les.month="";if(!les.read[les.sid])setTimeout(()=>lesRead(les.sid,false),0)}
+ tab=to;render();window.scrollTo(0,0)}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lsw]");if(b){e.preventDefault();lesSwitch(b.dataset.lsw)}});
 function lesHTML(){
  if(!S.lesOk)return `<div class="panel"><h2>Lessons</h2><p>To use lessons, run <b>update-27.sql</b> once in Supabase → SQL Editor, then press Refresh.</p></div>`;
  const c=S.lcfg||{},conn=lesConn(),studs=S.students.slice().sort((a,b)=>a.name.localeCompare(b.name));
@@ -2308,7 +2315,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-20T13:41";
+const APP_VER="2026-12-21T16:25";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3572,14 +3579,14 @@ const GUIDE=[
  ["Lessons","Count lessons by hours or sessions","For each student, choose whether lessons are added up in hours or in sessions (buổi, 1 lesson = 1 session). Used in the lesson list, the Total box and the month report.","les"],
  ["Lessons","Usual lesson days and time","Set each student’s usual lesson days, each with its own start and end time, so “Add a lesson” (and changing its date) and homework due dates are filled in for you.","les"],
  ["Lessons","Google Sheets","Connect each student’s Google Sheet so every lesson you save is written there too, and read old lessons back.","les"],
- ["Lessons","Lesson reports","“Print” on a lesson (or “Print month report”) opens the Reports tab with that lesson ready: the lesson report, the results of the homework due at that lesson, and the daily practice since the lesson before. Untick or add anything, then print, save as PDF or download pictures. A lesson report is marked “✓ sent” when you print or download it.","les"],
+ ["Lessons","Lesson reports","“Print” on a lesson (or “Print month report”) opens 📄 Reports for parents (the switch at the top of Lessons) with that lesson ready: the lesson report, the results of the homework due at that lesson, and the daily practice since the lesson before. Untick or add anything, then print, save as PDF or download pictures. A lesson report is marked “✓ sent” when you print or download it.","les"],
  ["Students","Add students and PINs","Add a student with a name and PIN, see their PIN, change it, or remove the student. See who was online and what is open or late.","stu||addst"],
  ["Progress","Time on the site","The “⏱ Time on the site” box shows how long each student really used the site (touching, typing or scrolling), split into exercises, vocabulary reviews, Practise my mistakes, reading resources and other pages. Choose one student for minutes per day or week, every visit with what they did, and time per exercise. Follows the Student and Period menus. Counted from the day update-38.sql was run.","prog||tmprog"],
  ["Progress","Resources opened and first/last opened","Inside “⏱ Time on the site” for one student: “Time per exercise” and “📚 Resources opened” show the minutes, the first and last day each one was opened, and resources the student has not opened yet (in red). Resources are counted from 16 Dec 2026 (update-43.sql).","prog||tmprog"],
 ["Progress","Vocabulary reviews","The “🧠 Vocabulary reviews” box shows, for each student with reviews on: words learned, words to review today, new words, cards answered in the last 7 days and the words they forget most. Click a number to see the words behind it: words learned (with how often reviewed and forgotten, and the next review), words to review today, new words grouped by list (the next ones first), and every review answer from the last 7 days.","prog"],
  ["Progress","Word list practice","The “📝 Word list practice” box shows each “Practise this list” round students did (saved from 17 Dec 2026, kept 6 months, then deleted automatically): per list the number of rounds, last practised, different words practised, % right and the words most often wrong. Click a list to see every round (when, style, score, wrong words; a round stopped early is marked). Students see a note that you can see their practice.","prog"],
  ["Progress","Progress","For all students or one student: exercises given, on time, late and missing, average first-try and final scores, and retries, over the last 4 weeks, 12 weeks or all time. For one student, the Exercises list and Mistakes to practise are folded (closed each time you open a student, with a count on the heading); press the heading to open them.","prog||pg_s"],
- ["Reports","One page for every report","The Reports tab (it was “Parent reports”, and lesson reports used to open from Lessons) puts together, in any mix: 📒 a lesson report (one lesson, or the whole month, with or without your lesson comment), exercise results, ⭐ daily practice and your comment. The lesson comes first; the rest starts on a new page. Choose Vietnamese or English, then print, save as PDF or download pictures (one long picture, or one per part).","rep||rx_s"],
+ ["Reports","One page for every report","Reports are in the Lessons tab: press 📄 Reports for parents at the top (📒 Lessons takes you back; the student you chose stays). A report puts together, in any mix: 📒 a lesson report (one lesson, or the whole month, with or without your lesson comment), exercise results, ⭐ daily practice and your comment. The lesson comes first; the rest starts on a new page. Choose Vietnamese or English, then print, save as PDF or download pictures (one long picture, or one per part).","rep||rx_s"],
  ["Reports","Exercise results for parents","Choose a student and exercises, show only mistakes or all questions, pick the language, add a comment, then print, save as PDF, download pictures (one long picture or one per exercise) or share. The results table and the number of attempts are only about the questions the site checks. Writing (open) questions are a separate part below the table: the question, the student’s answer and your feedback; after a rewrite, each version is listed with its own number and date (“Version 1”, “Version 2” / “Lần viết 1”, “Lần viết 2”). A hand-in that only rewrote writing is not an attempt in the table.","rep||rx_go"],
  ["Settings","Email alerts","Get an email when a student hands in work (and when it is late).","set||nf_email"],
  ["Settings","Vocabulary reviews","Settings for spaced repetition: 2 or 4 review buttons, how often a card asks students to type the word, what a typing card shows, strict or forgiving spelling, new words and reviews a day, and different settings for one student. New words come in the list’s order (top to bottom). Reviews: the most overdue words are chosen first, then shown in a random order so students can’t answer from the order. A wrong word comes back at the end of the session.","set||srs_btn"],
