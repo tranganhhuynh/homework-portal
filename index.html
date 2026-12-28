@@ -322,6 +322,9 @@ table.stk tbody tr:nth-child(even) td{background:#f6fbff}
 <script src="config.js"></script>
 <script>
 const day=86400000, iso=d=>new Date(d).toISOString().slice(0,10);
+/* "today" is always the Vietnam day (UTC+7), also between 00:00 and 07:00 when the world (UTC) date is still yesterday (fixed 29 Dec 2026) */
+const vnDay=(off=0)=>new Date(Date.now()+7*36e5+off*864e5).toISOString().slice(0,10);
+const dayAdd=(d,n)=>{const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let S,user=null,tab="todo",open=null,view=null;
 
@@ -522,7 +525,7 @@ async function fAddItems(fid,list){if(!list.length)return;const rows=list.map(([
 async function fRemoveItem(fid,kind,id){await q(sb.from("folder_items").delete().eq("folder_id",fid).eq("kind",kind).eq("item_id",id));S.fitems=S.fitems.filter(r=>!(r.folder_id===fid&&r.kind===kind&&r.item_id===id))}
 async function fSetItemFolders(kind,id,want){const have=fOfItem(kind,id),add=want.filter(x=>!have.includes(x)&&fById(x)),del=have.filter(x=>!want.includes(x));
  for(const f of add)await fAddItems(f,[[kind,id]]);for(const f of del)await fRemoveItem(f,kind,id);return{add,del}}
-function fDue0(sid){const n=typeof lesNextDay==="function"?lesNextDay(sid,iso(Date.now()),false):"";return n||iso(Date.now()+7*86400000)}
+function fDue0(sid){const n=typeof lesNextDay==="function"?lesNextDay(sid,vnDay(),false):"";return n||vnDay(7)}
 function fGive(kind,id,sid,due){const it=fItem(kind,id);if(!it)return false;
  if(kind==="ex"){if(it.assigned.includes(sid))return false;it.assigned=[...it.assigned,sid];delAssign=delAssign.filter(x=>!(x.e===id&&x.s===sid));it.dues=it.dues||{};const d=due||fDue0(sid);if(d&&d!==it.due)it.dues[sid]=d;return true}
  const cur=new Set(S.students.filter(s=>canSee(it,s)).map(s=>s.id));if(cur.has(sid))return false;cur.add(sid);it.to=[...cur];return true}
@@ -756,8 +759,8 @@ function taskHTML(t,id){
  }
  return `<p><button id="back">Back to list</button></p><div class="panel"><div class="row" style="justify-content:space-between"><h2>${esc(t.title)}</h2>${badge(st)}</div><p class="sub">Due ${fmt(dueOf(t,id))}</p><p>${fmtText(t.desc)}</p>${body}${foot}${fbQ(t.id,id,-1)}</div>`;
 }
-let qb={title:"",desc:"",due:iso(Date.now()+7*day),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]};
-const resetQb=()=>{qb={title:"",desc:"",due:iso(Date.now()+7*day),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]}};
+let qb={title:"",desc:"",due:vnDay(7),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]};
+const resetQb=()=>{qb={title:"",desc:"",due:vnDay(7),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]}};
 let qg={rid:"",from:0,to:1,n:10,topics:null};
 function qlistGenHTML(){
  const rs=S.res.filter(r=>r.type==="vocab"||r.type==="wordforms").sort((x,y)=>cmpName(x.title,y.title));
@@ -804,7 +807,7 @@ function qbRead(){const $$=s=>document.querySelectorAll(s);if(!document.querySel
  $$(".qa").forEach(e=>{if(e.checked)qb.qs[+e.dataset.i].a=+e.value});
  $$(".qf").forEach(e=>qb.qs[+e.dataset.i].a=e.value)}
 /* "Who can see this" when creating an exercise: each student's due date starts at their next usual lesson. */
-const whoDue0=sid=>lesNextDay(sid,iso(Date.now()),false,false)||qb.due;
+const whoDue0=sid=>lesNextDay(sid,vnDay(),false,false)||qb.due;
 function whoHTML(){if(qb.editId)return"";const w=qb.who||"none",due=qb.whoDue||(qb.whoDue={}),sel=qb.whoSel||(qb.whoSel=[]);
  const list=w==="none"?"":`<div class="note" style="margin-top:8px"><div class="sub" style="margin-bottom:6px">${w==="all"?"Every student gets it.":"Tick the students who get it."} Each due date starts at the student’s next usual lesson (set in Lessons); you can change it.</div>${S.students.length?S.students.slice().sort((a,b)=>cmpName(a.name,b.name)).map(st=>{const on=w==="all"||sel.includes(st.id),d=due[st.id]||whoDue0(st.id),usual=lesDays(st.id).length;
   return `<div class="row" style="align-items:center;margin:4px 0;gap:10px"><label class="pick" style="margin:0;min-width:150px"><input type="checkbox" class="qwho_s" data-sid="${st.id}" ${on?"checked":""} ${w==="all"?"disabled":""}><span>${esc(st.name)}</span></label><label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">Due <input type="date" class="qwho_d" data-sid="${st.id}" value="${esc(d)}" ${on?"":"disabled"} style="width:auto" aria-label="Due date for ${esc(st.name)}"></label><span class="sub">${usual?"next lesson":"no usual days set"}</span></div>`}).join(""):`<div class="sub">No students yet.</div>`}</div>`;
@@ -1397,7 +1400,7 @@ async function loadAll(uid,keep,silent){
   else{try{const r=await q(sb.rpc("my_lesson_times"));if(r){s2.lsheet[me.id]={days:r.days||"",start:r.start||"",end:r.end||""};if(r.next)s2.lnext[me.id]=r.next;if(Array.isArray(r.breaks)){s2.lbreaks=r.breaks.map(b=>({id:b.id,sid:b.all?null:me.id,start_day:b.start_day,back_day:b.back_day,note:b.note||"",tell_now:b.tell_now!==false}));s2.lbrOk=true}}s2.lnextOk=true}catch(e){}}
   /* planned breaks (update-49), teacher: breaks that ended more than 30 days ago are tidied away */
   if(T){s2.lbreaks=[];s2.lbrOk=false;try{s2.lbreaks=((await q(sb.from("lesson_breaks").select("*").order("start_day")))||[]).map(b=>({id:b.id,sid:b.student_id||null,start_day:b.start_day,back_day:b.back_day,note:b.note||"",tell_now:b.tell_now!==false}));s2.lbrOk=true;
-   const old=s2.lbreaks.filter(b=>b.back_day<iso(Date.now()-30*864e5));if(old.length){try{await q(sb.from("lesson_breaks").delete().in("id",old.map(b=>b.id)))}catch(e){}}}catch(e){}}
+   const old=s2.lbreaks.filter(b=>b.back_day<vnDay(-30));if(old.length){try{await q(sb.from("lesson_breaks").delete().in("id",old.map(b=>b.id)))}catch(e){}}}catch(e){}}
   s2.labels={};s2.labelsOk=false;s2.folders=[];s2.fitems=[];s2.foldersOk=false;if(T){try{s2.folders=await q(sb.from("folders").select("id,parent_id,name,student_id"));s2.fitems=await q(sb.from("folder_items").select("folder_id,kind,item_id").range(0,49999));s2.foldersOk=true}catch(e){s2.folders=[];s2.fitems=[]}}
   let fbr=[];try{fbr=await q(sb.from("feedback").select("*"))}catch(e){}
   s2.fblog=[];try{s2.fblog=(await q(sb.from("feedback_log").select("exercise_id,student_id,item,comment,mark,written_at")))||[]}catch(e){s2.fblog=[]}   /* update-50: feedback on earlier writing versions */
@@ -1535,7 +1538,7 @@ function asgFix(n,col,last,first){first=first||240;const w=first+n*col+(last||0)
 }
 function exMatrixHTML(){
  if(!S.students.length)return `<div class="panel empty">Add students first.</div>`;
- const f=mf.ex,from=f.days?iso(Date.now()-f.days*86400000):"0000",qn=nrmS((f.q||"").trim());
+ const f=mf.ex,from=f.days?vnDay(-f.days):"0000",qn=nrmS((f.q||"").trim());
  let ts=S.tasks.filter(t=>(f.show==="arch"?t.archived:!t.archived)&&lastDue(t)>=from&&(!qn||nrmS(t.title).includes(qn))&&fldPass("ex",t.id,f.folder)).sort(sortBy("ex",x=>x.title,x=>lastDue(x)));
  if(f.show==="none")ts=ts.filter(t=>!t.assigned.length);
  if(f.show==="some")ts=ts.filter(t=>t.assigned.length);
@@ -1726,7 +1729,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&lbx){lbx=null;lbxRe
 /* Live previews below the editors: exercises and resources */
 const lpStrip=h=>String(h).replace(/<p><button id="back">Back to list<\/button><\/p>/,"").replace(/ id="/g,' data-pvid="').replace(/ for="/g,' data-pvfor="').replace(/<details(?![^>]*\bopen\b)/g,'<details open');
 function lpExercise(){
- const t={id:"__pv",title:(qb.title||"").trim()||"(No title yet)",desc:qb.desc||"",due:qb.due||iso(Date.now()),kind:qb.kind==="link"?"link":"quiz",url:qb.url||"",assigned:[],maxRetries:qb.retries,
+ const t={id:"__pv",title:(qb.title||"").trim()||"(No title yet)",desc:qb.desc||"",due:qb.due||vnDay(),kind:qb.kind==="link"?"link":"quiz",url:qb.url||"",assigned:[],maxRetries:qb.retries,
   quiz:qb.kind==="link"?undefined:(qb.qs||[]).map(q=>({...q,o:q.o?q.o.slice():q.o}))};
  if(t.kind==="quiz"&&!t.quiz.length)return `<div class="sub">Add a question to see the preview.</div>`;
  return (qb.shq||qb.sho?`<p class="sub">You chose to shuffle, so each student sees a different order. The preview shows your order.</p>`:"")+taskHTML(t,"__pvstudent");
@@ -1860,7 +1863,7 @@ const brkFor=sid=>(S.lbreaks||[]).filter(b=>!b.sid||b.sid===sid);
 const inBreak=(sid,v)=>brkFor(sid).some(b=>b.start_day<=v&&v<b.back_day);
 const brkLast=b=>iso(Date.parse(b.back_day+"T12:00:00")-864e5);
 /* the break students are told about: "now" ones until they end; the others once the next lesson is after the break */
-function brkShown(sid,n){const t=iso(Date.now());return brkFor(sid).filter(b=>b.back_day>t&&(b.tell_now||(n&&n.day>=b.back_day&&b.start_day<=n.day))).sort((a,b)=>a.start_day.localeCompare(b.start_day))[0]||null}
+function brkShown(sid,n){const t=vnDay();return brkFor(sid).filter(b=>b.back_day>t&&(b.tell_now||(n&&n.day>=b.back_day&&b.start_day<=n.day))).sort((a,b)=>a.start_day.localeCompare(b.start_day))[0]||null}
 function brkLine(b){return `🏖️ No lessons ${esc(fmt(b.start_day))}${brkLast(b)!==b.start_day?" – "+esc(fmt(brkLast(b))):""}.${b.note?" Note from Ms Anh: "+esc(b.note):""}`}
 function nlUsualAfter(sid,now,skipTo){const sc=lesSched(sid);if(!Object.keys(sc).length)return null;
  for(let k=0;k<400;k++){const d=new Date(now);d.setHours(12,0,0,0);d.setDate(d.getDate()+k);const v=iso(d.getTime()),x=sc[d.getDay()];
@@ -1868,7 +1871,7 @@ function nlUsualAfter(sid,now,skipTo){const sc=lesSched(sid);if(!Object.keys(sc)
 function nlNext(sid,now){now=now||Date.now();const ov=(S.lnext||{})[sid];
  if(ov&&ov.day&&nlEndMs(ov.day,ov.end_t,ov.start_t)>now)return{day:ov.day,s:ov.start_t||"",e:ov.end_t||"",note:ov.note||"",changed:true};
  const skip=ov&&ov.day?[ov.day,ov.replaces||""].sort().pop():"";return nlUsualAfter(sid,now,skip)}
-function nlText(n){const t=iso(Date.now()),tm=iso(Date.now()+86400000),hm=nlTimes(n.s,n.e);
+function nlText(n){const t=vnDay(),tm=vnDay(1),hm=nlTimes(n.s,n.e);
  return (n.day===t?"today":n.day===tm?"tomorrow":fmt(n.day))+(hm?", "+hm:"")}
 function nlUsualTxt(sid){const sc=lesSched(sid),ks=Object.keys(sc).map(Number).sort((a,b)=>((a+6)%7)-((b+6)%7));if(!ks.length)return"";
  const D=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],g={};ks.forEach(k=>{const t=nlTimes(sc[k].s,sc[k].e);(g[t]=g[t]||[]).push(D[k])});
@@ -1884,14 +1887,14 @@ function nlHTML(){if(!S.lnextOk)return `<div class="panel" id="nlbox"><h2>📅 N
  h+=brkHTML(studs);
  
  h+=`<div class="scroll"><table class="stk vauto"><thead><tr><th>Student</th><th>Usual days</th><th>Next lesson</th><th></th></tr></thead><tbody>${studs.map(s=>{const u=nlUsualTxt(s.id),n=nlNext(s.id),ov=(S.lnext||{})[s.id],act=n&&n.changed;
-   return `<tr><td>${esc(s.name)}</td><td>${u?esc(u):`<span class="sub">No usual days yet</span>`}</td><td>${n?`${esc(fmt(n.day))}${nlTimes(n.s,n.e)?", "+esc(nlTimes(n.s,n.e)):""}${act?` <span class="lchip" style="background:#FAEEDA;color:#633806">changed</span>`:""}${n&&!act&&brkFor(s.id).some(b=>b.back_day<=n.day&&b.back_day>iso(Date.now())&&b.start_day<=n.day)?` <span class="lchip" style="background:#fff3c4;color:#5a4300">🏖️ after the break</span>`:""}${act&&n.note?`<div class="sub">“${esc(n.note)}”</div>`:""}`:`<span class="sub">${u?"–":"Set usual days in the student’s settings"}</span>`}</td><td><div class="rowact">${n||u?`<button data-nlch="${s.id}">Change</button>`:""}${act?`<button data-nlundo="${s.id}">Undo change</button>`:""}</div></td></tr>`+
+   return `<tr><td>${esc(s.name)}</td><td>${u?esc(u):`<span class="sub">No usual days yet</span>`}</td><td>${n?`${esc(fmt(n.day))}${nlTimes(n.s,n.e)?", "+esc(nlTimes(n.s,n.e)):""}${act?` <span class="lchip" style="background:#FAEEDA;color:#633806">changed</span>`:""}${n&&!act&&brkFor(s.id).some(b=>b.back_day<=n.day&&b.back_day>vnDay()&&b.start_day<=n.day)?` <span class="lchip" style="background:#fff3c4;color:#5a4300">🏖️ after the break</span>`:""}${act&&n.note?`<div class="sub">“${esc(n.note)}”</div>`:""}`:`<span class="sub">${u?"–":"Set usual days in the student’s settings"}</span>`}</td><td><div class="rowact">${n||u?`<button data-nlch="${s.id}">Change</button>`:""}${act?`<button data-nlundo="${s.id}">Undo change</button>`:""}</div></td></tr>`+
     (NL.edit===s.id?`<tr><td colspan="4">${nlFormHTML(s,n)}</td></tr>`:"")}).join("")}</tbody></table></div></div>`;
  return h}
 /* 🏖️ Breaks planned ahead (update-49) */
 let BRK={edit:null,open:false};
 function brkHTML(studs){if(!S.lbrOk)return `<div class="note">To plan breaks ahead, run <b>update-49.sql</b> once in Supabase.</div>`;
- const t=iso(Date.now()),L=(S.lbreaks||[]).filter(b=>b.back_day>t).sort((a,b)=>a.start_day.localeCompare(b.start_day)),nm=sid=>{const x=S.students.find(y=>y.id===sid);return x?esc(x.name):"(removed student)"};
- const form=b=>{b=b||{sid:null,start_day:iso(Date.now()+864e5),back_day:iso(Date.now()+15*864e5),note:"",tell_now:true};return `<div class="note" id="brkform"><h3 style="margin-top:0">${BRK.edit&&BRK.edit!=="new"?"Edit break":"Add a break"}</h3>
+ const t=vnDay(),L=(S.lbreaks||[]).filter(b=>b.back_day>t).sort((a,b)=>a.start_day.localeCompare(b.start_day)),nm=sid=>{const x=S.students.find(y=>y.id===sid);return x?esc(x.name):"(removed student)"};
+ const form=b=>{b=b||{sid:null,start_day:vnDay(1),back_day:vnDay(15),note:"",tell_now:true};return `<div class="note" id="brkform"><h3 style="margin-top:0">${BRK.edit&&BRK.edit!=="new"?"Edit break":"Add a break"}</h3>
   <div class="grid2"><div><label for="brk_who" style="margin-top:0">Who</label><select id="brk_who"><option value="">All students</option>${studs.map(s=>`<option value="${s.id}" ${b.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div>
   <div><label for="brk_note" style="margin-top:0">Note for students (optional)</label><input id="brk_note" maxlength="300" value="${esc(b.note||"")}" placeholder="e.g. Ms Anh is on holiday. Keep reviewing your words!"></div>
   <div><label for="brk_from">First day with no lessons</label><input type="date" id="brk_from" value="${b.start_day}"></div><div><label for="brk_back">Lessons start again on</label><input type="date" id="brk_back" value="${b.back_day}"></div></div>
@@ -1909,12 +1912,12 @@ function bindBRK(){const g=id=>document.getElementById(id);
  document.querySelectorAll("[data-brkdel]").forEach(b=>b.onclick=async()=>{const x=(S.lbreaks||[]).find(y=>y.id===b.dataset.brkdel);if(!x||!confirm(`Delete the break ${fmt(x.start_day)} – ${fmt(brkLast(x))}? Lessons on those days will show again.`))return;
   try{await q(sb.from("lesson_breaks").delete().eq("id",x.id));S.lbreaks=S.lbreaks.filter(y=>y.id!==x.id);BRK.edit=null;NL.msg="Break deleted.";render()}catch(e){say("Could not delete the break: "+(e.message||e))}});
  if(g("brk_save"))g("brk_save").onclick=async()=>{const from=g("brk_from").value,back=g("brk_back").value,sid=g("brk_who").value||null,note=(g("brk_note").value||"").trim().slice(0,300)||null,tell_now=((document.querySelector('input[name="brk_tell"]:checked')||{}).value||"now")==="now";
-  if(!from||!back)return say("Choose both dates.");if(back<=from)return say("“Lessons start again on” must be after the first day with no lessons.");if(back<iso(Date.now()))return say("This break is already over. Choose later dates.");
+  if(!from||!back)return say("Choose both dates.");if(back<=from)return say("“Lessons start again on” must be after the first day with no lessons.");if(back<vnDay())return say("This break is already over. Choose later dates.");
   const row={student_id:sid,start_day:from,back_day:back,note,tell_now};
   try{if(BRK.edit&&BRK.edit!=="new"){await q(sb.from("lesson_breaks").update(row).eq("id",BRK.edit));const x=S.lbreaks.find(y=>y.id===BRK.edit);Object.assign(x,{sid,start_day:from,back_day:back,note:note||"",tell_now})}
    else{const r=await q(sb.from("lesson_breaks").insert(row).select("id"));S.lbreaks.push({id:(r&&r[0]&&r[0].id)||("b"+Date.now()),sid,start_day:from,back_day:back,note:note||"",tell_now})}
    BRK.edit=null;NL.msg=`Break saved: no lessons ${esc(fmt(from))} – ${esc(fmt(iso(Date.parse(back+"T12:00:00")-864e5)))}${sid?" for "+esc((S.students.find(x=>x.id===sid)||{}).name||""):" for all students"}.`;render()}catch(e){say("Could not save the break: "+(e.message||e))}}}
-function nlFormHTML(s,n){const sc=lesSched(s.id),cur=n||{day:iso(Date.now()+86400000),s:"",e:""},ov=(S.lnext||{})[s.id];
+function nlFormHTML(s,n){const sc=lesSched(s.id),cur=n||{day:vnDay(1),s:"",e:""},ov=(S.lnext||{})[s.id];
  const base=n&&n.changed&&ov&&ov.replaces?ov.replaces:cur.day,after=nlUsualAfter(s.id,nlEndMs(cur.day,cur.e,cur.s)+60000,[cur.day,base].sort().pop());
  return `<div class="note" id="nlform"><h3 style="margin-top:0">Change ${esc(s.name)}’s next lesson${n?" ("+esc(fmt(cur.day))+")":""}</h3>
   <label class="pick"><input type="radio" name="nl_mode" value="move" ${NL.mode==="move"?"checked":""}> Move it to</label>
@@ -2008,7 +2011,7 @@ function cmhLast(sid,day,id){return lesOf(sid).find(l=>l.day<day&&l.id!==id)||nu
 function cmhWebText(sid,last){if(!last)return"";const L=(last.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(Boolean);if(!L.length)return"";
  return "Bài trên web: "+L.map(t=>{const b=sub(t.id,sid),st=status(t,sid)[0],n=autoN(t);
   const r=b.status==="submitted"?(n?"đạt "+b.score+"/"+n:"đã nộp")+(st==="late"?" (nộp muộn)":""):st==="draft"?"đang làm dở":"chưa làm";return t.title+": "+r}).join("; ")+"."}
-function cmhHTML(s){const f=les.form,last=cmhLast(s.id,f.day||iso(Date.now()),f.id),c=les.cmh||(les.cmh={attn:[],advice:[]});
+function cmhHTML(s){const f=les.form,last=cmhLast(s.id,f.day||vnDay(),f.id),c=les.cmh||(les.cmh={attn:[],advice:[]});
  const sel=(k,lab)=>`<div><label for="cmh_${k}" style="margin-top:0">${esc(lab)}</label><select id="cmh_${k}" class="cmh_s" data-k="${k}" style="width:auto;max-width:100%"><option value="">—</option>${cphList(k).map(v=>`<option ${c[k]===v?"selected":""}>${esc(v)}</option>`).join("")}</select></div>`;
  const chk=(k,lab)=>`<div style="margin-top:8px"><div class="sub" style="margin-bottom:4px">${esc(lab)}</div><div class="row" style="gap:6px">${cphList(k).map(v=>`<label class="pick" style="margin:0"><input type="checkbox" class="cmh_c" data-k="${k}" value="${esc(v)}" ${(c[k]||[]).includes(v)?"checked":""}><span>${esc(v)}</span></label>`).join("")}</div></div>`;
  const web=cmhWebText(s.id,last);
@@ -2025,7 +2028,7 @@ function cmhHTML(s){const f=les.form,last=cmhLast(s.id,f.day||iso(Date.now()),f.
 let CPHE=false;
 document.addEventListener("click",e=>{const t=e.target;if(!t)return;if(t.id==="cmh_edph"){CPHE=!CPHE;render();setTimeout(()=>{const x=document.getElementById("cphset");if(x)x.scrollIntoView({block:"nearest"})},30)}else if(t.id==="cph_x"){CPHE=false;render()}});
 function cmhBuild(s){const f=les.form,c=les.cmh||{},name=s.name,low=x=>x?x.charAt(0).toLowerCase()+x.slice(1):"",cap=x=>x?x.charAt(0).toUpperCase()+x.slice(1):"",dot=x=>/[.!?]$/.test(x)?x:x+".";
- const last=cmhLast(s.id,f.day||iso(Date.now()),f.id),web=document.getElementById("cmh_web")&&document.getElementById("cmh_web").checked?cmhWebText(s.id,last):"";
+ const last=cmhLast(s.id,f.day||vnDay(),f.id),web=document.getElementById("cmh_web")&&document.getElementById("cmh_web").checked?cmhWebText(s.id,last):"";
  const content=plainFmt(document.getElementById("lf_c")?document.getElementById("lf_c").value:f.content||"").split("\n").map(x=>x.trim()).filter(Boolean).join("; ");
  const parts=[
   ["Bài tập về nhà",[...cphList("hwtype").filter(ty=>(c.hw||{})[ty]).map(ty=>ty+": "+low(c.hw[ty])),web]],
@@ -2064,7 +2067,7 @@ function lesFormHTML(s){
  const mine=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived).sort((a,b)=>dueOf(b,s.id).localeCompare(dueOf(a,s.id))).slice(0,40);
  const extra=(f.hw_ex||[]).map(id=>S.tasks.find(t=>t.id===id)).filter(t=>t&&!mine.includes(t));
  const exs=extra.concat(mine),others=S.tasks.filter(t=>!t.archived&&!exs.includes(t)).sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:"base"}));
- const defDue=t=>f.hw_due[t.id]||(t.assigned.includes(s.id)?dueOf(t,s.id):(lesNextDay(s.id,f.day||iso(Date.now()),false,false)||iso(new Date((f.day||iso(Date.now()))+"T12:00:00").getTime()+7*864e5)));
+ const defDue=t=>f.hw_due[t.id]||(t.assigned.includes(s.id)?dueOf(t,s.id):(lesNextDay(s.id,f.day||vnDay(),false,false)||iso(new Date((f.day||vnDay())+"T12:00:00").getTime()+7*864e5)));
  return `<div class="panel" id="lesform" style="margin:10px 0;border:2px solid var(--acc)"><h3 style="margin-top:0">${f.id?"Edit lesson":"New lesson"} · ${esc(s.name)}</h3>
   <div class="row dtrow"><div><label for="lf_d" style="margin-top:0">Date</label><input type="date" id="lf_d" value="${esc(f.day)}"></div><div><label for="lf_s" style="margin-top:0">Start</label><input type="time" id="lf_s" value="${esc(f.start_t)}"></div><div><label for="lf_e" style="margin-top:0">End</label><input type="time" id="lf_e" value="${esc(f.end_t)}"></div><div><label for="lf_tot" style="margin-top:0">Total</label><output id="lf_tot" for="lf_s lf_e" aria-live="polite" class="lftot" ${lesBySes(s.id)?`data-ses="1"`:""}>${lesBySes(s.id)?"1 session":lesTotTxt(f.start_t,f.end_t)}</output></div></div>
   <label for="lf_c">Lesson (Nội dung)</label><textarea id="lf_c" class="fmt" style="min-height:70px">${esc(f.content)}</textarea>
@@ -2249,7 +2252,7 @@ function bindLes(){
  document.querySelectorAll("[data-lprm]").forEach(b=>b.onclick=()=>repFromMonth(les.sid,b.dataset.lprm));
  if(g("les_tidy"))g("les_tidy").onclick=()=>lesTidy([les.sid]);
  if(g("les_tidyall"))g("les_tidyall").onclick=()=>lesTidy(S.students.map(x=>x.id));
- if(g("les_add"))g("les_add").onclick=()=>{les.cmh=null;const last=lesOf(les.sid)[0],sh=lesSheet(les.sid);const nd=lesNextDay(les.sid,iso(Date.now()),true,true),ovx=(S.lnext||{})[les.sid],sc=nd&&ovx&&ovx.day===nd&&(ovx.start_t||ovx.end_t)?{s:ovx.start_t||"",e:ovx.end_t||""}:nd?lesSched(les.sid)[new Date(nd+"T12:00:00").getDay()]:null;les.form={id:null,day:nd||iso(Date.now()),start_t:(sc&&sc.s)||sh.start||(last?last.start_t:""),end_t:(sc&&sc.e)||sh.end||(last?last.end_t:""),content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
+ if(g("les_add"))g("les_add").onclick=()=>{les.cmh=null;const last=lesOf(les.sid)[0],sh=lesSheet(les.sid);const nd=lesNextDay(les.sid,vnDay(),true,true),ovx=(S.lnext||{})[les.sid],sc=nd&&ovx&&ovx.day===nd&&(ovx.start_t||ovx.end_t)?{s:ovx.start_t||"",e:ovx.end_t||""}:nd?lesSched(les.sid)[new Date(nd+"T12:00:00").getDay()]:null;les.form={id:null,day:nd||vnDay(),start_t:(sc&&sc.s)||sh.start||(last?last.start_t:""),end_t:(sc&&sc.e)||sh.end||(last?last.end_t:""),content:"",homework:"",hw_ex:[],comment:""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})};
  document.querySelectorAll("[data-lesmore]").forEach(b=>b.onclick=()=>{les.menu=les.menu===b.dataset.lesmore?"":b.dataset.lesmore;render()});
  document.querySelectorAll("[data-led]").forEach(b=>b.onclick=()=>{les.menu="";les.cmh=null;const l=S.lessons.find(x=>x.id===b.dataset.led);if(!l)return;les.form={id:l.id,oldDay:l.day,day:l.day,start_t:l.start_t,end_t:l.end_t,content:l.content,homework:l.homework,hw_ex:(l.hw_ex||[]).slice(),comment:(S.lcom||{})[l.id]||""};les.msg="";render();const d=g("lesform");if(d)d.scrollIntoView({behavior:"smooth"})});
  document.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.ldel);if(!l)return;const sh=lesSheet(l.student_id);
@@ -2327,7 +2330,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-21T19:15";
+const APP_VER="2026-12-29T05:30";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2503,7 +2506,7 @@ let ovMode="stu",ovF={student:"",status:"all",q:"",days:0},ovOpen={},ovSel=new S
 const ovCat=(t,sid)=>({c:status(t,sid)[0],retry:!!sub(t.id,sid).retry});
 const ovMatch=(f,it)=>f==="all"||(f==="attn"&&(it.c==="overdue"||it.c==="late"))||(f==="todo"&&it.c==="todo")||(f==="draft"&&it.c==="draft")||(f==="ontime"&&it.c==="submitted"&&!it.retry)||(f==="late"&&it.c==="late")||(f==="overdue"&&it.c==="overdue")||(f==="redo"&&it.retry);
 function ovItems(){
- const from=ovF.days?iso(Date.now()-ovF.days*86400000):"0000",qn=nrmS((ovF.q||"").trim());
+ const from=ovF.days?vnDay(-ovF.days):"0000",qn=nrmS((ovF.q||"").trim());
  return S.tasks.filter(t=>t.assigned.length&&!t.archived&&(!qn||nrmS(t.title).includes(qn)))
   .flatMap(t=>t.assigned.filter(id=>S.students.some(s=>s.id===id)&&(!ovF.student||ovF.student===id)&&dueOf(t,id)>=from).map(id=>Object.assign({t,sid:id},ovCat(t,id))));
 }
@@ -2579,7 +2582,7 @@ let pg={sid:"all",days:84},revLoading=false;
 const pctTxt=v=>v==null?"n/a":v+"%";
 const ddmm=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
 function pgRows(sid,days){
- const from=days?iso(Date.now()-days*86400000):"0000-01-01";
+ const from=days?vnDay(-days):"0000-01-01";
  return S.tasks.filter(t=>t.assigned.includes(sid)&&dueOf(t,sid)>=from).sort(SORT.pg==="due"?(a,b)=>dueOf(a,sid).localeCompare(dueOf(b,sid)):byTitle("pg",x=>x.title)).map(t=>{
   const b=sub(t.id,sid),st=status(t,sid),done=b.status==="submitted",n=t.kind==="quiz"?autoN(t):0,scored=!!(n&&done);
   const h0=(b.history&&b.history.length)?b.history[0]:(done?{ans:b.ans||[],wrong:b.wrong||[]}:null);
@@ -3069,7 +3072,7 @@ function exBlock(t,sid,T,lang,mode){
 /* Reports (18 Dec 2026, Anh: Lesson reports and Parent reports merged): a lesson or month report first, then exercise
    results, daily practice and the comment (on a new page after the lesson part, as the old lesson report did) */
 function lesPartHTML(stu,lang){if(!rx.lesOn)return"";const save=pv;
- try{pv=rx.lesK==="lesm"?{kind:"lesm",id:stu.id,ym:rx.lesYm||iso(Date.now()).slice(0,7),lang,cm:rx.lcm!==false,noEx:true}:{kind:"les",id:rx.lesId,lang,cm:rx.lcm!==false,noEx:true};
+ try{pv=rx.lesK==="lesm"?{kind:"lesm",id:stu.id,ym:rx.lesYm||vnDay().slice(0,7),lang,cm:rx.lcm!==false,noEx:true}:{kind:"les",id:rx.lesId,lang,cm:rx.lcm!==false,noEx:true};
   const l=rx.lesK==="lesm"?null:S.lessons.find(x=>x.id===rx.lesId);if(rx.lesK!=="lesm"&&(!l||l.student_id!==stu.id))return"";
   const r=pvLesSheet();return r?r.html:""}finally{pv=save}}
 function exReport(stu){
@@ -3089,7 +3092,7 @@ function rxPickerHTML(stu,list){
   `<label for="rx_m">Show</label><select id="rx_m"><option value="mistakes" ${rx.mode!=="all"?"selected":""}>Mistakes only</option><option value="all" ${rx.mode==="all"?"selected":""}>All questions</option></select>`+(stu?`</div>`:"");
 }
 function lesPickHTML(stu){const L=lesOf(stu.id).slice().sort((a,b)=>(b.day+(b.start_t||"")).localeCompare(a.day+(a.start_t||""))),M=[...new Set(L.map(l=>l.day.slice(0,7)))];
- if(!rx.lesId&&L[0])rx.lesId=L[0].id;if(!rx.lesYm)rx.lesYm=M[0]||iso(Date.now()).slice(0,7);
+ if(!rx.lesId&&L[0])rx.lesId=L[0].id;if(!rx.lesYm)rx.lesYm=M[0]||vnDay().slice(0,7);
  return `<div class="note" style="margin:12px 0"><label style="margin:0;font-weight:600"><input type="checkbox" id="rx_les" ${rx.lesOn?"checked":""} style="width:auto"> 📒 Lesson report</label>
   ${rx.lesOn?(L.length?`<div class="row" style="margin:6px 0 0;align-items:center;gap:6px 14px"><label class="pick" style="margin:0"><input type="radio" name="rx_lk" value="les" ${rx.lesK!=="lesm"?"checked":""}> One lesson:</label><select id="rx_lid" style="width:auto">${L.map(l=>`<option value="${l.id}" ${l.id===rx.lesId?"selected":""}>${esc(fmt(l.day))}${lesTime(l)?", "+esc(lesTime(l)):""}${l.report_sent?" ✓ sent":""}</option>`).join("")}</select>
    <label class="pick" style="margin:0"><input type="radio" name="rx_lk" value="lesm" ${rx.lesK==="lesm"?"checked":""}> Month report:</label><select id="rx_lym" style="width:auto">${M.map(m=>`<option value="${m}" ${m===rx.lesYm?"selected":""}>${esc(lesMonthName(m))}</option>`).join("")}</select>
@@ -3114,7 +3117,7 @@ function exportHTML(){
 function repHTML(){return exportHTML()}
 async function exportImage(share){
  const el=document.getElementById("exrep");if(!el)return;const stu=S.students.find(s=>s.id===rx.sid);
- return saveImg(el,"results-"+(stu?stu.name:"student")+"-"+iso(Date.now()),share,imgMode())}
+ return saveImg(el,"results-"+(stu?stu.name:"student")+"-"+vnDay(),share,imgMode())}
 function bindRxPicker(read,redraw){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
   $$("[data-rxmv]").forEach(b=>b.onclick=()=>{read();const[i,dx]=b.dataset.rxmv.split("|").map(Number),j=i+dx;if(j<0||j>=rx.ids.length)return;const t=rx.ids[i];rx.ids[i]=rx.ids[j];rx.ids[j]=t;rx.manual=true;redraw()});
@@ -3422,7 +3425,7 @@ async function exportBackup(){
   try{let from=0,all=[];for(;;){const r=await q(sb.from(t).select("*").range(from,from+999));all=all.concat(r);if(r.length<1000)break;from+=1000}out.tables[t]=all}
   catch(e){out.missing.push(t)}
  }
- dlBlob("homework-portal-backup-"+iso(Date.now())+".json",new Blob([JSON.stringify(out)],{type:"application/json"}));
+ dlBlob("homework-portal-backup-"+vnDay()+".json",new Blob([JSON.stringify(out)],{type:"application/json"}));
  try{localStorage.setItem("bk_last",new Date().toISOString())}catch(e){}
  return out;
 }
@@ -3677,7 +3680,7 @@ const awayOf=(t,sid)=>(t.away||[]).includes(sid);
 const hasWork=b=>!!b&&(b.status==="submitted"||(b.ans&&b.ans.some(x=>x!=null&&x!==""))||!!b.text||!!b.hs);
 function bind21(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
- const soon=()=>iso(Date.now()+7*day);
+ const soon=()=>vnDay(7);
  $$("[data-ta]").forEach(b=>b.onclick=()=>{
   const[tid,sid]=b.dataset.ta.split("|"),t=S.tasks.find(x=>x.id===tid),s=S.students.find(x=>x.id===sid);
   t.dues=t.dues||{};
@@ -3733,8 +3736,8 @@ function bind(){
 /* ===== 🧠 Vocabulary reviews: spaced repetition (SM-2) ===== */
 const SRD={btn:2,typ:"some",spell:"strict",nNew:10,nMax:50,show:{m:true,ex:true,ty:true,hint:true}};
 const SRS={ses:null,more:false,uid:null,warned:false};
-const vnDay=(off=0)=>new Date(Date.now()+7*36e5+off*864e5).toISOString().slice(0,10);
-const dayAdd=(d,n)=>{const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+
+
 const dayDiff=(a,b)=>Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/864e5);
 async function qAll(build){let from=0,all=[];for(;;){const r=await q(build().range(from,from+999));all=all.concat(r||[]);if(!r||r.length<1000)break;from+=1000}return all}
 async function srsLoad(s2,T){
