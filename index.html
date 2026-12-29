@@ -220,7 +220,12 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .lcrumb button{background:none;border:none;padding:4px 6px;color:#1d4ed8;text-decoration:underline;font-size:inherit;min-height:0}
 .lbar{gap:8px;align-items:flex-end;margin-bottom:12px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
-.lgrid.lrow{margin-top:12px}
+.lgrid.lrow{margin-top:12px}.lbar .seg{margin-bottom:0!important}
+.lgrid.llist{display:block;border:1px solid var(--line);border-radius:14px;background:#fff}.lgh{margin:16px 0 6px;font-size:1rem}
+.ltile.lli,.lpin .ltile.lli{display:grid;grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"ic nm mo" "ic mt mo";column-gap:12px;align-items:center;min-height:52px;padding:7px 12px;border:0!important;border-radius:0;background:none;color:var(--ink)}
+.ltile.lli+.ltile.lli{border-top:1px solid var(--line)!important}.ltile.lli:first-child{border-radius:13px 13px 0 0}.ltile.lli:last-child{border-radius:0 0 13px 13px}.ltile.lli:only-child{border-radius:13px}.lpin .ltile.lli,.ltile.lli:hover{background:#f6f8fc;box-shadow:none}
+.lli .lic{grid-area:ic;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.25rem}.lli .lnm{grid-area:nm;margin:0}.lli .lmt{grid-area:mt;margin:0}.ltile.lli .lnm{padding-right:0}.ltile.lli .lmore{grid-area:mo;position:static;min-height:36px;font-size:1.2rem;margin:0}.lli.lmk .lnm{color:#2b6cb0}
+@media (min-width:760px){.ltile.lli,.lpin .ltile.lli{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 44px;grid-template-areas:"ic nm mt mo"}}
 .lpin .ltile.lfold{background:#f6f8fc}
 .ltile{position:relative;display:block;text-align:left;border-radius:14px;padding:12px 14px 12px;min-height:112px;border:1px solid rgba(0,0,0,.07);cursor:pointer;font:inherit;width:100%}
 .ltile.lfold{background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -376,11 +381,12 @@ const PREF_KEY="teacherFilters";let prefsLoaded=false,prefsLast="";
 function prefsLoad(){prefsLoaded=true;let p=null;try{p=JSON.parse(localStorage.getItem(PREF_KEY)||"null")}catch(e){}if(!p)return;
  const okS=(k,list)=>p.sort&&list.some(o=>o[0]===p.sort[k]);
  if(okS("ov",SD))SORT.ov=p.sort.ov;if(okS("ex",SD))SORT.ex=p.sort.ex;if(okS("rsc",SR))SORT.rsc=p.sort.rsc;if(p.sort&&["az","za"].includes(p.sort.stu))SORT.stu=p.sort.stu;if(p.sort&&["due","az","za"].includes(p.sort.pg))SORT.pg=p.sort.pg;
+ if(p.lay==="list"||p.lay==="grid")LIB.lay=p.lay;
  if(p.ov&&typeof p.ov.student==="string")ovF.student=p.ov.student;
  ["ex","rsc"].forEach(k=>{const v=p.mf&&p.mf[k];if(!v)return;if(typeof v.show==="string")mf[k].show=v.show;if(typeof v.folder==="string")mf[k].folder=v.folder});
  if(p.pg){if(typeof p.pg.sid==="string")pg.sid=p.pg.sid;if([0,28,84].includes(p.pg.days))pg.days=p.pg.days}}
 function prefsSave(){if(!user||user.role!=="teacher"||typeof isPreview!=="undefined"&&isPreview)return;
- const p=JSON.stringify({sort:{ov:SORT.ov,ex:SORT.ex,rsc:SORT.rsc,stu:SORT.stu,pg:SORT.pg},ov:{student:ovF.student},mf:{ex:{show:mf.ex.show,folder:mf.ex.folder},rsc:{show:mf.rsc.show,folder:mf.rsc.folder}},pg:{sid:pg.sid,days:pg.days}});
+ const p=JSON.stringify({sort:{ov:SORT.ov,ex:SORT.ex,rsc:SORT.rsc,stu:SORT.stu,pg:SORT.pg},ov:{student:ovF.student},mf:{ex:{show:mf.ex.show,folder:mf.ex.folder},rsc:{show:mf.rsc.show,folder:mf.rsc.folder}},pg:{sid:pg.sid,days:pg.days},lay:LIB.lay});
  if(p===prefsLast)return;prefsLast=p;try{localStorage.setItem(PREF_KEY,p)}catch(e){}}
 function render(){
  if(!prefsLoaded&&user&&user.role==="teacher")prefsLoad();else if(prefsLoaded)prefsSave();
@@ -491,7 +497,7 @@ function studentHTML(){
    S.folders [{id,parent_id,name,student_id}], S.fitems [{folder_id,kind:"ex"|"res",item_id}], S.foldersOk.
    A student's folder (student_id set) shows the student's current name, cannot be renamed or deleted, and is made
    automatically for every student. An item can be in many folders; removing it from a folder never deletes it. */
-let LIB={cur:null,view:"",allk:"ex",menu:"",add:false,nf:false,fopt:false,msg:"",take:null,sort:"new",q:"",addq:""};
+let LIB={lay:"grid",cur:null,view:"",allk:"ex",menu:"",add:false,nf:false,fopt:false,msg:"",take:null,sort:"new",q:"",addq:""};
 let MK="quiz",fbx=null;
 const FT={quiz:["Questions","#FAEEDA","#633806","📝"],link:["Game or activity link","#FBEAF0","#72243E","🎮"],html:["Uploaded page","#FAECE7","#712B13","🧩"],
  vocab:["Vocabulary list","#E1F5EE","#085041","🔤"],pdf:["PDF worksheet","#DFF3F7","#0B5563","📑"],wordforms:["Word forms","#E6F1FB","#0C447C","🔀"],text:["Text and pictures","#EEEDFE","#3C3489","📄"],grammar:["Grammar lesson","#EAF3DE","#27500A","📘"],rlink:["Link","#EFEFEF","#444444","🔗"]};
@@ -604,9 +610,16 @@ function fTile(kind,it){const ty=fTypeOf(kind,it),[tl,bg,fg,ic]=FT[ty],key=kind+
  const here=LIB.cur&&!LIB.q&&!LIB.view;
  const menu=open?`<div class="lmenu" role="menu">${fMenuHTML(kind,it,here,false)}</div>`:"";
  const where=(LIB.q||LIB.view)?fOfItem(kind,it.id).map(fPathTxt).sort(cmpName):[];
+ if(LIB.lay==="list")return `<div class="ltile lli ${kind==="ex"&&it.archived?"arch":""} ${open?"open":""}" data-ltile="${key}"><div class="lic" aria-hidden="true" style="background:${bg};color:${fg}">${ic}</div><div class="lnm">${esc(it.title)}</div><div class="lmt">${tl}${kind==="ex"&&it.archived?" · Archived":""} · ${who}${where.length?` · 📁 ${esc(where.join(" · "))}`:""}</div><button class="lmore" data-lmore="${key}" aria-expanded="${open}" aria-label="More actions for ${esc(it.title)}" title="More actions">⋯</button>${menu}</div>`;
  return `<div class="ltile ${kind==="ex"&&it.archived?"arch":""} ${open?"open":""}" style="background:${bg};color:${fg}" data-ltile="${key}"><button class="lmore" data-lmore="${key}" aria-expanded="${open}" aria-label="More actions for ${esc(it.title)}" title="More actions">⋯</button><div class="lic" aria-hidden="true">${ic}</div><div class="lnm">${esc(it.title)}</div><div class="lmt">${tl}${kind==="ex"&&it.archived?" · Archived":""}</div><div class="lmt">${who}</div>${where.length?`<div class="lmt">📁 ${esc(where.join(" · "))}</div>`:""}${menu}</div>`}
 function fFolderTile(f){const kids=fKids(f.id).length,n=fCount(f.id);
- return `<button class="ltile lfold" data-lgo="${f.id}"><div class="lic" aria-hidden="true">${f.student_id?"👤":"📁"}</div><div class="lnm">${esc(fName(f))}</div><div class="lmt">${kids?kids+" folder"+(kids===1?"":"s")+" · ":""}${n} item${n===1?"":"s"}</div></button>`}
+ return `<button class="ltile lfold ${LIB.lay==="list"?"lli":""}" data-lgo="${f.id}"><div class="lic" aria-hidden="true">${f.student_id?"👤":"📁"}</div><div class="lnm">${esc(fName(f))}</div><div class="lmt">${kids?kids+" folder"+(kids===1?"":"s")+" · ":""}${n} item${n===1?"":"s"}</div></button>`}
+/* Library grid or list (Anh, 29 Dec 2026). Same order in both: folders first, then items as sorted. In the list, sorted by Type, each type gets a heading with its number of items. */
+const lgCls=x=>"lgrid"+(LIB.lay==="list"?" llist":"")+(x?" "+x:"");
+function fGridHTML(fs,its){const F=fs.map(fFolderTile).join(""),I=L=>L.map(x=>fTile(x.kind,x.it)).join("");
+ if(LIB.lay!=="list"||LIB.sort!=="type"||!its.length)return `<div class="${lgCls()}">${F}${I(its)}</div>`;
+ const G=[];its.forEach(x=>{const k=fTypeOf(x.kind,x.it),g=G[G.length-1];if(g&&g.k===k)g.L.push(x);else G.push({k,L:[x]})});
+ return (F?`<div class="${lgCls()}">${F}</div>`:"")+G.map(g=>`<h3 class="lgh">${FT[g.k][0]} <span class="sub">(${g.L.length})</span></h3><div class="${lgCls()}">${I(g.L)}</div>`).join("")}
 function fItemsSorted(list){const by=LIB.sort,ts=x=>x.kind==="ex"?(String(x.it.id).replace(/\D/g,"")||"0"):String(madeAt(x.it)||"0");
  return list.slice().sort((a,b)=>by==="az"?cmpName(a.it.title,b.it.title):by==="type"?cmpName(FT[fTypeOf(a.kind,a.it)][0],FT[fTypeOf(b.kind,b.it)][0])||cmpName(a.it.title,b.it.title):by==="old"?ts(a).padStart(16,"0").localeCompare(ts(b).padStart(16,"0")):ts(b).padStart(16,"0").localeCompare(ts(a).padStart(16,"0")))}
 const fAllItems=()=>[...S.tasks.map(it=>({kind:"ex",it})),...S.res.map(it=>({kind:"res",it}))];
@@ -616,7 +629,7 @@ function libHTML(){
  const cur=LIB.cur&&fById(LIB.cur),stu=LIB.cur&&fStudentOf(LIB.cur);
  let h=`<div class="panel" id="libbox"><nav class="lcrumb" aria-label="Folder path"><button data-lgo="">Library</button>${LIB.cur?fPath(LIB.cur).map(f=>` <span aria-hidden="true">›</span> <button data-lgo="${f.id}">${esc(fName(f))}</button>`).join(""):""}${LIB.view?` <span aria-hidden="true">›</span> <b>${LIB.view==="none"?"Not in any folder":"Manage"}</b>`:""}</nav>`;
  if(LIB.view==="all")return h+libAllHTML(false);
- h+=`<div class="row lbar"><button id="lib_nf">📁+ New folder</button>${cur?`<button class="p" data-lmk="${cur.id}">➕ Create here</button><button id="lib_add">＋ Add items</button><button id="lib_fopt">Folder options</button>`:""}<div><label for="lib_sort" class="sub" style="margin:0">Sort</label><select id="lib_sort" style="width:auto">${mxOpt([["new","Newest first"],["old","Oldest first"],["az","A to Z"],["type","Type"]],LIB.sort)}</select></div><input id="lib_q" type="search" placeholder="Search the whole library" value="${esc(LIB.q)}" aria-label="Search the whole library" style="flex:1;min-width:180px"></div>`;
+ h+=`<div class="row lbar"><button id="lib_nf">📁+ New folder</button>${cur?`<button class="p" data-lmk="${cur.id}">➕ Create here</button><button id="lib_add">＋ Add items</button><button id="lib_fopt">Folder options</button>`:""}<div><label for="lib_sort" class="sub" style="margin:0">Sort</label><select id="lib_sort" style="width:auto">${mxOpt([["new","Newest first"],["old","Oldest first"],["az","A to Z"],["type","Type"]],LIB.sort)}</select></div>${subPills("data-llay",LIB.lay,[["grid","Grid"],["list","List"]],"Show the library as")}<input id="lib_q" type="search" placeholder="Search the whole library" value="${esc(LIB.q)}" aria-label="Search the whole library" style="flex:1;min-width:180px"></div>`;
  if(LIB.msg)h+=`<div class="note" role="status">${LIB.msg}${LIB.take?` <button id="lib_take">Also take it away from ${esc(LIB.take.name)}</button>`:""} <button id="lib_msgx" aria-label="Close">✕</button></div>`;
  if(LIB.nf)h+=`<div class="note"><label for="lib_nfn" style="margin-top:0">New folder${cur?" in “"+esc(fName(cur))+"”":""}</label><div class="row"><input id="lib_nfn" maxlength="80" placeholder="Folder name" style="flex:1;min-width:180px"><button class="p" id="lib_nfgo">Make folder</button><button id="lib_nfx">Cancel</button></div></div>`;
  if(LIB.fopt&&cur){const bad=[cur.id,...fDesc(cur.id)],opts=fAllOptions(bad);
@@ -631,14 +644,14 @@ function libHTML(){
   <p class="row"><button class="p" id="lib_addgo">Add to folder</button><button id="lib_addx">Cancel</button></p></div>`}
  const qn=nrmS((LIB.q||"").trim());
  if(qn){const hits=fItemsSorted(fAllItems().filter(x=>nrmS(x.it.title).includes(qn))),fh=(S.folders||[]).filter(f=>nrmS(fName(f)).includes(qn));
-  h+=`<p class="sub">${hits.length+fh.length} found for “${esc(LIB.q)}” in the whole library.</p><div class="lgrid">${fSortFolders(fh).map(fFolderTile).join("")}${hits.map(x=>fTile(x.kind,x.it)).join("")}</div>`}
- else if(LIB.view==="none"){const L=fItemsSorted(fAllItems().filter(x=>!fOfItem(x.kind,x.it.id).length));h+=L.length?`<div class="lgrid">${L.map(x=>fTile(x.kind,x.it)).join("")}</div>`:`<p class="sub">Everything is in at least one folder.</p>`}
+  h+=`<p class="sub">${hits.length+fh.length} found for “${esc(LIB.q)}” in the whole library.</p>${fGridHTML(fSortFolders(fh),hits)}`}
+ else if(LIB.view==="none"){const L=fItemsSorted(fAllItems().filter(x=>!fOfItem(x.kind,x.it.id).length));h+=L.length?fGridHTML([],L):`<p class="sub">Everything is in at least one folder.</p>`}
  else if(!cur){const none=fAllItems().filter(x=>!fOfItem(x.kind,x.it.id).length).length,top=fSortFolders(fKids(null)),bank=top.find(f=>f.id==="bank"),studs=top.filter(f=>f.student_id),own=top.filter(f=>!f.student_id&&f.id!=="bank");
   /* first line: Manage, Bank, Not in any folder (always here); next line: students' folders; then your own folders */
-  h+=`<div class="lgrid lpin"><button class="ltile lfold lmk" data-lmk=""><div class="lic" aria-hidden="true">➕</div><div class="lnm">Create</div><div class="lmt">new exercise or resource</div></button><button class="ltile lfold" data-lview2="all"><div class="lic" aria-hidden="true">📋</div><div class="lnm">Manage</div><div class="lmt">${S.tasks.length+S.res.length} items · who has what</div></button>${bank?fFolderTile(bank):""}<button class="ltile lfold" data-lview2="none"><div class="lic" aria-hidden="true">❔</div><div class="lnm">Not in any folder</div><div class="lmt">${none} item${none===1?"":"s"}</div></button></div>`+
-   (studs.length?`<div class="lgrid lrow">${studs.map(fFolderTile).join("")}</div>`:"")+(own.length?`<div class="lgrid lrow">${own.map(fFolderTile).join("")}</div>`:"")}
+  h+=`<div class="${lgCls("lpin")}"><button class="ltile lfold lmk ${LIB.lay==="list"?"lli":""}" data-lmk=""><div class="lic" aria-hidden="true">➕</div><div class="lnm">Create</div><div class="lmt">new exercise or resource</div></button><button class="ltile lfold ${LIB.lay==="list"?"lli":""}" data-lview2="all"><div class="lic" aria-hidden="true">📋</div><div class="lnm">Manage</div><div class="lmt">${S.tasks.length+S.res.length} items · who has what</div></button>${bank?fFolderTile(bank):""}<button class="ltile lfold ${LIB.lay==="list"?"lli":""}" data-lview2="none"><div class="lic" aria-hidden="true">❔</div><div class="lnm">Not in any folder</div><div class="lmt">${none} item${none===1?"":"s"}</div></button></div>`+
+   (studs.length?`<div class="${lgCls("lrow")}">${studs.map(fFolderTile).join("")}</div>`:"")+(own.length?`<div class="${lgCls("lrow")}">${own.map(fFolderTile).join("")}</div>`:"")}
  else{const fs=fSortFolders(fKids(cur.id)),its=fItemsSorted(fItemIds(cur.id).map(r=>({kind:r.kind,it:fItem(r.kind,r.item_id)})).filter(x=>x.it));
-  h+=fs.length||its.length?`<div class="lgrid">${fs.map(fFolderTile).join("")}${its.map(x=>fTile(x.kind,x.it)).join("")}</div>`:`<p class="sub">This folder is empty. Use <b>Add items</b> or <b>New folder</b>.</p>`}
+  h+=fs.length||its.length?fGridHTML(fs,its):`<p class="sub">This folder is empty. Use <b>Add items</b> or <b>New folder</b>.</p>`}
  const keyRow=(t,ks)=>`<div class="lkey"><b>${t}:</b>${ks.map(k=>{const[l,bg,fg,ic]=FT[k];return `<span><i style="background:${bg};color:${fg}">${ic}</i>${l}</span>`}).join("")}</div>`;
  h+=`<div class="lkeys">${keyRow("Exercises",["quiz","link","html"])}${keyRow("Resources",["vocab","wordforms","text","grammar","pdf","rlink"])}</div></div>`;
  return h+wsEditorHTML()+qviewPanel()+resViewHTML()+noteEditor()+resEditorHTML()+(resDraft?livePrevHTML("redit"):"")}
@@ -650,6 +663,7 @@ function bindLib(){const $=s=>document.querySelector(s),$$=s=>document.querySele
  $$("[data-lmk]").forEach(b=>b.onclick=()=>libCreate(b.dataset.lmk||null));
  $$("[data-lgo]").forEach(b=>b.onclick=()=>{if(tab!=="lib"){tab="lib";open=null;view=null}LIB.cur=b.dataset.lgo||null;LIB.view="";LIB.menu="";LIB.add=false;LIB.nf=false;LIB.fopt=false;LIB.msg="";LIB.take=null;LIB.q="";libView=null;resView=null;render();window.scrollTo(0,0)});
  $$("[data-lview2]").forEach(b=>b.onclick=()=>{LIB.view=b.dataset.lview2;LIB.menu="";render()});
+ $$("[data-llay]").forEach(b=>b.onclick=()=>{LIB.lay=b.dataset.llay;LIB.menu="";render();const x=document.querySelector(`[data-llay="${LIB.lay}"]`);if(x)x.focus()});
  $$("[data-lallk]").forEach(b=>b.onclick=()=>{LIB.allk=b.dataset.lallk;render()});
  $$("[data-lmore]").forEach(b=>b.onclick=e=>{e.stopPropagation();const k=b.dataset.lmore;LIB.menu=LIB.menu===k?"":k;render();const m=document.querySelector(".ltile.open .lmenu button");if(m)m.focus()});
  $$("[data-ltile]").forEach(t=>t.onclick=e=>{if(e.target.closest("button"))return;const k=t.dataset.ltile;LIB.menu=LIB.menu===k?"":k;render()});
@@ -2351,7 +2365,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-29T10:28";
+const APP_VER="2026-12-29T17:45";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3627,8 +3641,8 @@ const GUIDE=[
  ["Library","Folders","The Library tab holds every exercise and resource in folders: one folder per student (made automatically), Bank, and your own folders, as deep as you like. Tap a folder to open it; the path at the top takes you back. Exercises are in warm colours, resources in cool colours. An exercise or resource can be in many folders; it is still one item.","lib|top|libbox"],
  ["Library","Make, rename, move or delete folders","“📁+ New folder” makes a folder where you are. Inside a folder, “Folder options” renames it, moves it into another folder, or deletes it (with its subfolders). Deleting a folder never deletes the exercises or resources in it. A student’s own folder always has the student’s name.","lib|top|libbox"],
  ["Library","Add items to a folder","Inside a folder, “＋ Add items” lets you tick several exercises and resources at once. In a student’s folder (or its subfolders) you can also give them to that student, with a due date for exercises.","lib|top|libbox"],
- ["Library","⋯ on each tile","Each exercise or resource tile has a “⋯” button in its corner: View, Edit, Print, Folders…, Give to students…, Practice on/off, Archive, Remove from this folder and Delete. After “Remove from this folder” in a student’s folder you can also take it away from that student.","lib|top|libbox"],
- ["Library","Search, sort, All and Not in any folder","Search the whole library from any folder. Sort by newest, oldest, A to Z or type. On the Library’s first page, “Manage” has the full who-has-what lists, and “Not in any folder” shows what still needs a folder.","lib|top|libbox"],
+ ["Library","⋯ on each tile or line","Each exercise or resource has a “⋯” button (in the corner of its tile, or at the end of its line in the list): View, Edit, Print, Folders…, Give to students…, Practice on/off, Archive, Remove from this folder and Delete. After “Remove from this folder” in a student’s folder you can also take it away from that student.","lib|top|libbox"],
+ ["Library","Grid or list, search, sort, All and Not in any folder","Grid / List (next to Sort) shows the Library as tiles or one per line; this computer or iPad remembers your choice. Folders come first, then exercises and resources in your Sort order; in the list, sorting by Type adds a heading for each type. Search the whole library from any folder. Sort by newest, oldest, A to Z or type. On the Library’s first page, “Manage” has the full who-has-what lists, and “Not in any folder” shows what still needs a folder.","lib|top|libbox"],
  ["Create","Create (in the Library)","Create is in the Library: press ➕ Create (the first tile), or ➕ Create here inside a folder, and that folder is already ticked for the new item (in a student’s folder, “Also give it to …” is ticked too). Choose what to make in “What do you want to make?”: an exercise (questions, game or activity link, uploaded HTML page) or a resource (vocabulary list, word forms, text and pictures, grammar lesson, link). Tick its folders at the bottom; ticking a student’s folder also offers to give it to that student.","new|quiz|mk_type"],
  ["Lessons","📅 Next lessons","The Lessons tab shows each student’s next lesson, worked out from their usual days and times. Students see it on their To-do page under “Hi, …”. “Change” moves only the next lesson to another date and time, or skips it (“No lesson this time”), with an optional note; it replaces the usual lessons before it, and the usual days come back by themselves afterwards. “Undo change” goes back to the usual day. “🏖️ Breaks”: plan breaks ahead for all students or one student (first day with no lessons, the day lessons start again, an optional note). Lessons before the break show as usual; during the break each student’s next lesson is their first usual day after it, and the usual days come back by themselves. For each break choose when students are told: “Now” (the note shows under their next lesson at once) or “After their last lesson before the break”. Edit or delete a break any time. Homework due dates that use the next lesson follow the change.","les||nlbox"],
  ["What students see","Next lesson","Under “Hi, …” on their To-do page: “📅 Next lesson: today, 17:30–19:00” (or tomorrow, or the date), with your note if you wrote one.",""],
