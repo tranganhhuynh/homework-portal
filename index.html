@@ -49,7 +49,7 @@ details.fpanel.fsmall>summary>.fh{font-size:1rem;font-weight:700}details.fpanel.
 .task:hover h3{color:var(--link)}
 .sub{color:var(--mute);font-size:.9rem}
 .badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:600;border:1.5px solid currentColor;white-space:nowrap}
-.s-todo{color:var(--mute)}.s-draft{color:var(--warn)}.s-submitted{color:var(--ok)}.s-late{color:var(--late)}.s-overdue{color:var(--late);background:color-mix(in srgb,var(--late) 12%,transparent)}
+.s-todo{color:var(--mute)}.s-soon{color:#2f5bd8}.s-draft{color:var(--warn)}.s-submitted{color:var(--ok)}.s-late{color:var(--late)}.s-overdue{color:var(--late);background:color-mix(in srgb,var(--late) 12%,transparent)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .vpstl{font-weight:700;margin:12px 0 6px}.vpst{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 6px}.vpst button{flex:1 1 170px;text-align:left;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;align-items:flex-start}.vpst button b{font-size:1.02rem}.vpst button span{font-size:.85rem;color:var(--mute);font-weight:400}
@@ -356,8 +356,14 @@ const sortSel=(id,key,opts)=>`<div><label for="${id}" style="margin-top:0">Sort<
 const sortStudents=()=>{S.students.sort((a,b)=>(SORT.stu==="za"?-1:1)*cmpName(a.name,b.name))};
 const dueOf=(t,sid)=>((t.dues||{})[sid])||t.due;
 const lastDue=t=>t.assigned.reduce((m,id)=>{const d=dueOf(t,id);return d>m?d:m},t.due);
+/* Homework set ahead (update-52, Anh 29 Dec 2026): t.opens[sid] = first Vietnam day the student sees it. opensOn = that day while it is still to come, else "". */
+const opensOn=(t,sid)=>{const d=(t.opens||{})[sid];return d&&d>vnDay()?d:""};
+function setOpen(t,sid,d){t.opens=t.opens||{};if(d&&d>vnDay())t.opens[sid]=d;else delete t.opens[sid]}
+const openLate=(t,due)=>S.students.find(s=>t.assigned.includes(s.id)&&opensOn(t,s.id)>(((t.dues||{})[s.id])||due||t.due));
+const openMsg=(n,d,o)=>n+" would see it from "+fmt(o)+", after it is due ("+fmt(d)+"). Choose a later due date or an earlier start.";
 function status(t,sid){const b=sub(t.id,sid);
  if(b.status==="submitted")return b.at>endDay(dueOf(t,sid))?["late","Submitted late"]:["submitted","Submitted"];
+ if(opensOn(t,sid))return["soon","Opens "+fmt(opensOn(t,sid))];
  if(Date.now()>endDay(dueOf(t,sid)))return["overdue","Overdue"];
  const has=b.hs||(b.text&&b.text.trim())||(b.ans&&b.ans.some(x=>x!==null&&x!==""&&x!==undefined));
  return has?["draft","Draft saved"]:["todo","To do"];}
@@ -471,7 +477,7 @@ function studentHTML(){
  const id=user.id;
  const work=open?S.tasks.find(t=>t.id===open):null;if(open&&!work){open=null;if(tab==="work")tab="todo"}
  const lockT=lockedBy(id),lockOn=!!lockT;if(lockOn&&tab==="res"){tab=work?"work":"todo"}
- const mine=S.tasks.filter(t=>t.assigned.includes(id)&&!t.archived).sort((a,b)=>dueOf(a,id).localeCompare(dueOf(b,id)));
+ const mine=S.tasks.filter(t=>t.assigned.includes(id)&&!t.archived&&!opensOn(t,id)).sort((a,b)=>dueOf(a,id).localeCompare(dueOf(b,id)));
  const doneSt=x=>["submitted","late"].includes(status(x,id)[0])&&!sub(x.id,id).retry;
  const ordS=a=>SORT.st==="due"?a:a.slice().sort(byTitle("st",x=>x.title));
  const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
@@ -525,41 +531,43 @@ async function fAddItems(fid,list){if(!list.length)return;const rows=list.map(([
 async function fRemoveItem(fid,kind,id){await q(sb.from("folder_items").delete().eq("folder_id",fid).eq("kind",kind).eq("item_id",id));S.fitems=S.fitems.filter(r=>!(r.folder_id===fid&&r.kind===kind&&r.item_id===id))}
 async function fSetItemFolders(kind,id,want){const have=fOfItem(kind,id),add=want.filter(x=>!have.includes(x)&&fById(x)),del=have.filter(x=>!want.includes(x));
  for(const f of add)await fAddItems(f,[[kind,id]]);for(const f of del)await fRemoveItem(f,kind,id);return{add,del}}
-function fDue0(sid){const n=typeof lesNextDay==="function"?lesNextDay(sid,vnDay(),false):"";return n||vnDay(7)}
-function fGive(kind,id,sid,due){const it=fItem(kind,id);if(!it)return false;
- if(kind==="ex"){if(it.assigned.includes(sid))return false;it.assigned=[...it.assigned,sid];delAssign=delAssign.filter(x=>!(x.e===id&&x.s===sid));it.dues=it.dues||{};const d=due||fDue0(sid);if(d&&d!==it.due)it.dues[sid]=d;return true}
+function fDue0(sid,from){const f=from&&from>vnDay()?from:vnDay(),n=typeof lesNextDay==="function"?lesNextDay(sid,f,false):"";return n||dayAdd(f,7)}
+function fGive(kind,id,sid,due,from){const it=fItem(kind,id);if(!it)return false;
+ if(kind==="ex"){if(it.assigned.includes(sid))return false;it.assigned=[...it.assigned,sid];delAssign=delAssign.filter(x=>!(x.e===id&&x.s===sid));it.dues=it.dues||{};const d=due||fDue0(sid,from);if(d&&d!==it.due)it.dues[sid]=d;setOpen(it,sid,from);return true}
  const cur=new Set(S.students.filter(s=>canSee(it,s)).map(s=>s.id));if(cur.has(sid))return false;cur.add(sid);it.to=[...cur];return true}
 function fTake(kind,id,sid){const it=fItem(kind,id),s=S.students.find(x=>x.id===sid);if(!it||!s)return false;
  if(kind==="ex"){if(!it.assigned.includes(sid))return false;if(hasWork(S.subs[id+"_"+sid])&&!confirm(s.name+" has already started or handed in “"+it.title+"”. If you take it away, "+s.name+" will not see it any more, and it disappears from your Overview and reports. The work is kept, and comes back if you give it to "+s.name+" again. Take it away?"))return false;
-  it.assigned=it.assigned.filter(x=>x!==sid);delAssign.push({e:id,s:sid});if(it.dues)delete it.dues[sid];return true}
+  it.assigned=it.assigned.filter(x=>x!==sid);delAssign.push({e:id,s:sid});if(it.dues)delete it.dues[sid];setOpen(it,sid,"");return true}
  const cur=new Set(S.students.filter(x=>canSee(it,x)).map(x=>x.id));if(!cur.has(sid))return false;cur.delete(sid);it.to=[...cur];return true}
 
 /* ---- Folders picker in Create and Edit forms (replaces Labels) ---- */
 const fpHold=k=>k==="qb"?qb:k==="rf2"?rf2:k==="red"?resDraft:null;
 function fpInit(k){const h=fpHold(k);if(!h)return[];if(!Array.isArray(h.fld)){const kind=k==="qb"?"ex":"res",id=k==="qb"?qb.editId:k==="red"?resDraft&&resDraft.id:null;h.fld=id?fOfItem(kind,id):(CRF&&fById(CRF)&&k!=="red"?[CRF]:[]);h.fld0=id?h.fld.slice():[];h.fgive={}}return h.fld}
 function fTreeHTML(sel,attr,skip){const walk=(pid,d)=>fSortFolders(fKids(pid)).filter(f=>!(skip||[]).includes(f.id)).map(f=>`<label class="pick ftree" style="margin:2px 0 2px ${d*22}px"><input type="checkbox" ${attr}="${f.id}" ${sel.includes(f.id)?"checked":""}><span>${f.student_id?"👤":"📁"} ${esc(fName(f))}</span></label>`+walk(f.id,d+1)).join("");return walk(null,0)}
-function fGiveRows(sel,kind,id,give,attr){const studs=[];sel.forEach(fid=>{const s=fStudentOf(fid);if(s&&!studs.some(x=>x.id===s.id))studs.push(s)});
+function fGiveRows(sel,kind,id,give,attr,from){const studs=[];sel.forEach(fid=>{const s=fStudentOf(fid);if(s&&!studs.some(x=>x.id===s.id))studs.push(s)});
  const it=id?fItem(kind,id):null,list=studs.filter(s=>!(it&&fGiven(kind,it,s.id)));
- return list.length?`<div class="note fgive" style="margin-top:8px">${list.map(s=>`<label class="pick" style="margin:3px 0"><input type="checkbox" ${attr}="${s.id}" ${give[s.id]!==false?"checked":""}> Also give it to ${esc(s.name)}${kind==="ex"?` <span class="sub">(due ${fmt(fDue0(s.id))}, ${esc(s.name)}’s next usual lesson or in a week)</span>`:""}</label>`).join("")}</div>`:""}
+ return list.length?`<div class="note fgive" style="margin-top:8px">${list.map(s=>`<label class="pick" style="margin:3px 0"><input type="checkbox" ${attr}="${s.id}" ${give[s.id]!==false?"checked":""}> Also give it to ${esc(s.name)}${kind==="ex"?` <span class="sub">(due ${fmt(fDue0(s.id,from))}, ${esc(s.name)}’s next usual lesson or a week later)</span>`:""}</label>`).join("")}${kind==="ex"&&id?`<div class="row" style="align-items:center;margin-top:6px"><label for="fg_open" class="sub" style="margin:0">Students see it from</label><input type="date" id="fg_open" class="fg_open" value="${esc(from||"")}" style="width:auto"><span class="sub">(empty = straight away)</span></div>`:""}</div>`:""}
 function fldPickHTML(k){if(!S.foldersOk)return"";const h=fpHold(k),sel=fpInit(k),kind=k==="qb"?"ex":"res",id=k==="qb"?qb.editId:k==="red"?resDraft&&resDraft.id:null;
- return `<fieldset class="lpk" data-fpk="${k}"><legend><b>Folders</b> <span class="sub">(only you see these)</span></legend><div class="sub" ${sel.length?"hidden":""}>Not in any folder yet. Tick one or more folders.</div><div class="fpt">${fTreeHTML(sel,"data-fpf")}</div>${fGiveRows(sel,kind,id,h.fgive||{},"data-fpg")}</fieldset>`}
+ return `<fieldset class="lpk" data-fpk="${k}"><legend><b>Folders</b> <span class="sub">(only you see these)</span></legend><div class="sub" ${sel.length?"hidden":""}>Not in any folder yet. Tick one or more folders.</div><div class="fpt">${fTreeHTML(sel,"data-fpf")}</div>${fGiveRows(sel,kind,id,h.fgive||{},"data-fpg",id?h.gopen:h.open)}</fieldset>`}
 function bindFolders(){
  document.querySelectorAll("[data-fpk]").forEach(fs=>{const k=fs.dataset.fpk,h=fpHold(k);if(!h)return;
   fs.querySelectorAll("[data-fpf]").forEach(c=>c.onchange=()=>{const v=c.dataset.fpf;h.fld=c.checked?[...new Set([...(h.fld||[]),v])]:(h.fld||[]).filter(x=>x!==v);
    /* redraw only this Folders section, so nothing typed elsewhere in the form is lost */
    const t=document.createElement("div");t.innerHTML=fldPickHTML(k);const nf=t.firstElementChild;if(nf){fs.replaceWith(nf);bindFolders();const c2=nf.querySelector(`[data-fpf="${v}"]`);if(c2)c2.focus()}});
-  fs.querySelectorAll("[data-fpg]").forEach(c=>c.onchange=()=>{h.fgive=h.fgive||{};h.fgive[c.dataset.fpg]=c.checked})});
+  fs.querySelectorAll("[data-fpg]").forEach(c=>c.onchange=()=>{h.fgive=h.fgive||{};h.fgive[c.dataset.fpg]=c.checked});
+  fs.querySelectorAll(".fg_open").forEach(c=>c.onchange=()=>{h.gopen=c.value;const t=document.createElement("div");t.innerHTML=fldPickHTML(k);const nf=t.firstElementChild;if(nf){fs.replaceWith(nf);bindFolders()}})});
 }
 /* Wraps a save: after the item is saved, puts it in the ticked folders and gives it to ticked students. */
 async function withFolders(kind,hk,fn){const h=fpHold(hk),picks=h&&Array.isArray(h.fld)?h.fld.slice():null,give=h&&h.fgive?{...h.fgive}:{},
  editId=hk==="qb"?qb.editId:hk==="red"?resDraft&&resDraft.id:null;
+ const from=h&&hk==="qb"?(h.editId?h.gopen:h.open)||"":"";
  const list=()=>kind==="ex"?S.tasks:S.res,before=new Set(list().map(x=>x.id));
  await fn();
  const fresh=list().filter(x=>!before.has(x.id)),done=hk==="qb"?qb!==h:hk==="red"?resDraft!==h:rf2!==h;
  if(picks===null||!S.foldersOk)return;const ids=fresh.length?fresh.map(x=>x.id):editId&&done?[editId]:[];if(!ids.length)return;
  try{let gave=[];for(const id of ids){await fSetItemFolders(kind,id,picks);
    const studs=[];picks.forEach(fid=>{const s=fStudentOf(fid);if(s&&!studs.includes(s.id))studs.push(s.id)});
-   studs.forEach(sid=>{if(give[sid]!==false&&fGive(kind,id,sid))gave.push(S.students.find(s=>s.id===sid).name)})}
+   studs.forEach(sid=>{if(give[sid]!==false&&fGive(kind,id,sid,"",from))gave.push(S.students.find(s=>s.id===sid).name)})}
   if(gave.length){save();toast("Also given to "+[...new Set(gave)].join(", "))}render()}
  catch(e){say("The item was saved, but its folders were not: "+(e.message||e)+" Use the Folders button to try again.")}}
 
@@ -570,14 +578,15 @@ function fbxRender(){let el=document.getElementById("fbx");
  const it=fItem(fbx.kind,fbx.id);if(!it){fbx=null;el.remove();return}
  const taking=fbx.sel0.filter(f=>!fbx.sel.includes(f)).map(fStudentOf).filter(Boolean).filter((s,i,a)=>a.findIndex(x=>x.id===s.id)===i&&!fbx.sel.some(f=>{const t=fStudentOf(f);return t&&t.id===s.id})&&fGiven(fbx.kind,it,s.id));
  el.setAttribute("aria-label","Folders for "+it.title);
- el.innerHTML=`<div class="lbbox"><h2 style="margin-top:0">Folders</h2><p class="sub" style="margin-top:0">${esc(it.title)}. Tick every folder it should be in. Only you see folders.</p><div class="fpt">${fTreeHTML(fbx.sel,"data-fbf")}</div>${fGiveRows(fbx.sel,fbx.kind,fbx.id,fbx.give,"data-fbg")}${taking.length?`<div class="note" style="margin-top:8px">${taking.map(s=>`<label class="pick" style="margin:3px 0"><input type="checkbox" data-fbt="${s.id}" ${fbx.take[s.id]?"checked":""}> Also take it away from ${esc(s.name)}</label>`).join("")}</div>`:""}<p class="row" style="margin-top:12px"><button class="p" id="fbx_save">Save</button><button id="fbx_cancel">Cancel</button></p></div>`;
+ el.innerHTML=`<div class="lbbox"><h2 style="margin-top:0">Folders</h2><p class="sub" style="margin-top:0">${esc(it.title)}. Tick every folder it should be in. Only you see folders.</p><div class="fpt">${fTreeHTML(fbx.sel,"data-fbf")}</div>${fGiveRows(fbx.sel,fbx.kind,fbx.id,fbx.give,"data-fbg",fbx.open)}${taking.length?`<div class="note" style="margin-top:8px">${taking.map(s=>`<label class="pick" style="margin:3px 0"><input type="checkbox" data-fbt="${s.id}" ${fbx.take[s.id]?"checked":""}> Also take it away from ${esc(s.name)}</label>`).join("")}</div>`:""}<p class="row" style="margin-top:12px"><button class="p" id="fbx_save">Save</button><button id="fbx_cancel">Cancel</button></p></div>`;
  el.querySelectorAll("[data-fbf]").forEach(c=>c.onchange=()=>{const v=c.dataset.fbf;fbx.sel=c.checked?[...new Set([...fbx.sel,v])]:fbx.sel.filter(x=>x!==v);fbxRender()});
  el.querySelectorAll("[data-fbg]").forEach(c=>c.onchange=()=>{fbx.give[c.dataset.fbg]=c.checked});
+ el.querySelectorAll(".fg_open").forEach(c=>c.onchange=()=>{fbx.open=c.value;fbxRender()});
  el.querySelectorAll("[data-fbt]").forEach(c=>c.onchange=()=>{fbx.take[c.dataset.fbt]=c.checked});
  el.querySelector("#fbx_cancel").onclick=()=>{fbx=null;fbxRender()};
  el.querySelector("#fbx_save").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Saving…";
   try{const{kind,id}=fbx;await fSetItemFolders(kind,id,fbx.sel);let ch=false;const gave=[],took=[];
-   fbx.sel.map(fStudentOf).filter(Boolean).forEach(s=>{if(fbx.give[s.id]!==false&&fGive(kind,id,s.id)){ch=true;gave.push(s.name)}});
+   fbx.sel.map(fStudentOf).filter(Boolean).forEach(s=>{if(fbx.give[s.id]!==false&&fGive(kind,id,s.id,"",fbx.open)){ch=true;gave.push(s.name)}});
    Object.keys(fbx.take).filter(k=>fbx.take[k]).forEach(sid=>{if(fTake(kind,id,sid)){ch=true;took.push(S.students.find(s=>s.id===sid).name)}});
    if(ch)save();fbx=null;fbxRender();render();toast("Folders saved"+(gave.length?" · given to "+gave.join(", "):"")+(took.length?" · taken away from "+took.join(", "):""))}
   catch(x){b.disabled=false;b.textContent="Save";say("Could not save the folders: "+(x.message||x))}};
@@ -591,7 +600,7 @@ function fMenuHTML(kind,it,here,inManage){const give=!inManage;return `${kind===
 function mxMore(kind,it){const key=kind+"|"+it.id,open=LIB.menu===key;return `<div class="mxmore"><button class="lmore lmore2" data-lmore="${key}" aria-expanded="${open}" aria-label="More actions for ${esc(it.title)}" title="More actions">⋯</button>${open?`<div class="lmenu" role="menu">${fMenuHTML(kind,it,false,true)}</div>`:""}</div>`}
 function fTile(kind,it){const ty=fTypeOf(kind,it),[tl,bg,fg,ic]=FT[ty],key=kind+"|"+it.id,open=LIB.menu===key;
  const n=kind==="ex"?it.assigned.length:S.students.filter(s=>canSee(it,s)).length,all=kind==="res"&&it.to==="all";
- const who=kind==="ex"?(n?`Given to ${n} student${n===1?"":"s"} · due ${fmt(lastDue(it))}`:"Not given to anyone"):(all?"Everyone":n?`Shared with ${n} student${n===1?"":"s"}`:"Not shared with anyone");
+ const who=kind==="ex"?(n?`Given to ${n} student${n===1?"":"s"} · due ${fmt(lastDue(it))}${(k=>k?` · opens later for ${k}`:"")(it.assigned.filter(x=>opensOn(it,x)).length)}`:"Not given to anyone"):(all?"Everyone":n?`Shared with ${n} student${n===1?"":"s"}`:"Not shared with anyone");
  const here=LIB.cur&&!LIB.q&&!LIB.view;
  const menu=open?`<div class="lmenu" role="menu">${fMenuHTML(kind,it,here,false)}</div>`:"";
  const where=(LIB.q||LIB.view)?fOfItem(kind,it.id).map(fPathTxt).sort(cmpName):[];
@@ -618,7 +627,7 @@ function libHTML(){
   const cand=fItemsSorted(fAllItems().filter(x=>!inF.has(x.kind+"|"+x.it.id)&&!(x.kind==="ex"&&x.it.archived)&&(!qn||nrmS(x.it.title).includes(qn))));
   const row=x=>{const[tl,bg,fg]=FT[fTypeOf(x.kind,x.it)];return `<label class="pick" style="margin:3px 0"><input type="checkbox" class="lib_ai" data-k="${x.kind}|${x.it.id}"><span class="lchip" style="background:${bg};color:${fg}">${tl}</span> ${esc(x.it.title)}</label>`};
   h+=`<div class="note"><h3 style="margin-top:0">Add to “${esc(fName(cur))}”</h3><input id="lib_addq" type="search" placeholder="Find…" value="${esc(LIB.addq||"")}" aria-label="Find exercises and resources to add" style="max-width:320px"><div class="laddlist">${cand.length?`<div class="sub" style="margin-top:8px"><b>Exercises</b></div>${cand.filter(x=>x.kind==="ex").map(row).join("")||'<div class="sub">None</div>'}<div class="sub" style="margin-top:8px"><b>Resources</b></div>${cand.filter(x=>x.kind==="res").map(row).join("")||'<div class="sub">None</div>'}`:`<p class="sub">Everything is already in this folder.</p>`}</div>
-  ${stu?`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><label class="pick"><input type="checkbox" id="lib_give" checked> Also give them to ${esc(stu.name)}</label><div class="row" style="align-items:center"><label for="lib_due" class="sub" style="margin:0">Due date for exercises</label><input type="date" id="lib_due" value="${fDue0(stu.id)}" style="width:auto"><span class="sub">(${esc(stu.name)}’s next usual lesson, or in a week)</span></div></div>`:""}
+  ${stu?`<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px"><label class="pick"><input type="checkbox" id="lib_give" checked> Also give them to ${esc(stu.name)}</label><div class="row" style="align-items:center"><label for="lib_due" class="sub" style="margin:0">Due date for exercises</label><input type="date" id="lib_due" value="${esc(LIB.addDue||fDue0(stu.id,LIB.addOpen))}" style="width:auto"><span class="sub">(${esc(stu.name)}’s next usual lesson, or a week later)</span></div><div class="row" style="align-items:center;margin-top:6px"><label for="lib_open" class="sub" style="margin:0">Students see it from</label><input type="date" id="lib_open" value="${esc(LIB.addOpen||"")}" style="width:auto"><span class="sub">(exercises only; empty = straight away)</span></div></div>`:""}
   <p class="row"><button class="p" id="lib_addgo">Add to folder</button><button id="lib_addx">Cancel</button></p></div>`}
  const qn=nrmS((LIB.q||"").trim());
  if(qn){const hits=fItemsSorted(fAllItems().filter(x=>nrmS(x.it.title).includes(qn))),fh=(S.folders||[]).filter(f=>nrmS(fName(f)).includes(qn));
@@ -666,12 +675,14 @@ function bindLib(){const $=s=>document.querySelector(s),$$=s=>document.querySele
  if($("#lib_fdel"))$("#lib_fdel").onclick=async()=>{const f=fById(LIB.cur),sub=fDesc(f.id),n=fCount(f.id);
   if(!confirm(`Delete the folder “${fName(f)}”${sub.length?" and its "+sub.length+" subfolder"+(sub.length===1?"":"s"):""}? The ${n} exercise${n===1?"":"s"} and resource${n===1?"":"s"} in ${sub.length?"them":"it"} are kept in the Library, and nothing is taken away from students.`))return;
   try{await q(sb.from("folders").delete().eq("id",f.id));const gone=new Set([f.id,...sub]);S.folders=S.folders.filter(x=>!gone.has(x.id));S.fitems=S.fitems.filter(r=>!gone.has(r.folder_id));LIB.cur=f.parent_id||null;LIB.fopt=false;LIB.msg=`Folder “${esc(fName(f))}” deleted.`;render()}catch(e){say("Could not delete the folder: "+(e.message||e))}};
- if($("#lib_add"))$("#lib_add").onclick=()=>{LIB.add=!LIB.add;LIB.nf=false;LIB.fopt=false;LIB.addq="";render()};
+ if($("#lib_add"))$("#lib_add").onclick=()=>{LIB.add=!LIB.add;LIB.nf=false;LIB.fopt=false;LIB.addq="";LIB.addOpen="";LIB.addDue="";render()};
+ if($("#lib_due"))$("#lib_due").onchange=e=>{LIB.addDue=e.target.value};
+ if($("#lib_open"))$("#lib_open").onchange=e=>{LIB.addOpen=e.target.value;if(LIB.addDue&&LIB.addDue<LIB.addOpen)LIB.addDue="";$("#lib_due").value=LIB.addDue||fDue0(fStudentOf(LIB.cur).id,LIB.addOpen)};
  if($("#lib_addx"))$("#lib_addx").onclick=()=>{LIB.add=false;render()};
  if($("#lib_addq"))$("#lib_addq").oninput=e=>{const keep=[...document.querySelectorAll(".lib_ai:checked")].map(x=>x.dataset.k);LIB.addq=e.target.value;render();keep.forEach(k=>{const c=document.querySelector(`.lib_ai[data-k="${k}"]`);if(c)c.checked=true});const i=$("#lib_addq");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
  if($("#lib_addgo"))$("#lib_addgo").onclick=async e=>{const ks=[...document.querySelectorAll(".lib_ai:checked")].map(x=>x.dataset.k.split("|"));if(!ks.length)return say("Tick at least one exercise or resource.");
-  const fid=LIB.cur,s=fStudentOf(fid),give=s&&$("#lib_give")&&$("#lib_give").checked,due=$("#lib_due")&&$("#lib_due").value;e.target.disabled=true;
-  try{await fAddItems(fid,ks);let g=0;if(give)ks.forEach(([kind,id])=>{if(fGive(kind,id,s.id,due))g++});if(g)save();
+  const fid=LIB.cur,s=fStudentOf(fid),give=s&&$("#lib_give")&&$("#lib_give").checked,due=$("#lib_due")&&$("#lib_due").value,from=$("#lib_open")&&$("#lib_open").value;if(give&&from>vnDay()&&due&&from>due)return say(openMsg(s.name,due,from));e.target.disabled=true;
+  try{await fAddItems(fid,ks);let g=0;if(give)ks.forEach(([kind,id])=>{if(fGive(kind,id,s.id,due,from))g++});if(g)save();
    LIB.add=false;LIB.msg=`${ks.length} item${ks.length===1?"":"s"} added${g?` and ${g} given to ${esc(s.name)}`:""}.`;LIB.take=null;render()}catch(x){e.target.disabled=false;say("Could not add them: "+(x.message||x))}};
  if($("#lib_sort"))$("#lib_sort").onchange=e=>{LIB.sort=e.target.value;render()};
  if($("#lib_q"))$("#lib_q").oninput=e=>{LIB.q=e.target.value;render();const i=$("#lib_q");if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}};
@@ -797,6 +808,7 @@ function qlistGen(r,from,to,n,topics){
 }
 function qbRead(){const $$=s=>document.querySelectorAll(s);if(!document.querySelector("#qt"))return;
  if(document.querySelector("#qwho")){qb.who=document.querySelector("#qwho").value;if(qb.who==="some")qb.whoSel=[...$$(".qwho_s")].filter(c=>c.checked).map(c=>c.dataset.sid);qb.whoDue=qb.whoDue||{};$$(".qwho_d").forEach(d=>{if(d.value)qb.whoDue[d.dataset.sid]=d.value})}
+ if(document.querySelector("#qopen"))qb.open=document.querySelector("#qopen").value;$$(".qwho_o").forEach(o=>{qb.whoOpen=qb.whoOpen||{};if(o.value===(qb.open||""))delete qb.whoOpen[o.dataset.sid];else qb.whoOpen[o.dataset.sid]=o.value});
  qb.title=document.querySelector("#qt").value;qb.kind=document.querySelector("#qk")?document.querySelector("#qk").value:qb.kind;qb.url=document.querySelector("#qurl")?document.querySelector("#qurl").value:qb.url;qb.desc=document.querySelector("#qd").value;if(document.querySelector("#qdue"))qb.due=document.querySelector("#qdue").value;qb.retries=document.querySelector("#qr")?Math.max(0,Math.min(10,parseInt(document.querySelector("#qr").value)||0)):qb.retries;if(document.querySelector("#qshq")){qb.shq=document.querySelector("#qshq").checked;if(document.querySelector("#qlk"))qb.lk=document.querySelector("#qlk").checked;if(document.querySelector("#qpr"))qb.pr=document.querySelector("#qpr").checked;qb.sho=document.querySelector("#qsho").checked}
  qb.as=[...$$(".qas")].filter(c=>c.checked).map(c=>c.value);
  $$(".qq").forEach(e=>qb.qs[+e.dataset.i].q=e.value);
@@ -807,13 +819,16 @@ function qbRead(){const $$=s=>document.querySelectorAll(s);if(!document.querySel
  $$(".qa").forEach(e=>{if(e.checked)qb.qs[+e.dataset.i].a=+e.value});
  $$(".qf").forEach(e=>qb.qs[+e.dataset.i].a=e.value)}
 /* "Who can see this" when creating an exercise: each student's due date starts at their next usual lesson. */
-const whoDue0=sid=>lesNextDay(sid,vnDay(),false,false)||qb.due;
+const whoFrom=sid=>{const o=(qb.whoOpen||{})[sid];return o===undefined?qb.open||"":o};
+const whoDue0=sid=>{const f=whoFrom(sid),l=f>vnDay()?f:vnDay(),d=lesNextDay(sid,l,false,false)||qb.due;return d<l?dayAdd(l,7):d};
 function whoHTML(){if(qb.editId)return"";const w=qb.who||"none",due=qb.whoDue||(qb.whoDue={}),sel=qb.whoSel||(qb.whoSel=[]);
- const list=w==="none"?"":`<div class="note" style="margin-top:8px"><div class="sub" style="margin-bottom:6px">${w==="all"?"Every student gets it.":"Tick the students who get it."} Each due date starts at the student’s next usual lesson (set in Lessons); you can change it.</div>${S.students.length?S.students.slice().sort((a,b)=>cmpName(a.name,b.name)).map(st=>{const on=w==="all"||sel.includes(st.id),d=due[st.id]||whoDue0(st.id),usual=lesDays(st.id).length;
-  return `<div class="row" style="align-items:center;margin:4px 0;gap:10px"><label class="pick" style="margin:0;min-width:150px"><input type="checkbox" class="qwho_s" data-sid="${st.id}" ${on?"checked":""} ${w==="all"?"disabled":""}><span>${esc(st.name)}</span></label><label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">Due <input type="date" class="qwho_d" data-sid="${st.id}" value="${esc(d)}" ${on?"":"disabled"} style="width:auto" aria-label="Due date for ${esc(st.name)}"></label><span class="sub">${usual?"next lesson":"no usual days set"}</span></div>`}).join(""):`<div class="sub">No students yet.</div>`}</div>`;
- return `<label for="qwho">Who can see this</label><select id="qwho"><option value="none" ${w==="none"?"selected":""}>Not shared with anyone (give it out later)</option><option value="all" ${w==="all"?"selected":""}>Everyone</option><option value="some" ${w==="some"?"selected":""}>Chosen students</option></select>${list}`}
-function whoApply(){const w=qb.who||"none";if(w==="none")return{assigned:[],dues:{}};const ids=w==="all"?S.students.map(x=>x.id):(qb.whoSel||[]).filter(id=>S.students.some(x=>x.id===id));
- const dues={};ids.forEach(id=>{const d=(qb.whoDue||{})[id]||whoDue0(id);if(d&&d!==qb.due)dues[id]=d});return{assigned:ids.slice(),dues}}
+ const list=w==="none"?"":`<div class="note" style="margin-top:8px"><div class="sub" style="margin-bottom:6px">${w==="all"?"Every student gets it.":"Tick the students who get it."} Each due date starts at the student’s next usual lesson (set in Lessons); you can change it. An empty “From” means straight away.</div>${S.students.length?S.students.slice().sort((a,b)=>cmpName(a.name,b.name)).map(st=>{const on=w==="all"||sel.includes(st.id),d=due[st.id]||whoDue0(st.id),usual=lesDays(st.id).length;
+  return `<div class="row" style="align-items:center;margin:4px 0;gap:10px"><label class="pick" style="margin:0;min-width:150px"><input type="checkbox" class="qwho_s" data-sid="${st.id}" ${on?"checked":""} ${w==="all"?"disabled":""}><span>${esc(st.name)}</span></label><label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">From <input type="date" class="qwho_o" data-sid="${st.id}" value="${esc(whoFrom(st.id))}" ${on?"":"disabled"} style="width:auto" aria-label="${esc(st.name)} sees it from"></label><label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">Due <input type="date" class="qwho_d" data-sid="${st.id}" value="${esc(d)}" ${on?"":"disabled"} style="width:auto" aria-label="Due date for ${esc(st.name)}"></label><span class="sub">${usual?"next lesson":"no usual days set"}</span></div>`}).join(""):`<div class="sub">No students yet.</div>`}</div>`;
+ return `<label for="qwho">Who can see this</label><select id="qwho"><option value="none" ${w==="none"?"selected":""}>Not shared with anyone (give it out later)</option><option value="all" ${w==="all"?"selected":""}>Everyone</option><option value="some" ${w==="some"?"selected":""}>Chosen students</option></select><label for="qopen">Students see it from</label><input type="date" id="qopen" value="${esc(qb.open||"")}" style="width:auto"><div class="sub">Leave empty and they see it straight away. With a date, it appears by itself at midnight (Vietnam time) on that day.${w==="none"?" It is only used for students you give it to now (here, or by ticking a student’s folder below); if you give it out later, set “From” in Library → Manage.":""}</div>${list}`}
+/* start later than due? returns the message to show, or "" */
+function whoBad(){const w=qb.who||"none";if(qb.editId||w==="none")return"";for(const s of S.students){if(w==="some"&&!(qb.whoSel||[]).includes(s.id))continue;const o=whoFrom(s.id),d=(qb.whoDue||{})[s.id]||whoDue0(s.id);if(o>vnDay()&&o>d)return openMsg(s.name,d,o)}return""}
+function whoApply(){const w=qb.who||"none";if(w==="none")return{assigned:[],dues:{},opens:{}};const ids=w==="all"?S.students.map(x=>x.id):(qb.whoSel||[]).filter(id=>S.students.some(x=>x.id===id));
+ const dues={};ids.forEach(id=>{const d=(qb.whoDue||{})[id]||whoDue0(id);if(d&&d!==qb.due)dues[id]=d});const opens={};ids.forEach(id=>{const o=whoFrom(id);if(o>vnDay())opens[id]=o});return{assigned:ids.slice(),dues,opens}}
 const whoMsg=a=>a.length?"Saved and given to "+a.length+" student"+(a.length===1?"":"s")+".":"Saved. Open Manage and tick the students who should get it.";
 function qbHTML(){
  qb.as=[];
@@ -854,10 +869,10 @@ function bind2(){
   if($("#qaddrw"))$("#qaddrw").onclick=()=>{qbRead();qb.qs.push({t:"rewrite",q:"",a:""});render()};
   if($("#qaddopen"))$("#qaddopen").onclick=()=>{qbRead();qb.qs.push({t:"open",q:""});render()};
   $$("[data-qdel]").forEach(b=>b.onclick=()=>{qbRead();qb.qs.splice(+b.dataset.qdel,1);render()});
-  const doSave=asCopy=>{const m=meta();if(m)return say(m);
+  const doSave=asCopy=>{const m=meta()||whoBad();if(m)return say(m);if(qb.editId&&!asCopy){const t=S.tasks.find(x=>x.id===qb.editId),x=t&&openLate(t,qb.due);if(x)return say(openMsg(x.name,(t.dues||{})[x.id]||qb.due,opensOn(t,x.id)))}
    if(qb.kind==="link"){const url=(qb.url||"").trim();if(!/^https?:\/\/\S+$/i.test(url))return say("Enter the link, starting with https://");
     if(qb.editId&&!asCopy){Object.assign(S.tasks.find(x=>x.id===qb.editId),{title:qb.title.trim(),desc:qb.desc,due:qb.due,url});save();resetQb();tab="ex";exSub="manage";render();toast("Exercise updated");return}
-    const qb0=!!qb.editId,wa=qb0?{assigned:[],dues:{}}:whoApply();S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"link",url,assigned:wa.assigned,dues:wa.dues,lib:true});save();{resetQb();tab="ex";exSub="manage"}render();toast(qb0?"Saved as a new exercise":whoMsg(wa.assigned));return}
+    const qb0=!!qb.editId,wa=qb0?{assigned:[],dues:{},opens:{}}:whoApply();S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"link",url,assigned:wa.assigned,dues:wa.dues,opens:wa.opens,lib:true});save();{resetQb();tab="ex";exSub="manage"}render();toast(qb0?"Saved as a new exercise":whoMsg(wa.assigned));return}
    const quiz=[];
    for(const [i,q] of qb.qs.entries()){if(q.t==="block"){if(!(q.q.trim()||(q.txt||"").trim()||q.img||(q.aud||"").trim()||(q.vid||"").trim()))return say("Content block "+(i+1)+" is empty.");quiz.push({t:"block",q:q.q.trim()});continue}
     if(!q.q.trim())return say("Question "+(i+1)+" needs text.");
@@ -868,7 +883,7 @@ function bind2(){
    if(!quiz.some(x=>x.t!=="block"))return say("Add at least one question.");
    if(qb.editId&&!asCopy){const t=S.tasks.find(x=>x.id===qb.editId);Object.assign(t,{title:qb.title.trim(),desc:qb.desc,due:qb.due,maxRetries:qb.retries,quiz,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();resetQb();tab="ex";exSub="manage";render();toast("Exercise updated");return}
    if(qb.editId){S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:[],lib:true,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();resetQb();tab="ex";exSub="manage";render();toast("Saved as a new exercise");return}
-   const wa=whoApply();S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:wa.assigned,dues:wa.dues,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();{resetQb();tab="ex";exSub="manage"}render();toast(whoMsg(wa.assigned))};
+   const wa=whoApply();S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:wa.assigned,dues:wa.dues,opens:wa.opens,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();{resetQb();tab="ex";exSub="manage"}render();toast(whoMsg(wa.assigned))};
   $("#qsave").onclick=()=>withFolders("ex","qb",()=>doSave(false));if($("#qsavecopy"))$("#qsavecopy").onclick=()=>withFolders("ex","qb",()=>doSave(true));if($("#qcancel"))$("#qcancel").onclick=()=>{resetQb();tab="ex";exSub="manage";render()};
   if($("#qcsvgo"))$("#qcsvgo").onclick=()=>{qbRead();const f=$("#qcsv").files[0];if(!f)return say("Choose a .csv file first.");
    const fr=new FileReader();fr.onload=()=>{const rows=parseCSV(String(fr.result).replace(/^\uFEFF/,""));if(/^type$/i.test(((rows[0]||[])[0]||"").trim()))rows.shift();const add=[];let skipped=0;
@@ -878,13 +893,16 @@ function bind2(){
     if(!add.length)return say("No valid questions found. Check the CSV format shown below the file box.");
     const blank=qb.qs.length===1&&qb.qs[0].t==="mc"&&!qb.qs[0].q.trim()&&!qb.qs[0].o.some(x=>x.trim());qb.qs=(blank?[]:qb.qs).concat(add);render();
     toast(add.length+" question"+(add.length===1?"":"s")+" added to the editor"+(skipped?" ("+skipped+" row"+(skipped===1?"":"s")+" skipped)":"")+". Check them, then press Create exercise.")};fr.readAsText(f)};
-  if($("#qup"))$("#qup").onclick=()=>{const m=meta();if(m)return say(m);const f=$("#uf").files[0];if(!f)return say("Choose an .html file first.");
-   const fr=new FileReader();fr.onload=()=>{const txt=String(fr.result).replace(/^\uFEFF/,"");const wa=whoApply();const task={id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,assigned:wa.assigned,dues:wa.dues};
+  if($("#qup"))$("#qup").onclick=()=>{const m=meta()||whoBad();if(m)return say(m);const f=$("#uf").files[0];if(!f)return say("Choose an .html file first.");
+   const fr=new FileReader();fr.onload=()=>{const txt=String(fr.result).replace(/^\uFEFF/,"");const wa=whoApply();const task={id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,assigned:wa.assigned,dues:wa.dues,opens:wa.opens};
     if(/\.html?$/i.test(f.name)){task.kind="html";task.html=txt}
     else return say("Choose an .html file. To add questions from a CSV file, use “Add questions from a CSV file” in the editor.");
     S.tasks.push(task);save();{resetQb();tab="ex";exSub="manage"}render();toast(whoMsg(task.assigned))};fr.readAsText(f)};
   if($("#qwho"))$("#qwho").onchange=()=>{qbRead();render()};
-  document.querySelectorAll(".qwho_s").forEach(c=>c.onchange=()=>{const d=document.querySelector('.qwho_d[data-sid="'+c.dataset.sid+'"]');if(d)d.disabled=!c.checked;qbRead()});
+  document.querySelectorAll(".qwho_s").forEach(c=>c.onchange=()=>{const d=document.querySelector('.qwho_d[data-sid="'+c.dataset.sid+'"]');if(d)d.disabled=!c.checked;const o=document.querySelector('.qwho_o[data-sid="'+c.dataset.sid+'"]');if(o)o.disabled=!c.checked;qbRead()});
+  /* a new start date moves the due dates that were still the suggested ones */
+  if($("#qopen"))$("#qopen").onchange=()=>{const v=$("#qopen").value;$("#qopen").value=qb.open||"";qbRead();const auto=S.students.filter(s=>!(qb.whoDue||{})[s.id]||qb.whoDue[s.id]===whoDue0(s.id));qb.open=v;qb.whoOpen={};auto.forEach(s=>{if(qb.whoDue)delete qb.whoDue[s.id]});render()};
+  document.querySelectorAll(".qwho_o").forEach(c=>c.onchange=()=>{const sid=c.dataset.sid,v=c.value;c.value=whoFrom(sid);qbRead();const auto=(qb.whoDue||{})[sid]===whoDue0(sid);qb.whoOpen=qb.whoOpen||{};qb.whoOpen[sid]=v;if(auto)delete qb.whoDue[sid];render()});
  }
 }
 function frameDoc(t,id){
@@ -1384,8 +1402,8 @@ async function loadAll(uid,keep,silent){
   const T=me.role==="teacher",s2=emptyS();
   s2.students=ps.filter(p=>p.role==="student").map(p=>({id:p.id,name:p.name,pin:(pins.find(x=>x.student_id===p.id)||{}).pin||""}));
   s2.tasks=ex.map(e=>{const k=ks.find(x=>x.exercise_id===e.id);return{id:e.id,title:e.title,desc:e.descr||"",due:e.due,kind:e.kind,lib:e.in_library!==false,shuffleQ:e.shuffle_q===true,shuffleO:e.shuffle_o===true,hasShuf:e.shuffle_q!==undefined,lockS:e.lock_search===true,hasLock:e.lock_search!==undefined,practice:e.practice!==false,hasPrac:e.practice!==undefined,archived:e.archived===true,maxRetries:e.retries,
-   quiz:e.questions?e.questions.map((qq,i)=>k?{...qq,a:k.answers[i]}:qq):undefined,html:e.kind==="link"?undefined:(e.html||undefined),url:e.kind==="link"?(e.html||""):undefined,assigned:es.filter(x=>x.exercise_id===e.id).map(x=>x.student_id),dues:Object.fromEntries(es.filter(x=>x.exercise_id===e.id&&x.due).map(x=>[x.student_id,x.due])),away:es.filter(x=>x.exercise_id===e.id&&x.hidden).map(x=>x.student_id)}});
-  s2.hasDue=es.some(x=>"due"in x);
+   quiz:e.questions?e.questions.map((qq,i)=>k?{...qq,a:k.answers[i]}:qq):undefined,html:e.kind==="link"?undefined:(e.html||undefined),url:e.kind==="link"?(e.html||""):undefined,assigned:es.filter(x=>x.exercise_id===e.id).map(x=>x.student_id),dues:Object.fromEntries(es.filter(x=>x.exercise_id===e.id&&x.due).map(x=>[x.student_id,x.due])),opens:Object.fromEntries(es.filter(x=>x.exercise_id===e.id&&x.open_from).map(x=>[x.student_id,x.open_from])),away:es.filter(x=>x.exercise_id===e.id&&x.hidden).map(x=>x.student_id)}});
+  s2.hasDue=es.some(x=>"due"in x);s2.hasOpen=es.some(x=>"open_from"in x);
   s2.subAt={};sbm.forEach(r=>{const k=r.exercise_id+"_"+r.student_id;s2.subs[k]=mapSub(r);s2.subAt[k]=r.updated_at||""});
   s2.res=rs.map(r=>{const rows=ra.filter(a=>a.resource_id===r.id),notes={};rows.forEach(a=>{if(a.note)notes[a.student_id]=a.note});
    return{id:r.id,title:r.title,type:r.type,url:r.url,words:r.words||undefined,description:r.description||"",lastGiven:r.last_given||null,notes,to:T?(r.to_all?"all":rows.filter(a=>a.has_access).map(a=>a.student_id)):"all"}});
@@ -1422,7 +1440,7 @@ async function pushAll(){
 }
 const sigEx=t=>JSON.stringify([t.practice!==false,t.title,t.desc||"",t.due,t.kind,t.lib!==false,!!t.archived,t.maxRetries??3,t.quiz?t.quiz.map(({a,...r})=>r):null,t.kind==="link"?(t.url||null):(t.html||null),!!t.shuffleQ,!!t.shuffleO,!!t.lockS]);
 const sigKey=t=>JSON.stringify(t.quiz?t.quiz.map(x=>x.a??null):null);
-const sigAsg=t=>JSON.stringify(t.assigned.slice().sort().map(s=>[s,(t.dues||{})[s]||null]));
+const sigAsg=t=>JSON.stringify(t.assigned.slice().sort().map(s=>[s,(t.dues||{})[s]||null,(t.opens||{})[s]||null]));
 const sigR=r=>JSON.stringify([r.title,r.type,r.url||null,r.words||null,r.description||"",r.to,r.notes||{}]);
 let delRes=[];
 async function pushAllRun(){
@@ -1443,7 +1461,8 @@ async function pushAllRun(){
     if(ck.length)await q(sb.from("exercise_keys").upsert(ck.map(t=>({exercise_id:t.id,answers:t.quiz.map(x=>x.a??null)})),{onConflict:"exercise_id"}));
     const withDue=S.hasDue||S.tasks.some(t=>Object.keys(t.dues||{}).length);
     const ca=S.tasks.filter(t=>S.aSig[t.id]!==sigAsg(t));
-    const es=ca.flatMap(t=>t.assigned.map(s=>withDue?{exercise_id:t.id,student_id:s,due:(t.dues||{})[s]||null}:{exercise_id:t.id,student_id:s}));
+    const withOpen=S.hasOpen||S.tasks.some(t=>Object.keys(t.opens||{}).length);
+    const es=ca.flatMap(t=>t.assigned.map(s=>{const r={exercise_id:t.id,student_id:s};if(withDue)r.due=(t.dues||{})[s]||null;if(withOpen)r.open_from=(t.opens||{})[s]||null;return r}));
     if(es.length)await q(sb.from("exercise_students").upsert(es,{onConflict:"exercise_id,student_id"}));
     cx.forEach(t=>S.exSig[t.id]=sigEx(t));ck.forEach(t=>S.kSig[t.id]=sigKey(t));ca.forEach(t=>S.aSig[t.id]=sigAsg(t));
    /* Resources: only what you changed is written, nothing is wiped and re-created. */
@@ -1549,8 +1568,8 @@ function exMatrixHTML(){
   const acts=mxMore("ex",t);
   return `<tr><td>${esc(t.title)}<div class="sub">${esc(libSummary(t))}${t.lockS?` <span class="lockchip" title="Word search and Resources are locked while students do this exercise">🔒 Locked</span>`:""}${t.quiz&&t.practice===false?` <span class="lockchip" title="Not used in students’ “Practise my mistakes”">Not in practice</span>`:""}</div>${fldChips("ex",t.id)}${acts}</td>${cols.map(s=>{
    const on=t.assigned.includes(s.id),w=on&&hasWork(S.subs[t.id+"_"+s.id]),d=on?dueOf(t,s.id):"",own=on&&(t.dues||{})[s.id];
-   return `<td><div class="mcell"><div class="dotrow"><button class="tg ${on?"on":""}" data-ta="${t.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} ${esc(t.title)}${w?" (has work)":""}">${on?"✓":""}</button>${w?`<span class="sub" title="Has started or handed in work">•</span>`:""}${on&&awayOf(t,s.id)?`<span class="sub" title="Put away: this student cannot see it. Open their work in the Overview to bring it back.">away</span>`:""}</div>${on?`<span class="ddw"><button class="nb" tabindex="-1" aria-hidden="true">Due ${ddmm(d)}</button><input type="date" class="ddi" data-ddi="${t.id}|${s.id}" value="${d}" aria-label="Due date for ${esc(s.name)} on ${esc(t.title)}: ${d}. Change it here."></span>`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-taall="${t.id}">All students</button><span class="ddw"><button tabindex="-1" aria-hidden="true">Due for all</button><input type="date" class="ddi" data-ddalli="${t.id}" value="${lastDue(t)}" aria-label="Set one due date for every student on ${esc(t.title)}"></span></div></td>`}</tr>`}).join("");
- return `<div class="panel"><h2>Who has which exercise</h2><p class="sub">Select a box to give an exercise to a student, or take it away from that student. The other students keep it. Next to each tick, <b>Due</b> shows that student’s due date. Select it to change it for that student only (a yellow date means it differs from the exercise’s own date). A dot <b>•</b> means the student has already started or handed in work.</p>${bar}`+
+   return `<td><div class="mcell"><div class="dotrow"><button class="tg ${on?"on":""}" data-ta="${t.id}|${s.id}" aria-pressed="${on}" aria-label="${esc(s.name)} ${on?"has":"does not have"} ${esc(t.title)}${w?" (has work)":""}">${on?"✓":""}</button>${w?`<span class="sub" title="Has started or handed in work">•</span>`:""}${on&&awayOf(t,s.id)?`<span class="sub" title="Put away: this student cannot see it. Open their work in the Overview to bring it back.">away</span>`:""}</div>${on?`<span class="ddw"><button class="nb" tabindex="-1" aria-hidden="true">Due ${ddmm(d)}</button><input type="date" class="ddi" data-ddi="${t.id}|${s.id}" value="${d}" aria-label="Due date for ${esc(s.name)} on ${esc(t.title)}: ${d}. Change it here."></span>${w?"":`<span class="ddw"><button class="nb ${opensOn(t,s.id)?"has":""}" tabindex="-1" aria-hidden="true">${opensOn(t,s.id)?"From "+ddmm(opensOn(t,s.id)):"From now"}</button><input type="date" class="ddi" data-ddo="${t.id}|${s.id}" value="${opensOn(t,s.id)}" aria-label="${esc(s.name)} sees ${esc(t.title)} from: ${opensOn(t,s.id)||"now"}. Change it here."></span>${opensOn(t,s.id)?`<button class="nb" data-ddnow="${t.id}|${s.id}">Open now</button>`:""}`}`:""}</div></td>`}).join("")}${stu?"":`<td><div class="rowact"><button data-taall="${t.id}">All students</button><span class="ddw"><button tabindex="-1" aria-hidden="true">Due for all</button><input type="date" class="ddi" data-ddalli="${t.id}" value="${lastDue(t)}" aria-label="Set one due date for every student on ${esc(t.title)}"></span>${t.assigned.length?`<span class="ddw"><button tabindex="-1" aria-hidden="true">From for all</button><input type="date" class="ddi" data-ddoall="${t.id}" value="" aria-label="Set the day every student sees ${esc(t.title)}"></span>`:""}</div></td>`}</tr>`}).join("");
+ return `<div class="panel"><h2>Who has which exercise</h2><p class="sub">Select a box to give an exercise to a student, or take it away from that student. The other students keep it. Next to each tick, <b>Due</b> shows that student’s due date. Select it to change it for that student only (a yellow date means it differs from the exercise’s own date). <b>From</b> is the day the student starts to see it (From now = they see it already); you can set it until they start the exercise. A dot <b>•</b> means the student has already started or handed in work.</p>${bar}`+
   (shown.length?(()=>{const f=asgFix(cols.length,130,stu?0:140,240);return `<div class="asgwrap"><table class="${f.cls}" ${f.st}>${f.cg}<thead><tr><th>Exercise</th>${cols.map(s=>`<th>${esc(s.name)}</th>`).join("")}${stu?"":"<th></th>"}</tr></thead><tbody>${rows}</tbody></table></div>`})():`<div class="empty">No exercises match these filters.</div>`)+mxFoot("ex",shown.length,total)+`</div>`;
 }
 function rscMatrixHTML(){
@@ -2008,7 +2027,7 @@ const CPH=[
 const cphList=k=>{const v=S.cph&&S.cph[k];return Array.isArray(v)&&v.length?v:(CPH.find(x=>x[0]===k)||[0,0,0,[]])[3]};
 const cmhWeb=()=>{try{return localStorage.getItem("cmhWeb")!=="0"}catch(e){return true}};
 function cmhLast(sid,day,id){return lesOf(sid).find(l=>l.day<day&&l.id!==id)||null}
-function cmhWebText(sid,last){if(!last)return"";const L=(last.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(Boolean);if(!L.length)return"";
+function cmhWebText(sid,last){if(!last)return"";const L=(last.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(t=>t&&!opensOn(t,sid));if(!L.length)return"";
  return "Bài trên web: "+L.map(t=>{const b=sub(t.id,sid),st=status(t,sid)[0],n=autoN(t);
   const r=b.status==="submitted"?(n?"đạt "+b.score+"/"+n:"đã nộp")+(st==="late"?" (nộp muộn)":""):st==="draft"?"đang làm dở":"chưa làm";return t.title+": "+r}).join("; ")+"."}
 function cmhHTML(s){const f=les.form,last=cmhLast(s.id,f.day||vnDay(),f.id),c=les.cmh||(les.cmh={attn:[],advice:[]});
@@ -2063,7 +2082,7 @@ document.addEventListener("click",async e=>{const t=e.target;if(!t)return;
 function lesTotTxt(a,b){const n=lesDur(a,b);if(n)return lesHM(n)+(n>=60?" ("+(n%60?(n/60).toFixed(2).replace(/0$/,"")+" hours":(n/60)+(n===60?" hour":" hours"))+")":" ("+n+" min)");return a&&b?"End is before start":"—"}
 document.addEventListener("input",e=>{if(e.target&&(e.target.id==="lf_s"||e.target.id==="lf_e")){const o=document.getElementById("lf_tot"),s=document.getElementById("lf_s"),en=document.getElementById("lf_e");if(o&&s&&en){if(o.dataset.ses){o.classList.toggle("bad",!!(s.value&&en.value&&!lesDur(s.value,en.value)));o.textContent=s.value&&en.value&&!lesDur(s.value,en.value)?"End is before start":"1 session";return}o.textContent=lesTotTxt(s.value,en.value);o.classList.toggle("bad",!!(s.value&&en.value&&!lesDur(s.value,en.value)))}}});
 function lesFormHTML(s){
- const f=les.form;f.hw_due=f.hw_due||{};
+ const f=les.form;f.hw_due=f.hw_due||{};f.hw_open=f.hw_open||{};const opn=t=>f.hw_open[t.id]!==undefined?f.hw_open[t.id]:opensOn(t,s.id);
  const mine=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived).sort((a,b)=>dueOf(b,s.id).localeCompare(dueOf(a,s.id))).slice(0,40);
  const extra=(f.hw_ex||[]).map(id=>S.tasks.find(t=>t.id===id)).filter(t=>t&&!mine.includes(t));
  const exs=extra.concat(mine),others=S.tasks.filter(t=>!t.archived&&!exs.includes(t)).sort((a,b)=>a.title.localeCompare(b.title,undefined,{numeric:true,sensitivity:"base"}));
@@ -2072,14 +2091,14 @@ function lesFormHTML(s){
   <div class="row dtrow"><div><label for="lf_d" style="margin-top:0">Date</label><input type="date" id="lf_d" value="${esc(f.day)}"></div><div><label for="lf_s" style="margin-top:0">Start</label><input type="time" id="lf_s" value="${esc(f.start_t)}"></div><div><label for="lf_e" style="margin-top:0">End</label><input type="time" id="lf_e" value="${esc(f.end_t)}"></div><div><label for="lf_tot" style="margin-top:0">Total</label><output id="lf_tot" for="lf_s lf_e" aria-live="polite" class="lftot" ${lesBySes(s.id)?`data-ses="1"`:""}>${lesBySes(s.id)?"1 session":lesTotTxt(f.start_t,f.end_t)}</output></div></div>
   <label for="lf_c">Lesson (Nội dung)</label><textarea id="lf_c" class="fmt" style="min-height:70px">${esc(f.content)}</textarea>
   <label for="lf_h">Homework (Bài tập)</label><textarea id="lf_h" class="fmt" style="min-height:60px" placeholder="e.g. Workbook p.12, learn 10 words">${esc(f.homework)}</textarea>
-  <fieldset class="note" style="margin-top:8px;border:1px solid var(--line)"><legend><b>Add exercises from the site as homework</b></legend><div class="sub" style="margin-bottom:6px">Tick an exercise and choose its due date. When you save, ${esc(s.name)} gets the exercise with that due date (or the due date is changed).</div>
-   ${exs.map(t=>{const on=(f.hw_ex||[]).includes(t.id),has=t.assigned.includes(s.id);return `<div class="row lfxrow" style="margin:4px 0;align-items:center;flex-wrap:wrap"><label class="pick" style="margin:0;flex:1;min-width:220px"><input type="checkbox" class="lf_x" value="${t.id}" ${on?"checked":""}><span>${esc(t.title)}${has?"":` <span class="sub">· not given to ${esc(s.name)} yet</span>`}</span></label><label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">Due <input type="date" class="lf_xd" data-x="${t.id}" value="${esc(defDue(t))}" ${on?"":"disabled"} aria-label="Due date for ${esc(t.title)}" style="width:auto"></label></div>`}).join("")||`<div class="sub">${esc(s.name)} has no exercises yet.</div>`}
+  <fieldset class="note" style="margin-top:8px;border:1px solid var(--line)"><legend><b>Add exercises from the site as homework</b></legend><div class="sub" style="margin-bottom:6px">Tick an exercise and choose its due date. When you save, ${esc(s.name)} gets the exercise with that due date (or the due date is changed). “From” is the day ${esc(s.name)} starts to see it; empty = straight away.</div>
+   ${exs.map(t=>{const on=(f.hw_ex||[]).includes(t.id),has=t.assigned.includes(s.id);return `<div class="row lfxrow" style="margin:4px 0;align-items:center;flex-wrap:wrap"><label class="pick" style="margin:0;flex:1;min-width:220px"><input type="checkbox" class="lf_x" value="${t.id}" ${on?"checked":""}><span>${esc(t.title)}${has?"":` <span class="sub">· not given to ${esc(s.name)} yet</span>`}</span></label>${has&&hasWork(S.subs[t.id+"_"+s.id])?"":`<label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">From <input type="date" class="lf_xo" data-x="${t.id}" value="${esc(opn(t))}" ${on?"":"disabled"} aria-label="${esc(s.name)} sees ${esc(t.title)} from" style="width:auto"></label>`}<label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">Due <input type="date" class="lf_xd" data-x="${t.id}" value="${esc(defDue(t))}" ${on?"":"disabled"} aria-label="Due date for ${esc(t.title)}" style="width:auto"></label></div>`}).join("")||`<div class="sub">${esc(s.name)} has no exercises yet.</div>`}
    ${others.length?`<div class="row" style="margin-top:8px;align-items:flex-end"><div><label for="lf_xadd" style="margin-top:0">Add another exercise</label><select id="lf_xadd" style="width:auto;max-width:100%"><option value="">Choose an exercise…</option>${others.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select></div></div>`:""}</fieldset>
   <label for="lf_m">Comment for parents (Nhận xét)</label>${cmhHTML(s)}<textarea id="lf_m" class="fmt" style="min-height:70px">${esc(f.comment)}</textarea>
   <div class="sub">Only parents see this, in the Google Sheet. Students never see it on the site.</div>
   <p class="row" style="margin-top:12px"><button class="p" id="lf_save" ${les.busy?"disabled":""}>Save</button><button id="lf_cancel">Cancel</button></p></div>`;
 }
-function lesKeep(){const g=id=>document.getElementById(id);if(!les.form||!g("lf_d"))return;const f=les.form;f.day=g("lf_d").value;f.start_t=g("lf_s").value;f.end_t=g("lf_e").value;f.content=g("lf_c").value;f.homework=g("lf_h").value;f.comment=g("lf_m").value;f.hw_ex=[...document.querySelectorAll(".lf_x")].filter(x=>x.checked).map(x=>x.value);f.hw_due=f.hw_due||{};document.querySelectorAll(".lf_xd").forEach(x=>{if(x.value)f.hw_due[x.dataset.x]=x.value})}
+function lesKeep(){const g=id=>document.getElementById(id);if(!les.form||!g("lf_d"))return;const f=les.form;f.day=g("lf_d").value;f.start_t=g("lf_s").value;f.end_t=g("lf_e").value;f.content=g("lf_c").value;f.homework=g("lf_h").value;f.comment=g("lf_m").value;f.hw_ex=[...document.querySelectorAll(".lf_x")].filter(x=>x.checked).map(x=>x.value);f.hw_due=f.hw_due||{};document.querySelectorAll(".lf_xd").forEach(x=>{if(x.value)f.hw_due[x.dataset.x]=x.value});f.hw_open=f.hw_open||{};document.querySelectorAll(".lf_xo").forEach(x=>{f.hw_open[x.dataset.x]=x.value})}
 async function lesRead(sid,manual){
  const sh=lesSheet(sid),s=S.students.find(x=>x.id===sid);if(!s)return;
  if(!lesConn()||!sh.url){if(manual)say("Connect Google Sheets and add this student’s sheet link first.");return}
@@ -2112,12 +2131,14 @@ async function lesSave(){
  if(f.start_t&&f.end_t&&lesMin(f.end_t)<=lesMin(f.start_t))return say("The end time must be after the start time.");
  if(lesOf(sid).some(l=>l.day===f.day&&l.id!==f.id))return say("There is already a lesson on "+fmt(f.day)+". Edit that one instead.");
  const row={student_id:sid,day:f.day,start_t:f.start_t||"",end_t:f.end_t||"",content:(f.content||"").trim(),homework:(f.homework||"").trim(),hw_ex:f.hw_ex||[],updated_at:new Date().toISOString()};
- for(const id of row.hw_ex){const d=(f.hw_due||{})[id];if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d))return say("Choose a due date for every ticked exercise.")}
- les.busy=true;render();let saved,given=[],moved=[];
+ for(const id of row.hw_ex){const d=(f.hw_due||{})[id];if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d))return say("Choose a due date for every ticked exercise.");
+  const t=S.tasks.find(x=>x.id===id),o=(f.hw_open||{})[id]||"",dd=d||(t&&dueOf(t,sid));if(t&&o>vnDay()&&dd&&o>dd)return say("“"+t.title+"”: "+openMsg(s.name,dd,o))}
+ les.busy=true;render();let saved,given=[],moved=[],opened=[];
  try{for(const id of row.hw_ex){const t=S.tasks.find(x=>x.id===id),d=(f.hw_due||{})[id];if(!t)continue;
-   if(!t.assigned.includes(sid)){t.assigned.push(sid);t.dues=t.dues||{};if(d)t.dues[sid]=d;given.push(t.title)}
-   else if(d&&d!==dueOf(t,sid)){t.dues=t.dues||{};t.dues[sid]=d;moved.push(t.title)}}
-  if(given.length||moved.length)await pushAll();
+   if(!t.assigned.includes(sid)){t.assigned.push(sid);t.dues=t.dues||{};if(d)t.dues[sid]=d;setOpen(t,sid,(f.hw_open||{})[id]);given.push(t.title+(opensOn(t,sid)?" (from "+fmt(opensOn(t,sid))+")":""))}
+   else if(d&&d!==dueOf(t,sid)){t.dues=t.dues||{};t.dues[sid]=d;moved.push(t.title)}
+   if((f.hw_open||{})[id]!==undefined&&!hasWork(S.subs[id+"_"+sid])){const o0=opensOn(t,sid);setOpen(t,sid,f.hw_open[id]);if(opensOn(t,sid)!==o0)opened.push(t.title)}}
+  if(given.length||moved.length||opened.length)await pushAll();
  }catch(e){les.busy=false;render();return say("Could not give out the homework exercises: "+(e.message||e))}
  try{
   if(f.id){saved=(await q(sb.from("lessons").update(row).eq("id",f.id).select()))[0];const i=S.lessons.findIndex(l=>l.id===f.id);if(i>=0)S.lessons[i]=saved}
@@ -2265,14 +2286,14 @@ function bindLes(){
   if(c.checked&&a&&!a.value){const prev=[...document.querySelectorAll(".les_ds")].find(x=>!x.disabled&&x.value&&x!==a);if(prev){a.value=prev.value;const pe=document.querySelector('.les_de[data-d="'+prev.dataset.d+'"]');if(pe&&b)b.value=pe.value}}if(c.checked&&a)a.focus()});
  if(g("lf_d"))g("lf_d").addEventListener("change",()=>{if(les.form&&!les.form.id){const sc=lesSched(les.sid)[new Date(g("lf_d").value+"T12:00:00").getDay()];if(sc&&sc.s&&sc.e){g("lf_s").value=sc.s;g("lf_e").value=sc.e;g("lf_s").dispatchEvent(new Event("input",{bubbles:true}))}}});
  document.querySelectorAll("[data-lsent]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.lsent);if(!l)return;await lesMarkSent(l.id,!l.report_sent);render()});
- document.querySelectorAll(".lf_x").forEach(c=>c.onchange=()=>{const d=document.querySelector('.lf_xd[data-x="'+c.value+'"]');if(d)d.disabled=!c.checked});
+ document.querySelectorAll(".lf_x").forEach(c=>c.onchange=()=>{const d=document.querySelector('.lf_xd[data-x="'+c.value+'"]');if(d)d.disabled=!c.checked;const o=document.querySelector('.lf_xo[data-x="'+c.value+'"]');if(o)o.disabled=!c.checked});
  if(g("lf_xadd"))g("lf_xadd").onchange=()=>{const id=g("lf_xadd").value;if(!id)return;lesKeep();if(!les.form.hw_ex.includes(id))les.form.hw_ex.push(id);render();const d=document.querySelector('.lf_xd[data-x="'+id+'"]');if(d)d.focus()};
  if(g("lf_cancel"))g("lf_cancel").onclick=()=>{les.form=null;render()};
 }
 function lesHwLine(id){
  if(!S.lesOk)return"";const l=(S.lessons||[]).filter(x=>x.student_id===id).sort((a,b)=>b.day.localeCompare(a.day))[0];
  if(!l||!(l.homework||(l.hw_ex||[]).length))return"";
- const ex=(l.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(Boolean);
+ const ex=(l.hw_ex||[]).map(x=>S.tasks.find(t=>t.id===x)).filter(t=>t&&!opensOn(t,id));if(!l.homework&&!ex.length)return"";
  return `<div class="hwline"><b>📒 From your lesson on ${fmt(l.day)}:</b><div>${l.homework?fmtText(l.homework):ex.map(t=>esc(t.title)).join(", ")}</div></div>`}
 function bkRemindHTML(){
  let last=null;try{last=localStorage.getItem("bk_last")}catch(e){}
@@ -2330,7 +2351,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-29T05:30";
+const APP_VER="2026-12-29T10:10";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2504,7 +2525,7 @@ function bind7(){const $$=s=>document.querySelectorAll(s);
 let showArch=false,delIds=[];
 let ovMode="stu",ovF={student:"",status:"all",q:"",days:0},ovOpen={},ovSel=new Set();
 const ovCat=(t,sid)=>({c:status(t,sid)[0],retry:!!sub(t.id,sid).retry});
-const ovMatch=(f,it)=>f==="all"||(f==="attn"&&(it.c==="overdue"||it.c==="late"))||(f==="todo"&&it.c==="todo")||(f==="draft"&&it.c==="draft")||(f==="ontime"&&it.c==="submitted"&&!it.retry)||(f==="late"&&it.c==="late")||(f==="overdue"&&it.c==="overdue")||(f==="redo"&&it.retry);
+const ovMatch=(f,it)=>f==="all"||(f==="attn"&&(it.c==="overdue"||it.c==="late"))||(f==="soon"&&it.c==="soon")||(f==="todo"&&it.c==="todo")||(f==="draft"&&it.c==="draft")||(f==="ontime"&&it.c==="submitted"&&!it.retry)||(f==="late"&&it.c==="late")||(f==="overdue"&&it.c==="overdue")||(f==="redo"&&it.retry);
 function ovItems(){
  const from=ovF.days?vnDay(-ovF.days):"0000",qn=nrmS((ovF.q||"").trim());
  return S.tasks.filter(t=>t.assigned.length&&!t.archived&&(!qn||nrmS(t.title).includes(qn)))
@@ -2543,7 +2564,7 @@ function overviewHTML(){
   body=S.students.filter(s=>!ovF.student||s.id===ovF.student).map(s=>{
    const mine=items.filter(i=>i.sid===s.id),list=shown.filter(i=>i.sid===s.id).sort(sortBy("ov",x=>x.t.title,x=>dueOf(x.t,x.sid)));
    if(!list.length&&ovF.status!=="all")return"";
-   const n=f=>mine.filter(i=>ovMatch(f,i)).length,cnt=[[n("overdue"),"overdue","s-overdue"],[n("late"),"late","s-late"],[n("redo"),"redo or retry open","s-draft"],[n("todo")+n("draft"),"to do","s-todo"],[n("ontime"),"on time","s-submitted"]].filter(x=>x[0]).map(x=>`<span class="${x[2]}">${x[0]} ${x[1]}</span>`).join(" · ")||`<span class="sub">no exercises</span>`;
+   const n=f=>mine.filter(i=>ovMatch(f,i)).length,cnt=[[n("overdue"),"overdue","s-overdue"],[n("late"),"late","s-late"],[n("redo"),"redo or retry open","s-draft"],[n("todo")+n("draft"),"to do","s-todo"],[n("soon"),"opens later","s-soon"],[n("ontime"),"on time","s-submitted"]].filter(x=>x[0]).map(x=>`<span class="${x[2]}">${x[0]} ${x[1]}</span>`).join(" · ")||`<span class="sub">no exercises</span>`;
    const open=ovOpen[s.id]===true;
    return `<details class="ovs" data-ovs="${s.id}" ${open?"open":""} style="margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:8px 14px"><summary style="cursor:pointer"><b>${esc(s.name)}</b> <span class="sub" style="margin-left:8px">${cnt}</span>${(n=>n?`<span class="wrchip">✏️ ${n} writing to mark</span>`:"")(S.tasks.reduce((a,t)=>a+wrPending(t,s.id).length,0))}${prSum(s.id)}${starSum(s.id)}<div class="ovst" data-st="${s.id}">${statusInner(s)}</div></summary>${list.length?`<div class="asgwrap" style="max-height:50vh;margin-top:8px"><table class="asgt" style="min-width:0"><thead><tr><th>Exercise</th><th>Status</th></tr></thead><tbody>${list.map(i=>`<tr><td>${esc(i.t.title)}</td><td><button data-view="${i.t.id}|${i.sid}"><span class="s-${i.c}">${status(i.t,i.sid)[1]}${i.retry?" · redo or retry open":""}</span></button>${wrPending(i.t,i.sid).length?` <span class="wrchip" title="Open writing still needs a mark or comment">✏️ Writing to mark</span>`:""}<div class="sub" style="margin-top:4px">Due ${fmt(dueOf(i.t,i.sid))}${awayOf(i.t,i.sid)?" · <b>put away</b>":""}</div></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No exercises match.</div>`}</details>`}).join("");
   body+=`<p class="sub">To archive one exercise or change due dates, use its tile in the <b>Library</b> (or Library → Manage).</p>`;
@@ -2583,7 +2604,7 @@ const pctTxt=v=>v==null?"n/a":v+"%";
 const ddmm=d=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short"});
 function pgRows(sid,days){
  const from=days?vnDay(-days):"0000-01-01";
- return S.tasks.filter(t=>t.assigned.includes(sid)&&dueOf(t,sid)>=from).sort(SORT.pg==="due"?(a,b)=>dueOf(a,sid).localeCompare(dueOf(b,sid)):byTitle("pg",x=>x.title)).map(t=>{
+ return S.tasks.filter(t=>t.assigned.includes(sid)&&!opensOn(t,sid)&&dueOf(t,sid)>=from).sort(SORT.pg==="due"?(a,b)=>dueOf(a,sid).localeCompare(dueOf(b,sid)):byTitle("pg",x=>x.title)).map(t=>{
   const b=sub(t.id,sid),st=status(t,sid),done=b.status==="submitted",n=t.kind==="quiz"?autoN(t):0,scored=!!(n&&done);
   const h0=(b.history&&b.history.length)?b.history[0]:(done?{ans:b.ans||[],wrong:b.wrong||[]}:null);
   const f=scored&&h0?Math.round(100*(h0.score!=null?h0.score:n-(h0.wrong||[]).length)/n):null;
@@ -2630,7 +2651,7 @@ function progressHTML(){
   /* Students + Progress in one table (Anh, 21 Dec 2026): name opens the student's progress; ⋯ has status, PIN, Change PIN, Remove */
   const stars=sid=>{if(!ST.ok)return"–";const D=stDays(sid);return D?stWeek().filter(d=>D.has(d)).length+"/7":"…"};
   body=`<div class="panel"><h2>Students</h2><div class="row" style="margin:6px 0 12px;align-items:flex-end">${sortSel("srt_stu","stu",SA)}${pgPer()}</div><div class="scroll"><table class="vauto tmtbl sttbl"><thead><tr><th>Student</th><th>Status</th><th title="Days with “All practice done for today”, this week">⭐ this week</th><th title="Exercises not handed in yet">Open</th><th title="Late or overdue">Late</th><th>Avg first try</th><th>Avg final</th><th><span class="sr-only">More</span></th></tr></thead><tbody>`+
-   S.students.map(s=>{const st=pgStats(pgRows(s.id,pg.days)),m=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived),opn=m.filter(t=>!["submitted","late"].includes(status(t,s.id)[0])).length,lt=m.filter(t=>["late","overdue"].includes(status(t,s.id)[0])).length;
+   S.students.map(s=>{const st=pgStats(pgRows(s.id,pg.days)),m=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived&&!opensOn(t,s.id)),opn=m.filter(t=>!["submitted","late"].includes(status(t,s.id)[0])).length,lt=m.filter(t=>["late","overdue"].includes(status(t,s.id)[0])).length;
     return `<tr><td><button class="lk" data-pgopen="${s.id}" style="font-weight:700">${esc(s.name)} ›</button></td><td class="stcell" data-st="${s.id}">${statusInner(s)}</td><td>${stars(s.id)}</td><td>${opn}</td><td ${lt?`style="color:#b42318;font-weight:700"`:""}>${lt}</td><td>${pctTxt(st.avgFirst)}</td><td>${pctTxt(st.avgFinal)}</td><td style="text-align:right"><div class="mxmore"><button class="lmore lmore2" data-pgmore="${s.id}" aria-expanded="${PGM===s.id}" aria-label="More for ${esc(s.name)}" title="More">⋯</button>${PGM===s.id?`<div class="lmenu" role="menu" style="text-align:left"><div class="pinrow"><span class="sub">PIN:</span> ${pinCell(s).replace(/^<td>/,"").replace(/<\/td>$/,"")}</div><button data-spin="${s.id}">Change PIN</button><button class="dng" data-sdel="${s.id}">Remove</button></div>`:""}</div></td></tr>`}).join("")+`</tbody></table></div><p class="sub" style="margin:8px 0 0">Avg first try and Avg final are for the period above. Press a name for that student’s full progress.</p>
    ${foldHTML("stadd","Add a student","",`<div class="grid2"><div><label for="stn">Name</label><input id="stn"></div><div><label for="stp">PIN (at least 6 characters)</label><input id="stp" autocomplete="off"></div></div><p><button class="p" id="addst">Add student</button></p>`,"hl")}</div>`;
  }else body=`<div class="panel"><p class="noprint" style="margin:0 0 6px"><button data-pgopen="all">← All students</button></p><h2>Progress: ${esc(S.students.find(s=>s.id===pg.sid).name)}</h2><div class="row noprint" style="margin:6px 0 12px;align-items:flex-end">${sortSel("srt_pg","pg",[["due","Due date"],...SA])}${pgPer()}</div>${pgDetail(pg.sid,false)}</div>`;
@@ -3099,13 +3120,13 @@ function lesPickHTML(stu){const L=lesOf(stu.id).slice().sort((a,b)=>(b.day+(b.st
    <label style="margin:0;font-weight:400"><input type="checkbox" id="rx_lcm" ${rx.lcm!==false?"checked":""} style="width:auto"> Include the lesson comment</label></div>`:`<div class="sub">No lessons for ${esc(stu.name)} yet.</div>`):`<div class="sub">The lesson (what you did, homework and your comment) or the whole month, at the top of the report.</div>`}</div>`}
 /* Lessons → Print on a lesson: this page with that lesson, the homework due at it, and the practice since the lesson before */
 function repFromLesson(id){const l=S.lessons.find(x=>x.id===id);if(!l)return;rx.exOn=true;const L=lesOf(l.student_id).filter(x=>x.id!==l.id&&x.day<=l.day).sort((a,b)=>(b.day+(b.start_t||"")).localeCompare(a.day+(a.start_t||""))),prev=L.find(x=>x.day<l.day||(x.day===l.day&&(x.start_t||"")<(l.start_t||"")));
- const hw=(prev&&prev.hw_ex||[]).filter(t=>{const x=S.tasks.find(y=>y.id===t);return x&&x.assigned.includes(l.student_id)});
+ const hw=(prev&&prev.hw_ex||[]).filter(t=>{const x=S.tasks.find(y=>y.id===t);return x&&x.assigned.includes(l.student_id)&&!opensOn(x,l.student_id)});
  Object.assign(rx,{sid:l.student_id,lesOn:true,lesK:"les",lesId:l.id,lcm:true,ids:hw,manual:false,dp:true,dpFrom:prev?iso(Date.parse(prev.day+"T12:00:00")+864e5):iso(Date.parse(l.day+"T12:00:00")-6*864e5),dpTo:l.day>vnDay()?vnDay():l.day,show:true});
  if(rx.dpFrom>rx.dpTo)rx.dpFrom=rx.dpTo;DP.key="";tab="rep";render();setTimeout(()=>{const x=document.getElementById("exrep");if(x)x.scrollIntoView({block:"start"})},60)}
 function repFromMonth(sid,ym){Object.assign(rx,{exOn:true,sid,lesOn:true,lesK:"lesm",lesYm:ym,lcm:true,ids:[],dp:false,show:true});tab="rep";render();setTimeout(()=>{const x=document.getElementById("exrep");if(x)x.scrollIntoView({block:"start"})},60)}
 function exportHTML(){
  const stu=S.students.find(s=>s.id===rx.sid);
- const list=stu?S.tasks.filter(t=>t.assigned.includes(stu.id)).sort(rxCmp(rx.sort||"due-new",stu.id)):[];
+ const list=stu?S.tasks.filter(t=>t.assigned.includes(stu.id)&&!opensOn(t,stu.id)).sort(rxCmp(rx.sort||"due-new",stu.id)):[];
  const sc=t=>{const b=sub(t.id,stu.id);return t.kind==="quiz"&&autoN(t)&&b.status==="submitted"?` · ${score(t,b)} / ${autoN(t)}`:""};
  const form=`<div class="panel noprint"><h2>Reports for parents</h2><p class="sub" style="margin-top:0">Tick what to put in the report: a lesson or month report, exercise results, daily practice and your comment, in any mix.</p><div class="grid2"><div><label for="rx_s">Student</label><select id="rx_s"><option value="">Choose…</option>${S.students.map(s=>`<option value="${s.id}" ${rx.sid===s.id?"selected":""}>${esc(s.name)}</option>`).join("")}</select></div><div><label for="rx_l">Language</label><select id="rx_l"><option value="en" ${rx.lang!=="vi"?"selected":""}>English</option><option value="vi" ${rx.lang==="vi"?"selected":""}>Tiếng Việt</option></select></div></div>`+
   (stu?lesPickHTML(stu):"")+rxPickerHTML(stu,list)+`
@@ -3124,7 +3145,7 @@ function bindRxPicker(read,redraw){
   const setSort=v=>{read();rx.sort=v;rx.manual=false;rx.ids=rx.ids.slice();rxSet(rx.ids);redraw()};
   if($("#rx_sort"))$("#rx_sort").onchange=e=>setSort(e.target.value);
   $$("[data-rxs]").forEach(b=>b.onclick=()=>{const k=b.dataset.rxs;setSort(k==="az"?(rx.sort==="az"?"za":"az"):(rx.sort==="due-new"||!rx.sort?"due-old":"due-new"))});
-  if($("#rx_date"))$("#rx_date").onchange=e=>{const d=e.target.value;if(!d)return;read();const add=S.tasks.filter(t=>t.assigned.includes(rx.sid)&&dueOf(t,rx.sid)===d).map(t=>t.id);rxSet(rx.ids.concat(add.filter(id=>!rx.ids.includes(id))));redraw()};
+  if($("#rx_date"))$("#rx_date").onchange=e=>{const d=e.target.value;if(!d)return;read();const add=S.tasks.filter(t=>t.assigned.includes(rx.sid)&&!opensOn(t,rx.sid)&&dueOf(t,rx.sid)===d).map(t=>t.id);rxSet(rx.ids.concat(add.filter(id=>!rx.ids.includes(id))));redraw()};
   if($("#rx_all"))$("#rx_all").onclick=()=>{read();rxSet([...$$(".rx_ex")].map(c=>c.value));redraw()};
   if($("#rx_none"))$("#rx_none").onclick=()=>{read();rx.ids=[];rx.manual=false;rx.show=false;redraw()};
 }
@@ -3589,9 +3610,10 @@ const GUIDE=[
  ["Create","Create an exercise","Write questions: multiple choice, fill in the blank, rewrite the sentence and open writing. Add text, pictures, audio or video between questions. A live preview shows what students will see.","new|quiz|qt"],
  ["Create","Import questions from a CSV file","In the editor, “Add questions from a CSV file” puts the questions from a spreadsheet saved as CSV into the editor, so you can check them before pressing Create exercise. Formatting codes work in questions and options.","new|quiz"],
  ["Create","Who can see this (when creating)","Choose Not shared, Everyone or Chosen students. Each student’s due date starts at their next usual lesson (set in Lessons) and you can change it before creating.","new|quiz"],
+ ["Create","Set homework ahead (Students see it from)","Choose the day an exercise appears for students, for everyone or for one student (“From”). It opens by itself at midnight, Vietnam time; before that day students can’t see it anywhere. Empty = straight away. You see “Opens Mon 11 Jan” on the Overview, and it isn’t counted in Progress or reports until it opens. The same date is in the lesson form, in Folders, in “Add items” and in Library → Manage (From, From for all, Open now); it can change until the student starts.","new|quiz"],
  ["Create","Make questions from a resource list","Generate questions from one of your vocabulary or word form lists, and choose the topic. Questions whose answer would be shown in the question itself (for example “adjective of “active”” → active, or a word that is both noun and verb) are left out so students cannot copy the answer.","new|quiz"],
  ["Create","Exercise settings","Number of retries, shuffle questions or options, lock word search and Resources during spelling tests, use in “Practise my mistakes”, and folders.","new|quiz"],
- ["Exercises","Give an exercise to students","In Library → Manage (or “Give to students…” on a tile), tick a box to give an exercise to a student or take it away. Each tick has its own due date you can change for that student.","lib|all-ex|mx_q_ex"],
+ ["Exercises","Give an exercise to students","In Library → Manage (or “Give to students…” on a tile), tick a box to give an exercise to a student or take it away. Each tick has its own due date, and the day the student starts to see it (From), which you can change for that student.","lib|all-ex|mx_q_ex"],
  ["Exercises","Edit, print, archive or delete","Each exercise tile in the Library has a “⋯” button with View, Edit, Print (student copy or with answers, as PDF), Folders, Give to students, Practice on/off, Archive/Restore, Remove from this folder and Delete. The same buttons are in Library → Manage.","lib|all-ex"],
  ["Exercises","Practice on / off","“🎯 Practice: on/off” chooses whether an exercise’s mistakes appear in students’ Practise my mistakes.","lib|all-ex"],
  ["Exercises","Sort and filter exercises","Sort by due date (latest or earliest first) or by name, show exercises given to someone, to nobody, or archived, filter by folder and search. Your choices are remembered on this device.","lib|all-ex|mx_q_ex"],
@@ -3610,7 +3632,7 @@ const GUIDE=[
  ["Create","Create (in the Library)","Create is in the Library: press ➕ Create (the first tile), or ➕ Create here inside a folder, and that folder is already ticked for the new item (in a student’s folder, “Also give it to …” is ticked too). Choose what to make in “What do you want to make?”: an exercise (questions, game or activity link, uploaded HTML page) or a resource (vocabulary list, word forms, text and pictures, grammar lesson, link). Tick its folders at the bottom; ticking a student’s folder also offers to give it to that student.","new|quiz|mk_type"],
  ["Lessons","📅 Next lessons","The Lessons tab shows each student’s next lesson, worked out from their usual days and times. Students see it on their To-do page under “Hi, …”. “Change” moves only the next lesson to another date and time, or skips it (“No lesson this time”), with an optional note; it replaces the usual lessons before it, and the usual days come back by themselves afterwards. “Undo change” goes back to the usual day. “🏖️ Breaks”: plan breaks ahead for all students or one student (first day with no lessons, the day lessons start again, an optional note). Lessons before the break show as usual; during the break each student’s next lesson is their first usual day after it, and the usual days come back by themselves. For each break choose when students are told: “Now” (the note shows under their next lesson at once) or “After their last lesson before the break”. Edit or delete a break any time. Homework due dates that use the next lesson follow the change.","les||nlbox"],
  ["What students see","Next lesson","Under “Hi, …” on their To-do page: “📅 Next lesson: today, 17:30–19:00” (or tomorrow, or the date), with your note if you wrote one.",""],
- ["Lessons","Add a lesson","Date and time, what you did, homework, and a comment for parents (students never see comments). Tick exercises as homework and choose their due dates.","les"],
+ ["Lessons","Add a lesson","Date and time, what you did, homework, and a comment for parents (students never see comments). Tick exercises as homework and choose their due dates and the day the student starts to see them (From).","les"],
  ["Lessons","Comment helper","In Add a lesson, pick phrases about last lesson’s homework (with the web exercise results if you tick it), today’s lesson and things to work on, then press “Add to comment”. The comment has two headings (1. Bài tập về nhà, 2. Bài học hôm nay): each phrase you choose is a bullet point (•), and the phrases you tick (Cần chú ý, Lời khuyên) come under their own bullet, one per line starting with “-”. You can still edit the comment.","les"],
  ["Lessons","Comment helper phrases","In the Comment helper (Lessons → Add a lesson), “✏️ Edit phrases” lets you change, add or remove the phrases in each list. One phrase per line; “Save phrases” keeps them.","les||lf_m"],
  ["Lessons","Count lessons by hours or sessions","For each student, choose whether lessons are added up in hours or in sessions (buổi, 1 lesson = 1 session). Used in the lesson list, the Total box and the month report.","les"],
@@ -3677,6 +3699,10 @@ function bind20(){
 }
 let delAssign=[];
 const awayOf=(t,sid)=>(t.away||[]).includes(sid);
+function openSet(tid,sids,v,inp){const t=S.tasks.find(x=>x.id===tid);if(!t)return;const back=()=>{if(inp)inp.value=inp.defaultValue},nm=id=>(S.students.find(x=>x.id===id)||{}).name||"This student";
+ if(!sids.length){back();return say("Every student has already started this exercise, so its start day can’t change.")}
+ const bad=v>vnDay()&&sids.find(id=>v>dueOf(t,id));if(bad){back();return say(openMsg(nm(bad),dueOf(t,bad),v))}
+ sids.forEach(id=>setOpen(t,id,v));save();render();toast((sids.length===1?nm(sids[0])+" sees":sids.length+" students see")+" it "+(v>vnDay()?"from "+fmt(v):"now"))}
 const hasWork=b=>!!b&&(b.status==="submitted"||(b.ans&&b.ans.some(x=>x!=null&&x!==""))||!!b.text||!!b.hs);
 function bind21(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
@@ -3686,7 +3712,7 @@ function bind21(){
   t.dues=t.dues||{};
   if(t.assigned.includes(sid)){
    if(hasWork(S.subs[tid+"_"+sid])&&!confirm(s.name+" has already started or handed in “"+t.title+"”. If you take it away, "+s.name+" will not see it any more, and it disappears from your Overview and reports. The work is kept, and comes back if you give it to "+s.name+" again. Take it away?"))return;
-   t.assigned=t.assigned.filter(x=>x!==sid);delAssign.push({e:tid,s:sid});delete t.dues[sid];
+   t.assigned=t.assigned.filter(x=>x!==sid);delAssign.push({e:tid,s:sid});delete t.dues[sid];setOpen(t,sid,"");
   }else{
    t.assigned=[...t.assigned,sid];delAssign=delAssign.filter(x=>!(x.e===tid&&x.s===sid));
    if(endDay(t.due)<Date.now()){t.dues[sid]=soon();toast("The exercise’s own date has passed, so "+s.name+" got "+fmt(soon())+". Select the date to change it.")}
@@ -3694,10 +3720,15 @@ function bind21(){
   save();render()});
  $$("[data-taall]").forEach(b=>b.onclick=()=>{const t=S.tasks.find(x=>x.id===b.dataset.taall);t.dues=t.dues||{};
   S.students.forEach(s=>{if(!t.assigned.includes(s.id)){t.assigned.push(s.id);delAssign=delAssign.filter(x=>!(x.e===t.id&&x.s===s.id));if(endDay(t.due)<Date.now())t.dues[s.id]=soon()}});save();render()});
+ $$("[data-ddnow]").forEach(b=>b.onclick=()=>{const[tid,sid]=b.dataset.ddnow.split("|");openSet(tid,[sid],"")});
  $$(".ddi").forEach(inp=>{inp.onclick=()=>{try{inp.showPicker()}catch(e){}};
-  inp.onchange=()=>{const v=inp.value;if(!v){inp.value=inp.defaultValue;return}
-   if(inp.dataset.ddi){const[tid,sid]=inp.dataset.ddi.split("|"),t=S.tasks.find(x=>x.id===tid);if(!t)return;t.dues=t.dues||{};if(v===t.due)delete t.dues[sid];else t.dues[sid]=v;save();render();return}
+  inp.onchange=()=>{const v=inp.value;
+   if(inp.dataset.ddo){const[tid,sid]=inp.dataset.ddo.split("|");openSet(tid,[sid],v,inp);return}
+   if(inp.dataset.ddoall){const t=S.tasks.find(x=>x.id===inp.dataset.ddoall);if(t)openSet(t.id,t.assigned.filter(x=>!hasWork(S.subs[t.id+"_"+x])),v,inp);return}
+   if(!v){inp.value=inp.defaultValue;return}
+   if(inp.dataset.ddi){const[tid,sid]=inp.dataset.ddi.split("|"),t=S.tasks.find(x=>x.id===tid);if(!t)return;if(opensOn(t,sid)>v){inp.value=inp.defaultValue;return say(openMsg((S.students.find(x=>x.id===sid)||{}).name||"This student",v,opensOn(t,sid)))}t.dues=t.dues||{};if(v===t.due)delete t.dues[sid];else t.dues[sid]=v;save();render();return}
    const t=S.tasks.find(x=>x.id===inp.dataset.ddalli);if(!t)return;
+   const lt=S.students.find(x=>t.assigned.includes(x.id)&&opensOn(t,x.id)>v);if(lt){inp.value=inp.defaultValue;return say(openMsg(lt.name,v,opensOn(t,lt.id)))}
    if(Object.keys(t.dues||{}).length&&!confirm("Some students have their own due date. Set "+fmt(v)+" for everyone?")){inp.value=inp.defaultValue;return}
    t.due=v;t.dues={};save();render()}});
 }
