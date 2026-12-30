@@ -292,7 +292,7 @@ details.fpanel>summary>.fh{font-size:1.5rem;font-weight:800}details.fpanel[open]
 .tmd{width:9.5em;flex:none}.tmn{width:6.5em;flex:none;text-align:right}
 .tmt{flex:1;height:14px;background:#eef2f8;border-radius:5px;overflow:hidden;display:flex}
 .tm-ex{background:#378ADD}.tm-srs{background:#1D9E75}.tm-mis{background:#b06fc4}.tm-res{background:#9aa3b5}.tm-other{background:#d3d9e4}
-.cmh{margin:6px 0 8px}
+.cmh{margin:6px 0 8px}.lc3{margin:0 0 8px}.lc3i{border-top:1px solid #cfe0ef;margin-top:6px}.lc3i>summary{cursor:pointer;padding:8px 0;min-height:44px;box-sizing:border-box}.lc3i>summary b{font-weight:600}.lc3p{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#3c4f6b}.lc3i[open] .lc3p{display:none}.lc3b{padding:0 0 10px;overflow-wrap:anywhere}
 /* settings and tools that fold open: all highlighted the same way (Anh 19 Dec 2026) */
 details.hl{background:#e9f3fc;border:none;border-radius:8px;padding:10px 12px}
 @media (min-width:601px){details.ovflt{background:none;padding:0}details.ovflt>summary{display:none}}details.ovflt{margin:10px 0}details.hl>summary{cursor:pointer;font-weight:700}details.hl>summary .fsum,details.hl>summary .sub{font-weight:400}.cmh summary{cursor:pointer}
@@ -2290,6 +2290,13 @@ document.addEventListener("click",async e=>{const t=e.target;if(!t)return;
 function lesTotTxt(a,b){const n=lesDur(a,b);if(n)return lesHM(n)+(n>=60?" ("+(n%60?(n/60).toFixed(2).replace(/0$/,"")+" hours":(n/60)+(n===60?" hour":" hours"))+")":" ("+n+" min)");return a&&b?"End is before start":"—"}
 document.addEventListener("input",e=>{if(e.target&&(e.target.id==="lf_s"||e.target.id==="lf_e")){const o=document.getElementById("lf_tot"),s=document.getElementById("lf_s"),en=document.getElementById("lf_e"),bd=document.getElementById("lf_tbad");if(bd&&s&&en)bd.textContent=s.value&&en.value&&!lesDur(s.value,en.value)?"End is before start":"";if(o&&s&&en){o.textContent=lesTotTxt(s.value,en.value);o.classList.toggle("bad",!!(s.value&&en.value&&!lesDur(s.value,en.value)))}}});
 document.addEventListener("click",e=>{const x=e.target&&e.target.closest?e.target.closest("[data-lfses]"):null;if(!x||!les.form)return;les.form.sessions=+x.dataset.lfses;document.querySelectorAll("[data-lfses]").forEach(y=>{const on=y===x;y.classList.toggle("on",on);y.setAttribute("aria-pressed",on)})});
+/* the last 3 comments for this student, before the lesson being written (Anh, 30 Dec 2026): only for reading */
+function lc3List(sid,day,id){return lesOf(sid).filter(l=>l.id!==id&&l.day<day&&plainFmt((S.lcom||{})[l.id]||"").trim()).slice(0,3)}
+function lc3HTML(s){const f=les.form,L=lc3List(s.id,f.day||vnDay(),f.id),o=les.lc3o||(les.lc3o=new Set());if(!L.length)return"";
+ return `<details class="hl lc3" ${les.lc3?"open":""}><summary><b>\uf117 Last ${L.length===1?"comment":L.length+" comments"} for ${esc(s.name)}</b> <span class="sub">only you see this list</span></summary>${L.map(l=>{const t=plainFmt(S.lcom[l.id]).split("\n").map(x=>x.trim()).filter(Boolean),b=t.filter(x=>x[0]==="•");
+  return `<details class="lc3i" data-lc3="${esc(l.id)}" ${o.has(l.id)?"open":""}><summary><b>${esc(fmt(l.day))}</b><span class="lc3p">${esc((b.length?b:t).join(" ").slice(0,240))}</span></summary><div class="lc3b">${fmtText(S.lcom[l.id])}</div></details>`}).join("")}</details>`}
+document.addEventListener("toggle",e=>{const d=e.target;if(!d||!d.classList)return;if(d.classList.contains("lc3"))les.lc3=d.open;else if(d.classList.contains("lc3i")){const o=les.lc3o||(les.lc3o=new Set());d.open?o.add(d.dataset.lc3):o.delete(d.dataset.lc3)}},true);
+document.addEventListener("change",e=>{if(!e.target||e.target.id!=="lf_d"||!les.form||!e.target.value)return;const b=document.getElementById("lc3box"),s=S.students.find(x=>x.id===les.sid);if(!b||!s)return;const k=les.form.day;les.form.day=e.target.value;b.innerHTML=lc3HTML(s);les.form.day=k});
 function lesFormHTML(s){
  const f=les.form;f.hw_due=f.hw_due||{};f.hw_open=f.hw_open||{};const opn=t=>f.hw_open[t.id]!==undefined?f.hw_open[t.id]:opensOn(t,s.id);
  const mine=S.tasks.filter(t=>t.assigned.includes(s.id)&&!t.archived).sort((a,b)=>dueOf(b,s.id).localeCompare(dueOf(a,s.id))).slice(0,40);
@@ -2303,7 +2310,7 @@ function lesFormHTML(s){
   <fieldset class="note" style="margin-top:8px;border:1px solid var(--line)"><legend><b>Add exercises from the site as homework</b></legend><div class="sub" style="margin-bottom:6px">Tick an exercise and choose its due date. When you save, ${esc(s.name)} gets the exercise with that due date (or the due date is changed). “From” is the day ${esc(s.name)} starts to see it; empty = straight away.</div>
    ${exs.map(t=>{const on=(f.hw_ex||[]).includes(t.id),has=t.assigned.includes(s.id);return `<div class="row lfxrow" style="margin:4px 0;align-items:center;flex-wrap:wrap"><label class="pick" style="margin:0;flex:1;min-width:220px"><input type="checkbox" class="lf_x" value="${t.id}" ${on?"checked":""}><span>${esc(t.title)}${has?"":` <span class="sub">· not given to ${esc(s.name)} yet</span>`}</span></label>${has&&hasWork(S.subs[t.id+"_"+s.id])&&!opensOn(t,s.id)?"":`<label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">From <input type="date" class="lf_xo" data-x="${t.id}" value="${esc(opn(t))}" ${on?"":"disabled"} aria-label="${esc(s.name)} sees ${esc(t.title)} from" style="width:auto"></label>`}<label class="sub" style="margin:0;display:flex;gap:6px;align-items:center">Due <input type="date" class="lf_xd" data-x="${t.id}" value="${esc(defDue(t))}" ${on?"":"disabled"} aria-label="Due date for ${esc(t.title)}" style="width:auto"></label></div>`}).join("")||`<div class="sub">${esc(s.name)} has no exercises yet.</div>`}
    ${others.length?`<div class="row" style="margin-top:8px;align-items:flex-end"><div><label for="lf_xadd" style="margin-top:0">Add another exercise</label><select id="lf_xadd" style="width:auto;max-width:100%"><option value="">Choose an exercise…</option>${others.map(t=>`<option value="${t.id}">${esc(t.title)}</option>`).join("")}</select></div></div>`:""}</fieldset>
-  <label for="lf_m">Comment for parents (Nhận xét)</label>${cmhHTML(s)}<textarea id="lf_m" class="fmt" style="min-height:70px">${esc(f.comment)}</textarea>
+  <label for="lf_m">Comment for parents (Nhận xét)</label>${cmhHTML(s)}<div id="lc3box">${lc3HTML(s)}</div><textarea id="lf_m" class="fmt" style="min-height:70px">${esc(f.comment)}</textarea>
   <div class="sub">Only parents see this, in the Google Sheet. Students never see it on the site.</div>
   <p class="row" style="margin-top:12px"><button class="p" id="lf_save" ${les.busy?"disabled":""}>Save</button><button id="lf_cancel">Cancel</button></p></div>`;
 }
@@ -2560,7 +2567,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-30T14:39";
+const APP_VER="2026-12-30T16:38";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3847,6 +3854,7 @@ const GUIDE=[
  ["What students see","Next lesson","Under “Hi, …” on their To-do page: “\uf104 Next lesson: today, 17:30–19:00” (or tomorrow, or the date), with your note if you wrote one.",""],
  ["Lessons","Add a lesson","Date and time, what you did, homework, and a comment for parents (students never see comments). Tick exercises as homework and choose their due dates and the day the student starts to see them (From).","les"],
  ["Lessons","Comment helper","In Add a lesson, pick phrases about last lesson’s homework (with the web exercise results if you tick it), today’s lesson and things to work on, then press “Add to comment”. The comment has two headings (1. Bài tập về nhà, 2. Bài học hôm nay): each phrase you choose is a bullet point (•), and the phrases you tick (Cần chú ý, Lời khuyên) come under their own bullet, one per line starting with “-”. You can still edit the comment.","les"],
+ ["Lessons","Last 3 comments","In Add a lesson, above the comment box, “Last 3 comments for …” shows your latest comments for that student, so you can follow up and not repeat yourself. Press one to read all of it. When you edit an old lesson, you see the three before it. It is only for reading and only you see it.","les||lf_m"],
  ["Lessons","Comment helper phrases","In the Comment helper (Lessons → Add a lesson), “\uf106 Edit phrases” lets you change, add or remove the phrases in each list. One phrase per line; “Save phrases” keeps them.","les||lf_m"],
  ["Lessons","Count lessons by hours or sessions","For each student, choose whether lessons are added up in hours or in sessions (buổi). 1 lesson = 1 session; for a short lesson, press ½ under “Total (sessions)” when you add or edit it. Used in the lesson list and the month report. The Google Sheet gets only the date and times.","les"],
  ["Lessons","Usual lesson days and time","Set each student’s usual lesson days, each with its own start and end time, so “Add a lesson” (and changing its date) and homework due dates are filled in for you.","les"],
