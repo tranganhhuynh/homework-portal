@@ -2508,7 +2508,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-30T11:44";
+const APP_VER="2026-12-30T11:58";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3763,7 +3763,7 @@ const GUIDE=[
  ["Overview","Put an exercise away for one student","Hide an exercise from one student without taking it from the others. Bring it back later from the same answers window.","ov"],
  ["Overview","\uf11c Today box","At the top of the Overview: your next lesson (and how long until it starts, with the homework due today), all lessons today, and “Needs you”: writing to mark, late exercises not handed in, and lessons of the last 7 days that are not written down yet. Press a line to see the list, then Mark, See or Add. “No lesson” takes a lesson that did not happen off the list (on that device).","ov||tdbox"],
  ["Overview","Writing to mark","“Needs you” in the Today box lists open writing answers with no mark or comment yet, or rewritten since you last marked them. A \uf106 label also shows next to the student and the exercise. Press Mark to open it.","ov||tdneed"],
- ["Lessons","\uf104 Calendar","Lessons → \uf104 Calendar shows every student’s lessons on one page, as a week, a month or a list, with a colour for each student and the total lessons and hours. It is made from the usual lesson days, changed lessons, breaks and the lessons you wrote down. Tap a lesson to open, add, change or skip it. A dashed frame means a lesson of the last 7 days that is not written down yet; older days show only written-down lessons. Only you see it.","cal"],
+ ["Lessons","\uf104 Calendar","The Lessons menu opens here. The Calendar shows every student’s lessons on one page, as a week, a month or a list, with a colour for each student and the total lessons and hours. It is made from the usual lesson days, changed lessons, breaks and the lessons you wrote down. Tap a lesson to open, add, change or skip it. A dashed frame means a lesson of the last 7 days that is not written down yet; older days show only written-down lessons. Only you see it.","cal"],
  ["Overview","Archive all finished","Archive every exercise that all students have finished. Archived work is hidden from students but still counts in reports.","ov"],
  ["Overview","Backup reminder","When your last backup on this device is 8 to 14 days old, a small line “\uf111 Last backup … days ago” appears with a download link; after 14 days (or if you have never downloaded one here) it becomes a full reminder box.","ov"],
  ["Overview","Practice note","“\uf107 practised 2× this week (17/20)” next to a student’s name shows how they used Practise my mistakes in the last 7 days. “\uf101 4/7 this week” shows on how many days (Monday to Sunday) they saw “All practice done for today” (one round of each part of Today’s practice).","ov"],
@@ -3911,7 +3911,7 @@ function bind23(){
 function bind(){
  const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
  if($("#out"))$("#out").onclick=()=>{user=null;open=null;view=null;tab="todo";render()};
- $$("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(!(user&&user.role==="student"))open=null;view=null;render()});
+ $$("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;/* Lessons opens on the Calendar (Anh, 30 Dec 2026), or on the lesson form if one is open */if(tab==="les"&&user&&user.role==="teacher"&&S.lesOk&&!les.form){tab="cal";CAL.k=""}if(!(user&&user.role==="student"))open=null;view=null;render()});
  $$("[data-open]").forEach(b=>{const f=()=>{if(!okOpen(b.dataset.open))return;open=b.dataset.open;tab="work";markOpened(open);render()};b.onclick=f;b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}}});
  $$("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;render();document.querySelector("[role=region]").scrollIntoView({behavior:"smooth"})});
  if($("#close"))$("#close").onclick=()=>{view=null;render()};
