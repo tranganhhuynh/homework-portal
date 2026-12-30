@@ -27,7 +27,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 input,textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surf)}
 textarea{min-height:160px;resize:vertical}
 label{display:block;font-weight:600;margin:12px 0 4px}
-.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px;overflow-x:auto;overflow-y:hidden}
 .tabs button{border:0;border-radius:0;background:none;padding:10px 14px;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
 .tabs button.on{color:var(--acc-ink);background:var(--acc);border-radius:10px 10px 0 0;font-weight:600}
 .lestop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:stretch}.lestop>details{margin:0 0 14px!important}.lestop>details[open]{grid-column:1/-1}
@@ -210,7 +210,7 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .gitem{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.gitem:first-of-type{border-top:0}.gitem button{flex:none}
 .goflash{outline:3px solid #2a76b3;outline-offset:3px;transition:outline-color 2s}
 .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none}
-.lftot{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#f1f5fb;border:1px solid var(--line);font-weight:700;white-space:nowrap}.lfses{display:flex;height:46px;box-sizing:border-box}.lfsl{display:block;font-weight:600;margin:0 0 4px}.lftot.bad{color:#b3261e;background:#fdecec}
+.lftot{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#f1f5fb;border:1px solid var(--line);font-weight:700;white-space:nowrap}kbd{font:inherit;font-weight:700;border:1px solid #a3c1db;border-bottom-width:2px;border-radius:6px;padding:0 6px;background:#fff;color:#123f66}.khint{margin:8px 0;line-height:1.9;display:none}@media(hover:hover) and (pointer:fine){.khint{display:block}.prq.cur{box-shadow:-8px 0 0 #f3f9fe,-12px 0 0 #2a76b3;background:#f3f9fe}}.lfses{display:flex;height:46px;box-sizing:border-box}.lfsl{display:block;font-weight:600;margin:0 0 4px}.lftot.bad{color:#b3261e;background:#fdecec}
 .appver{margin:28px 0 8px;text-align:center;font-size:.75rem;color:var(--mut,#66708f)}
 #newver{position:sticky;top:0;z-index:50;margin:0 0 10px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .oldver{margin-left:8px;font-size:.85rem;color:#46318c;background:#e6deff;border-radius:8px;padding:2px 8px}
@@ -374,7 +374,7 @@ const fmtDT=ts=>fmtD(ts)+", "+new Date(ts).toLocaleTimeString("en-GB",{hour:"2-d
 const fmtY=ts=>fmtD(ts)+" "+new Date(ts).getFullYear();
 const sub=(t,s)=>S.subs[t+"_"+s]||{};
 /* ===== Sorting (A to Z menus) ===== */
-const SORT={stu:"az",ex:"due-new",rsc:"new",srs:"az",st:"due",ov:"due-new",pg:"due"};
+const SORT={stu:"az",ex:"due-new",rsc:"new",srs:"az",st:"due",sd:"due-new",ov:"due-new",pg:"due"};
 const SORT_DEF={ex:"due-new",rsc:"new",ov:"due-new"};
 const SD=[["due-new","Due date, latest first"],["due-old","Due date, earliest first"],["za","Z to A"],["az","A to Z"]];
 const SR=[["new","Newest first"],["old","Oldest first"],["za","Z to A"],["az","A to Z"]];
@@ -517,8 +517,8 @@ function studentHTML(){
  const mine=S.tasks.filter(t=>t.assigned.includes(id)&&!t.archived&&!opensOn(t,id)).sort((a,b)=>dueOf(a,id).localeCompare(dueOf(b,id)));
  const doneSt=x=>["submitted","late"].includes(status(x,id)[0])&&!sub(x.id,id).retry;
  const ordS=a=>SORT.st==="due"?a:a.slice().sort(byTitle("st",x=>x.title));
- const todo=ordS(mine.filter(t=>!doneSt(t))),done=ordS(mine.filter(doneSt));
- const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}${t.lockS&&!doneSt(t)?` <span class="lockchip" title="Resources and word search are switched off from the moment you open this exercise until you submit it">\uf10e Closed book</span>`:""}</div></div><span class="badges">${fbNew(t.id,id)?`<span class="badge s-submitted">New feedback</span>`:""}${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}</span></div>`).join(""):`<div class="empty">Nothing here.</div>`;
+ const todo=ordS(mine.filter(t=>!doneSt(t))),done=(L=>SORT.sd==="due-old"?L:SORT.sd==="due-new"?L.slice().sort((a,b)=>dueOf(b,id).localeCompare(dueOf(a,id))||cmpName(a.title,b.title)):L.sort(byTitle("sd",x=>x.title)))(mine.filter(doneSt));   /* Submitted: latest due date first (Anh, 30 Dec 2026); To-do keeps the nearest date first */
+ const list=a=>a.length?(a.length>1?`<div class="row" style="margin-bottom:10px">${tab==="done"?sortSel("srt_sd","sd",[["due-new","Due date, latest first"],["due-old","Due date, earliest first"],...SA]):sortSel("srt_st","st",[["due","Due date"],...SA])}</div>`:"")+a.map(t=>`<div class="task t-${status(t,id)[0]}" data-open="${t.id}" tabindex="0" role="button"><div><h3>${esc(t.title)}</h3><div class="sub">Due ${fmt(dueOf(t,id))}${dueSoon(t,id)}${t.lockS&&!doneSt(t)?` <span class="lockchip" title="Resources and word search are switched off from the moment you open this exercise until you submit it">\uf10e Closed book</span>`:""}</div></div><span class="badges">${fbNew(t.id,id)?`<span class="badge s-submitted">New feedback</span>`:""}${sub(t.id,id).retry?`<span class="badge s-draft">Redo</span>`:badge(status(t,id))}</span></div>`).join(""):`<div class="empty">Nothing here.</div>`;
  return `<div class="tabs"><button data-tab="todo" class="${tab==="todo"?"on":""}">To-do (${todo.length})</button><button data-tab="done" class="${tab==="done"?"on":""}">Submitted</button>${lockOn?"":`<button data-tab="res" class="${tab==="res"?"on":""}">Resources</button>`}<button data-tab="study" class="${tab==="study"?"on":""}">How to study</button>${work?`<button data-tab="work" class="${tab==="work"?"on":""}">Doing: ${esc(work.title.length>22?work.title.slice(0,20)+"…":work.title)}</button>`:""}</div>`+
  (tab==="study"?studyHTML():tab==="les"?lesStudentHTML(id):tab==="work"&&work?(lockOn?`<div class="note" role="status">\uf10e Word search and Resources are switched off for this exercise.</div>`:wordSearchHTML())+taskHTML(work,id):tab==="todo"?(lockOn?`<div class="note" role="status">\uf10e Resources and word search are switched off until you submit “${esc(lockT.title)}”.</div>`:"")+hiHTML(todo.length,done.length,contTask(todo,id),id)+todayHTML()+weekHTML(mine,id)+`<div class="panel" id="myex"><h3 class="myexh">My exercises</h3>${lesHwLine(id)}${list(todo)}</div>`:tab==="done"?`<div class="panel">${list(done)}</div>`:tab==="prog"?myProgressHTML():(SRS.ses?srsSesHTML():"")+resStudent());
 }
@@ -2526,7 +2526,7 @@ const STUDY={en:{h:"How to study",rt:"A good routine (15–20 minutes a day)",r:
  c:[["\uf105","Do your homework","Your homework is in To-do. Press \uf12c Continue to go back to where you stopped. Your answers are saved by themselves.","todo|myex"],
   ["\uf102","Review words every day","Press Start review first, then Learn 10 new words. Be honest with the buttons: words you forget come back sooner.","todo|tpcard"],
   ["\uf107","Practise your mistakes","Questions you got wrong in finished exercises, 10 at a time. It never changes your scores.","todo|tpcard"],
-  ["\uf12b","Practise a word list","In Resources, open a word list and press Practise this list. Choose Type the answer, Flashcards or Multiple choice.","res|"],
+  ["\uf12b","Practise a word list","In Resources, open a word list and press Practise this list. Choose Type the answer, Flashcards or Multiple choice. With a keyboard: 1–4 to choose, Enter to go on.","res|"],
   ["\uf103","Listen to words","Press \uf103 to hear a word. The small grey letters show how to say it.","res|"],
   ["\uf11e","Check your answers","After you hand in, see which answers were wrong in Submitted. Use your retries to fix them.","done|"],
   ["\uf101","Collect stars","Do one round of each part of Today’s practice (10 words to review, 10 new words, one round of your mistakes) until you see “All practice done for today” to get a \uf101 for that day. More words waiting? “Keep going” helps you remember them better. Nothing to practise today? Practise a word list in Resources to get your \uf101. Try for 7 of 7!","todo|tpcard"]]},
@@ -2534,7 +2534,7 @@ const STUDY={en:{h:"How to study",rt:"A good routine (15–20 minutes a day)",r:
  c:[["\uf105","Làm bài tập về nhà","Bài tập về nhà nằm ở mục To-do. Bấm \uf12c Continue để làm tiếp chỗ đang dừng. Bài làm được tự động lưu."],
   ["\uf102","Ôn từ vựng mỗi ngày","Bấm Start review trước, sau đó bấm Learn 10 new words. Hãy chọn nút thật lòng: từ nào bạn quên sẽ quay lại sớm hơn."],
   ["\uf107","Luyện các câu làm sai","Các câu bạn làm sai trong những bài đã nộp, mỗi lần 10 câu. Không ảnh hưởng đến điểm của bạn."],
-  ["\uf12b","Luyện một danh sách từ","Ở mục Resources, mở một danh sách từ và bấm Practise this list. Chọn gõ đáp án, thẻ từ hoặc trắc nghiệm."],
+  ["\uf12b","Luyện một danh sách từ","Ở mục Resources, mở một danh sách từ và bấm Practise this list. Chọn gõ đáp án, thẻ từ hoặc trắc nghiệm. Nếu có bàn phím: bấm 1–4 để chọn, Enter để tiếp tục."],
   ["\uf103","Nghe cách đọc","Bấm \uf103 để nghe cách đọc từ. Chữ nhỏ màu xám là phiên âm."],
   ["\uf11e","Xem lại bài làm","Sau khi nộp bài, vào mục Submitted để xem câu nào sai. Dùng lượt làm lại để sửa."],
   ["\uf101","Sưu tầm ngôi sao","Làm một lượt cho mỗi phần của Today’s practice (ôn 10 từ, học 10 từ mới, một lượt luyện câu sai) đến khi thấy “All practice done for today” thì bạn được một \uf101 cho ngày hôm đó. Còn từ chờ ôn? Bấm “Keep going” để nhớ từ lâu hơn. Hôm nay không có gì để luyện? Hãy luyện một danh sách từ trong Resources để nhận \uf101 nhé. Cố gắng đạt 7/7 nhé!"]]}};
@@ -2567,7 +2567,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-30T18:39";
+const APP_VER="2026-12-30T19:09";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3397,7 +3397,9 @@ async function prLoad(){if(PR.loading||!user)return;PR.loading=true;const forId=
  catch(e){PR.pool=[];PR.missing=/practice_pool/.test(String(e.message||e))}
  PR.loading=false;if(!user||user.id!==forId){PR.pool=null;return}if(user.role==="student"&&tab==="todo")render()}
 function prStart(){const pool=(PR.pool||[]).slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
- PR.set=pool.slice(0,10);PR.ans={};PR.checked=false;render();const c=document.getElementById("prcard");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"})}
+ PR.set=pool.slice(0,10);PR.ans={};PR.checked=false;PR.cur=0;render();const c=document.getElementById("prcard");if(c&&c.scrollIntoView)c.scrollIntoView({block:"start"});
+ /* first question needs typing: the cursor is already in its box (computers only: on an iPad this would open the screen keyboard) */
+ const x=document.querySelector('#prcard .prq[data-q="0"] input.pr_in:not([type=radio])');if(x&&window.matchMedia&&matchMedia("(hover:hover) and (pointer:fine)").matches)x.focus({preventScroll:true})}
 const prOk=(it,v)=>{if(v==null||v==="")return false;const acc=Array.isArray(it.acc)?it.acc:[];if(it.q.t==="mc")return +v===+it.a||acc.some(x=>String(x)===String(v));return String(it.a).split("|").concat(acc).some(k=>nrmA(k)===nrmA(v))};
 const prKey=it=>it.q.t==="mc"?fmtText((it.q.o||[])[it.a]):esc(String(it.a).split("|")[0]);
 function prCardHTML(){
@@ -3406,14 +3408,14 @@ function prCardHTML(){
  const n=PR.pool.length;
  if(!PR.set)return `<div class="panel prcard" id="prcard"><h3 style="margin:0 0 8px">\uf107 Practise my mistakes</h3>${n?`<p style="margin:0 0 10px">You have <b>${n}</b> question${n===1?"":"s"} you got wrong before. Practise ${Math.min(10,n)} at a time. This doesn’t change your scores.</p><button class="p" id="pr_start">Start practising</button>`:`<p class="sub" style="margin:0">Nothing to practise yet. Questions you get wrong will appear here once you have finished the exercise (all retries used, or everything right).</p>`}</div>`;
  const right=PR.checked?PR.set.filter((it,k)=>prOk(it,PR.ans[k])).length:0;
- return `<div class="panel prcard" id="prcard"><h3 style="margin:0 0 8px">\uf107 Practise my mistakes</h3>${PR.checked?`<div class="note" role="status" style="margin-bottom:10px"><b>${right} / ${PR.set.length} right.</b> ${right===PR.set.length?"Excellent! \uf114":"Look at the correct answers below, then try a new set."}</div>`:`<p class="sub" style="margin:0 0 6px">Answer the questions, then press “Check my answers”.</p>`}
+ return `<div class="panel prcard" id="prcard"><h3 style="margin:0 0 8px">\uf107 Practise my mistakes</h3>${PR.checked?`<div class="note" role="status" style="margin-bottom:10px"><b>${right} / ${PR.set.length} right.</b> ${right===PR.set.length?"Excellent! \uf114":"Look at the correct answers below, then try a new set."}</div>`:`<p class="sub" style="margin:0 0 6px">Answer the questions, then press “Check my answers”.</p>${kHint(["1–4","choose in the blue question"],["Enter","after typing, next question"])}`}
  ${PR.set.map((it,k)=>{const v=PR.ans[k],ok=PR.checked&&prOk(it,v);
-  const inp=it.q.t==="mc"?(it.q.o||[]).map((o,j)=>`<label class="o"><input type="radio" name="pr_${k}" class="pr_in" data-k="${k}" value="${j}" ${String(v)===String(j)?"checked":""} ${PR.checked?"disabled":""}><span>${fmtText(o)}</span></label>`).join("")
+  const inp=it.q.t==="mc"?(it.q.o||[]).map((o,j)=>`<label class="o"><input type="radio" name="pr_${k}" class="pr_in" data-k="${k}" value="${j}" ${String(v)===String(j)?"checked":""} ${PR.checked?"disabled":""}><span>${j+1}. ${fmtText(o)}</span></label>`).join("")
    :`<input class="pr_in" data-k="${k}" value="${esc(v||"")}" ${PR.checked?"disabled":""} aria-label="Your answer for question ${k+1}" autocomplete="off" autocapitalize="off" spellcheck="false">`;
-  return `<div class="q prq"><div class="sub" style="margin-bottom:2px">${esc(it.title)}</div><div><b>${k+1}.</b> ${fmtText(it.q.q||"")}</div>${inp}${PR.checked?(ok?`<div class="right" style="margin-top:6px">✓ Correct</div>`:`<div style="margin-top:6px"><span class="wrong">✗ Not quite.</span> Correct answer: <b>${prKey(it)}</b></div>`):""}</div>`}).join("")}
+  return `<div class="q prq ${!PR.checked&&k===PR.cur?"cur":""}" data-q="${k}"><div class="sub" style="margin-bottom:2px">${esc(it.title)}</div><div><b>${k+1}.</b> ${fmtText(it.q.q||"")}</div>${inp}${PR.checked?(ok?`<div class="right" style="margin-top:6px">✓ Correct</div>`:`<div style="margin-top:6px"><span class="wrong">✗ Not quite.</span> Correct answer: <b>${prKey(it)}</b></div>`):""}</div>`}).join("")}
  <p class="row" style="margin-top:12px">${PR.checked?`<button class="p" id="pr_new">New set</button>`:`<button class="p" id="pr_check">Check my answers</button>`}<button id="pr_close">Close</button></p></div>`}
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("pr_in")&&t.type!=="radio")PR.ans[+t.dataset.k]=t.value});
-document.addEventListener("change",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("pr_in"))PR.ans[+t.dataset.k]=t.value});
+document.addEventListener("change",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("pr_in")){PR.ans[+t.dataset.k]=t.value;if(t.type==="radio"&&PR.set)setTimeout(()=>{if(PR.set&&!PR.checked)prGo(prNext(+t.dataset.k))},0)}});
 document.addEventListener("click",async e=>{const b=e.target&&e.target.closest?e.target.closest("#pr_start,#pr_new,#pr_check,#pr_close"):null;if(!b)return;
  if(b.id==="pr_start"||b.id==="pr_new")return prStart();
  if(b.id==="pr_close"){PR.set=null;PR.checked=false;return render()}
@@ -3512,7 +3514,7 @@ function vocabPracticeHTML(){
   <div class="vpstl" id="vp_stl" style="margin-top:16px">Practice style</div><div class="vpst" role="radiogroup" aria-labelledby="vp_stl">${ST.map(([k,t,d])=>`<button type="button" role="radio" aria-checked="${vp.mode===k}" class="${vp.mode===k?"on":""}" data-vpst="${k}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
   ${(()=>{const tc=vTopicCol(V.cols);if(tc<0)return"";const cnt={};V.rows.forEach(r=>{const t=vTopicOf(r[tc]);cnt[t]=(cnt[t]||0)+1});const all=Object.keys(cnt);if(all.length<2)return"";const on=t=>!vp.topics||vp.topics.includes(t);
    return `<fieldset class="note" style="margin-top:12px;border:1px solid var(--line)"><legend><b>Topics to practise</b></legend><div class="row" style="margin:4px 0"><button type="button" id="vp_tall">Tick all</button><button type="button" id="vp_tnone">Untick all</button><span class="sub" id="vp_tcount" role="status"></span></div>${all.map(t=>`<label class="pick" style="margin:5px 0"><input type="checkbox" class="vp_tp" data-tp="${esc(t)}" ${on(t)?"checked":""}><span>${esc(t)} <span class="sub">· ${cnt[t]} word${cnt[t]>1?"s":""}</span></span></label>`).join("")}</fieldset>`})()}
-  <p><button class="p" id="vp_start">Start</button></p><div class="sub">Ms Anh can see which lists you practise and your results. Practice never changes your scores.</div></div>`;
+  <p><button class="p" id="vp_start">Start</button></p>${kHint(["1–3","practice style"],["Enter","start"])}<div class="sub">Ms Anh can see which lists you practise and your results. Practice never changes your scores.</div></div>`;
  }
  if(vp.phase==="done"){
   const miss=vp.wrong.map(k=>V.rows[k]);
@@ -3526,15 +3528,36 @@ function vocabPracticeHTML(){
   return back+`<div class="panel">${head}<div class="vpmc" role="group" aria-label="Choose the answer">${O.map((o,k)=>{const right=vpOk(row[vp.to],plainFmt(o))||o===row[vp.to],cls=vp.checked?(right?"ok":k===vp.pick?"no":"dim"):"";
    const orow=V.rows.find(x=>x[vp.to]===o);
    return `<div class="vpmco"><button type="button" class="${cls}" data-vpmc="${k}" ${vp.checked?"disabled":""}>${k+1}. ${fmtText(o)}${vp.checked&&right?" ✓":vp.checked&&k===vp.pick?" ✗":""}</button>${vp.checked&&vp.to===wc?ipaOf(orow||[o],vp.to).replace('class="ipa"','class="ipa vpmci"'):""}</div>`}).join("")}</div>${vp.checked?`<div class="${vp.ok?"right":"wrong"}" style="margin:8px 0" aria-live="polite">${vp.ok?"Correct!":"Not quite"}</div><p><button class="p" id="vp_next">${last?"See results":"Next"}</button></p>`:`<p class="sub" style="margin-top:4px">Press an answer, or the keys 1–${O.length}.</p>`}</div>`}
- if(vp.mode==="cards")return back+`<div class="panel">${head}${vp.checked?`<div class="vpbig" aria-live="polite">${fmtText(row[vp.to])}</div>${ipaOf(row,vp.to)}<p class="row"><button class="p" id="vp_knew">I knew it</button><button id="vp_not">Not yet</button></p>`:`<p><button class="p" id="vp_reveal">Show the answer</button></p>`}</div>`;
- return back+`<div class="panel">${head}${vp.checked?`<div class="${vp.ok?"right":"wrong"}" style="margin-top:8px">${vp.ok?"Correct!":"Not quite"}</div><div class="sub" style="margin-top:6px">Answer</div><div class="vpbig" style="margin-top:2px">${fmtText(row[vp.to])}</div>${ipaOf(row,vp.to)}<p><button class="p" id="vp_next">${last?"See results":"Next"}</button></p>`:`<label for="vp_in">Your answer</label><input id="vp_in" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="row"><button class="p" id="vp_check">Check</button><button id="vp_skip">I don’t know</button></p>`}</div>`;
+ if(vp.mode==="cards")return back+`<div class="panel">${head}${vp.checked?`<div class="vpbig" aria-live="polite">${fmtText(row[vp.to])}</div>${ipaOf(row,vp.to)}<p class="row"><button class="p" id="vp_knew">I knew it</button><button id="vp_not">Not yet</button></p>${kHint(["1","I knew it"],["2","Not yet"])}`:`<p><button class="p" id="vp_reveal">Show the answer</button></p>${kHint(["Enter","show the answer"])}`}</div>`;
+ return back+`<div class="panel">${head}${vp.checked?`<div class="${vp.ok?"right":"wrong"}" style="margin-top:8px">${vp.ok?"Correct!":"Not quite"}</div><div class="sub" style="margin-top:6px">Answer</div><div class="vpbig" style="margin-top:2px">${fmtText(row[vp.to])}</div>${ipaOf(row,vp.to)}<p><button class="p" id="vp_next">${last?"See results":"Next"}</button></p>`:`<label for="vp_in">Your answer</label><input id="vp_in" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="row"><button class="p" id="vp_check">Check</button><button id="vp_skip">I don’t know</button></p>${kHint(["Enter","check"])}`}</div>`;
 }
+/* Keyboard in every practice mode (Anh, 30 Dec 2026): numbers choose, Enter (or Space) goes on. Never while typing in a box, and a key held down counts once. */
+const kHint=(...a)=>`<p class="sub khint">Keyboard: ${a.map(([k,t])=>`<kbd>${k}</kbd> ${t}`).join(" · ")}</p>`;
 document.addEventListener("keydown",e=>{
- if(vp&&vp.phase==="run"&&vp.mode==="mc"&&!vp.checked&&/^[1-4]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const b=document.querySelector('[data-vpmc="'+(+e.key-1)+'"]');if(b){e.preventDefault();b.click()}return}
- if(!vp||vp.phase!=="run"||e.key!=="Enter"||e.defaultPrevented)return;
- const t=e.target;if(t&&/^(BUTTON|INPUT|TEXTAREA|SELECT|A)$/.test(t.tagName))return;
- const b=document.getElementById("vp_next")||document.getElementById("vp_reveal");
- if(b&&b.click){e.preventDefault();b.click()}});
+ if(e.repeat||e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||!user)return;
+ const num=/^[1-9]$/.test(e.key)?+e.key:0,go=e.key==="Enter"||e.key===" ";if(!num&&!go)return;
+ const t=e.target,tag=t&&t.tagName||"",box=tag==="TEXTAREA"||tag==="SELECT"||(tag==="INPUT"&&!/^(radio|checkbox)$/.test(t.type))||(t&&t.isContentEditable);
+ const $=x=>document.querySelector(x),hit=b=>{if(!b||b.disabled)return false;e.preventDefault();b.click();return true};
+ if(!box){
+  if(go&&(/^(BUTTON|A|SUMMARY)$/.test(tag)||(t&&t.getAttribute&&t.getAttribute("role")==="button")))return;   /* the button that is selected does its own job */
+  if(vp&&$("#vp_back")){
+   if(vp.phase==="setup"){if(num)hit(document.querySelectorAll("[data-vpst]")[num-1]);else if(e.key==="Enter")hit($("#vp_start"));return}
+   if(vp.phase!=="run")return;
+   if(num){if(vp.mode==="mc"&&!vp.checked)hit($(`[data-vpmc="${num-1}"]`));else if(vp.mode==="cards"&&vp.checked)hit(num===1?$("#vp_knew"):num===2?$("#vp_not"):null);return}
+   hit($("#vp_next")||$("#vp_reveal"));return}
+  if(SRS.ses&&$("#srcard")){if(num)hit(document.querySelectorAll("#srcard .srbtns [data-srg]")[num-1]);else hit($("#sr_show")||$("#sr_next"));return}}
+ /* Practise my mistakes: all questions are on one page, so the keys work on the marked one (the first not answered yet) */
+ if(PR.set&&!PR.checked&&$("#prcard .prq")&&!vp){
+  if(box&&!(t.classList.contains("pr_in")&&e.key==="Enter"))return;
+  if(box){e.preventDefault();PR.ans[+t.dataset.k]=t.value;return prGo(prNext(+t.dataset.k),true)}
+  if(num){const i=document.querySelectorAll(`#prcard .prq[data-q="${PR.cur}"] input[type=radio]`)[num-1];if(i){e.preventDefault();i.checked=true;PR.ans[PR.cur]=i.value;prGo(prNext(PR.cur),true)}}
+  else if(e.key==="Enter"){if(PR.cur<0)hit($("#pr_check"));else{const x=$(`#prcard .prq[data-q="${PR.cur}"] input.pr_in:not([type=radio])`);if(x){e.preventDefault();x.focus()}}}}});
+/* the next question without an answer (after k, then from the top); -1 = all answered */
+function prNext(k){const n=PR.set.length;for(let i=1;i<=n;i++){const j=(k+i+n)%n;if(PR.ans[j]==null||PR.ans[j]==="")return j}return -1}
+function prGo(k,move){PR.cur=k;document.querySelectorAll("#prcard .prq").forEach(q=>q.classList.toggle("cur",+q.dataset.q===k));if(!move)return;
+ const el=k<0?document.getElementById("pr_check"):document.querySelector(`#prcard .prq[data-q="${k}"]`);if(!el)return;const x=k<0?el:el.querySelector("input.pr_in:not([type=radio])");
+ if(x)x.focus({preventScroll:true});else if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();el.scrollIntoView({block:"center",behavior:"smooth"})}
+document.addEventListener("focusin",e=>{const q=e.target&&e.target.closest?e.target.closest("#prcard .prq"):null;if(q&&PR.set&&!PR.checked)prGo(+q.dataset.q)});
 function bind17(){
  const $=s=>document.querySelector(s);
  document.querySelectorAll("[data-vprac]").forEach(b=>b.onclick=()=>{vp={rid:b.dataset.vprac,phase:"setup",...vpDefaults(S.res.find(x=>x.id===b.dataset.vprac)),mode:(()=>{try{const m=localStorage.getItem("vpMode");return["type","cards","mc"].includes(m)?m:"type"}catch(e){return"type"}})(),n:10,order:[],i:0,score:0,wrong:[],checked:false,ok:false};const ts=document.querySelector('[data-vd="'+b.dataset.vprac+'"] select.vtopic');if(ts&&ts.value&&ts.value!=="*")vp.topics=[ts.value];render()});
@@ -3882,7 +3905,9 @@ const GUIDE=[
  ["Everywhere","Remembered filters","Sort and filter choices on Overview, Library, Students and Progress are remembered on each device, except the folder in Library → Manage, which always starts on “Any folder”. Search boxes start empty.",""],
  ["What students see","To-do","Four boxes: “Hi, …” (to do / done, \uf101 days this week, next lesson and \uf12c Continue where you stopped), Today’s practice, the This week calendar (due dates, \uf101 on days with all practice done), and My exercises with “Due today / Due tomorrow” labels and the homework from their latest lesson at the top.",""],
  ["What students see","Pronunciation and \uf103","In vocabulary and word form lists, every English word has a \uf103 in front of it (one word per line). In “Practise this list”, the US pronunciation shows in small grey text with a \uf103 under the English word: under the question, or under the answer once it is shown (never before, so it gives nothing away). Your own Pronunciation/IPA column is used first; otherwise it comes from the free online dictionary dictionaryapi.dev. \uf103 plays the dictionary’s US recording, or the device reads the word with a US voice. Nothing is stored in your Supabase. Only you (teacher view, not “View as”): a grey, dashed \uf103 means the dictionary has no recording for that word, so the device’s own voice is used (it sounds a bit different on each device). Words are checked as they come into view, so a button can turn grey a moment later.",""],
-["What students see","Practise this list","On a vocabulary list or word forms, students press “Practise this list”, choose Show me, I give and Number of words, then a style: \uf12a Type the answer, \uf12b Flashcards or \uf11f Multiple choice (4 answers taken from the same list, same topic first; press an answer or the keys 1–4). The style is remembered on their device. Practice is not saved or sent to you, but a finished round counts as a \uf101 practice day.",""],
+["What students see","Practise this list","On a vocabulary list or word forms, students press “Practise this list”, choose Show me, I give and Number of words, then a style: \uf12a Type the answer, \uf12b Flashcards or \uf11f Multiple choice (4 answers taken from the same list, same topic first; press an answer or the keys 1–4). The style is remembered on their device. You see each round in Students → Word list practice.",""],
+ ["What students see","Keyboard in practice","On a computer (or an iPad with a keyboard) students can use keys in every practice mode. Word lists: 1–3 choose the style, Enter starts; Multiple choice 1–4; Flashcards Enter = show, 1 = I knew it, 2 = Not yet; Type the answer Enter = check, then next. Word reviews: Enter = show or check, 1, 2 (3, 4) = the buttons from left to right. Practise my mistakes: 1–4 answers the marked question and moves to the next one. A short line on the page reminds them.",""],
+ ["What students see","Submitted","Exercises they have handed in, latest due date first (they can change the order). To-do keeps the nearest due date first.",""],
 ["What students see","\uf101 Stars for practice days","In the “Hi, …” box on their To-do page: “\uf101 4 of 7 days this week”, and a \uf101 next to the date in the week calendar for each day (Monday to Sunday) they saw “All practice done for today”: one round of each part of Today’s practice that had something that day (10 words to review or all if fewer, 10 new words or all left, one round of Practise my mistakes). Reviews and new words come in rounds of 10; after a round the student can press “Next 10 words”, and words left over wait for the next day. Students without word reviews get the star when they finish a round of Practise my mistakes. On a day with nothing in Today’s practice (no words to review, no mistakes), the star comes from practising a word / word form list (they see “practise a word list in Resources to get today’s \uf101”). Homework alone gives no star; everything still shows in your Daily practice report. On Overview you see “\uf101 4/7 this week” next to each name.",""],
 ["What students see","Practise my mistakes","10 random questions they got wrong, only from exercises they can no longer change (all retries used, or everything right), so it never gives away answers for a retry. Answers you accepted with Mark correct count as right. It never changes scores.",""],
  ["What students see","\uf101 Today’s practice and \uf102 word reviews","Students with reviews on see “\uf101 Today’s practice” on their To-do page: words to review, new words to learn (up to the daily limit) and Practise my mistakes. Reviews and new words come in rounds of 10: after a round they see “Round done ✓” with “Next 10 words” or “Stop for today”. The box shows “✓ round done” on each part and how many rounds are left for today’s \uf101. Some cards ask them to type the word; the site then decides Again or Good. Each vocabulary list shows their progress, a Review button and a “Next review” column.",""],
@@ -4088,13 +4113,13 @@ function srsSesHTML(){const s=SRS.ses;
  const it=s.q[s.i],w=it.w,cfg=srsCfg(s.sid),C=((S.srs.cards||{})[s.sid]||{})[w.k],isNew=!C&&!it.re,full=srsInfo(w,{m:1,ex:1,ty:1});
  let body;
  if(it.typing&&s.phase==="front")body=`<div class="sub" style="margin-bottom:6px">\uf11d Type the word</div>${srsInfo(w,{m:cfg.show.m,ex:cfg.show.ex,gap:true,ty:cfg.show.ty})}${cfg.show.hint?`<div class="srhint" aria-label="Hint">${esc(srsHint(w))}</div>`:""}
-  <div class="row" style="margin:10px 0 0"><input id="sr_in" value="${esc(s.inp||"")}" aria-label="Type the word" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:320px"><button class="p" id="sr_check">Check</button></div>`;
+  <div class="row" style="margin:10px 0 0"><input id="sr_in" value="${esc(s.inp||"")}" aria-label="Type the word" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:320px"><button class="p" id="sr_check">Check</button></div>${kHint(["Enter","check"])}`;
  else if(it.typing&&s.res)body=`${s.res.ok?`<div class="right">✓ Correct</div>`:s.res.near?`<div class="right">✓ Almost! Check the spelling: <b>${fmtText(w.w)}</b></div>`:`<div><span class="wrong">✗ Not quite.</span> You wrote: ${esc(s.inp)}</div>`}
   <div class="srw">${fmtText(w.w)}</div>${full}<p class="row" style="margin:12px 0 0"><button class="p" id="sr_next" data-srg="${s.res.ok||s.res.near?3:1}">Next</button></p>`;
- else if(s.phase==="front")body=`${isNew?`<span class="rchip" style="background:#d9f3e0">New word</span>`:""}<div class="srw">${fmtText(w.w)}</div><p class="row" style="margin:12px 0 0"><button class="p" id="sr_show">Show the answer</button></p>`;
+ else if(s.phase==="front")body=`${isNew?`<span class="rchip" style="background:#d9f3e0">New word</span>`:""}<div class="srw">${fmtText(w.w)}</div><p class="row" style="margin:12px 0 0"><button class="p" id="sr_show">Show the answer</button></p>${kHint(["Enter","show the answer"])}`;
  else{const t=vnDay(),hint=g=>{const n=srsNext(C,g,t).ivl;return n<=1?(g===1?"again soon":"tomorrow"):n+" days"};
   const B=cfg.btn===4?[[1,"Again"],[2,"Hard"],[3,"Good"],[4,"Easy"]]:[[1,"Again"],[3,"Good"]];
-  body=`<div class="srw">${fmtText(w.w)}</div>${full}<div class="row srbtns" style="margin:12px 0 0">${B.map(([g,l])=>`<button class="${g===3?"p":""} ${g===1?"sragain":""}" data-srg="${g}">${l}<span class="sub">${it.re?"":hint(g)}</span></button>`).join("")}</div>`}
+  body=`<div class="srw">${fmtText(w.w)}</div>${full}<div class="row srbtns" style="margin:12px 0 0">${B.map(([g,l])=>`<button class="${g===3?"p":""} ${g===1?"sragain":""}" data-srg="${g}">${l}<span class="sub">${it.re?"":hint(g)}</span></button>`).join("")}</div>${kHint(...B.map(([g,l],i)=>[i+1,l]))}`}
  return `<div class="panel tp" id="srcard">${head}<div class="srbody">${body}</div></div>`;
 }
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
