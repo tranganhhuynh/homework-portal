@@ -299,7 +299,25 @@ details.hl{background:color-mix(in srgb,var(--warn) 14%,transparent);border:none
 .prcard{border-left:5px solid #7b61ff;margin-bottom:14px}.prq{padding:10px 0;border-bottom:1px solid var(--line)}.prq:last-of-type{border-bottom:0}.prq input.pr_in:not([type=radio]){margin-top:6px;max-width:520px}
 .fbq{margin:6px 0 0}
 .fbov{padding:10px 14px 14px;border-left:4px solid #f2b705;background:#fffbea;border-radius:10px}
-.wrchip{margin-left:10px;font-size:.85em;background:#fff4cc;color:#7a5a00;border:1px solid #f2d36b;border-radius:99px;padding:2px 10px;white-space:nowrap}.wrbox{border-left:5px solid #f2b705}
+/* lesson calendar + Today box (30 Dec 2026) */
+.stag{display:inline-block;border-radius:8px;padding:2px 10px;font-weight:600;border:1px solid transparent}
+.k-miss{border:1.5px dashed #6a7f9c!important}.stag.k-miss{background:#fff;color:#3c4f6b}.k-brk{background:#eef1f5;color:#51617a;border:1px dashed #9aa9bc!important}
+.calbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}.calbar h2{flex:1 1 auto;margin:0}.calbar .seg{margin-bottom:0!important}.calnav{display:flex;gap:6px}
+.calw{--hh:46px;margin-bottom:10px}.calh,.calg{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr))}.calh>div{text-align:center;padding-bottom:6px}.calh .sub{display:block}.calh b{display:inline-block;min-width:32px;line-height:32px;border-radius:50%}.calh .now b{background:#2a76b3;color:#fff}.calnt .cev{position:static;width:100%;height:auto;margin-bottom:2px}
+.calt,.calc{position:relative;height:calc(var(--hh)*var(--n))}.calt span{position:absolute;left:0;line-height:1}.calc{border-left:1px solid var(--line);border-bottom:1px solid var(--line);background:repeating-linear-gradient(#e3eef7 0 1px,transparent 1px var(--hh))}.calc.now{background-color:#eff7fd}
+button.cev{position:absolute;margin:0;padding:3px 7px;min-height:0;border:1px solid transparent;border-radius:8px;box-shadow:none;text-align:left;font-size:.86em;line-height:1.25;overflow:hidden;font-weight:400;display:block}.cev b,.cev span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cev i{font-style:normal}
+button.cev.sel,button.cmi.sel,button.cli.sel{outline:2px solid #2a76b3;outline-offset:-1px}
+.cmh,.cmg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cmh span{text-align:center}.cmd{border:1px solid var(--line);border-radius:10px;min-height:78px;padding:4px;background:#fff}.cmd>span{font-size:.85em;color:var(--mute)}.cmd.out{background:#f4f8fb}.cmd.now{border:2px solid #2a76b3}.cmd.now>span{color:#1d639a;font-weight:700}
+button.cmi{display:block;width:100%;margin:2px 0 0;padding:3px 6px;min-height:0;border:1px solid transparent;border-radius:6px;box-shadow:none;text-align:left;font-size:.8em;line-height:1.35;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cmi i{font-style:normal;font-weight:400}
+.cld{margin:14px 0 4px;font-size:1em}button.cli{display:flex;gap:12px;align-items:center;width:100%;min-height:46px;margin:6px 0 0;padding:8px 14px;border:1px solid transparent;border-radius:12px;box-shadow:none;text-align:left;font-weight:400}.clt{min-width:104px}.cls{margin-left:auto;font-size:.88em}
+.calleg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.calleg .stag{font-size:.88em}.caldet{margin:10px 0}
+.tdbox{margin-bottom:14px}.tdbox h2{margin-bottom:4px}.tdgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px}
+.tdnext{background:#dcedfb;color:#123f66;border-radius:12px;padding:12px 14px;margin:10px 0}.tdnext>b{font-size:1.15em}.tdw{font-size:.9em}.tdh{margin-top:10px}.tdr{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.tdh+.tdr{border-top:0}.tdt{min-width:104px}.tdc{margin-left:auto;font-size:.88em;color:var(--mute)}
+.tdn{border-top:1px solid var(--line)}.tdn:first-of-type{border-top:0}.tdn>summary{display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer;list-style:none;min-height:44px}.tdn>summary::-webkit-details-marker{display:none}.tdn>summary::after{content:"▸";margin-left:auto;color:var(--mute)}.tdn[open]>summary::after{content:"▾"}.tdn>summary .sub{display:block}.tdn .gitem{margin-left:50px}
+.tdi{flex:none;width:38px;height:38px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;font-size:1.1em}.tdok{display:flex;gap:12px;align-items:center;margin-top:10px;color:#14573a}
+@media(max-width:760px){.tdgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.calw{--hh:38px}.calh,.calg{grid-template-columns:34px repeat(7,minmax(0,1fr))}.calt span{font-size:11px}.calh b{min-width:28px;line-height:28px}button.cev{padding:2px 2px;font-size:11px}.cev i,.cmi i{display:none}.cmh,.cmg{gap:2px}.cmd{padding:2px;min-height:62px;border-radius:7px}button.cmi{padding:2px;font-size:11px}.cev b,.cev span,.cmi{text-overflow:clip!important}.calbar .seg{width:100%}.tdn .gitem{margin-left:0}}
+.wrchip{margin-left:10px;font-size:.85em;background:#fff4cc;color:#7a5a00;border:1px solid #f2d36b;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .tmnot{color:#b42318}.starchip{margin-left:10px;font-size:.85em;background:#fff4d6;color:#7a4b00;border-radius:99px;padding:2px 10px;white-space:nowrap}
 .stars{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.stars span{width:38px;text-align:center;font-size:.8em;color:var(--mut,#667)}.stars b{display:block;font-size:1.5em;line-height:1.2}.stars .off b{opacity:.25}.stars .today{font-weight:700;color:inherit}
 .prchip{margin-left:10px;font-size:.85em;background:#f1edff;color:#4b3aa8;border-radius:99px;padding:2px 10px;white-space:nowrap}
@@ -737,12 +755,12 @@ function teacherHTML(){
  if(tab==="rsc"){if(rscSub==="create"){tab="new";MK=rf2.type==="link"?"rlink":(FT[rf2.type]?rf2.type:"vocab")}else{tab="lib";LIB.view="all";LIB.allk="res";LIB.cur=LIB.cur||null}rscSub="manage"}
  /* 21 Dec 2026 (Anh): Reports inside Lessons; Create inside Library; Students + Progress = one Students tab (tab "prog") */
  if(tab==="stu")tab="prog";
- const tabs=[["ov","Overview"],["lib","Library"],["les","Lessons"],["prog","Students"],["set","Settings"]],navT=tab==="ex"||tab==="new"?"lib":tab==="rep"?"les":tab;
+ const tabs=[["ov","Overview"],["lib","Library"],["les","Lessons"],["prog","Students"],["set","Settings"]],navT=tab==="ex"||tab==="new"?"lib":tab==="rep"||tab==="cal"?"les":tab;
  let h=`<div class="tabs">${tabs.map(([k,l])=>`<button data-tab="${k}" class="${navT===k?"on":""}">${l}</button>`).join("")}</div>`;
  if(tab==="ov"||tab==="todo"){
-  h+=bkRemindHTML()+activeHTML()+overviewHTML();
+  h+=bkRemindHTML()+todayHTMLT()+activeHTML()+overviewHTML();
 
- }else if(tab==="les"){h+=lesSwHTML()+lesHTML()}else if(tab==="rep"){h+=lesSwHTML()+repHTML()}else if(tab==="ex"){h+=qbHTML()}else if(tab==="lib"){h+=libHTML()}else if(tab==="new"){h+=createHTML()}else if(tab==="prog"){h+=progressHTML()}else if(tab==="set"){h+=settingsHTML()}else h+=resTeacher();
+ }else if(tab==="les"){h+=lesSwHTML()+lesHTML()}else if(tab==="cal"){h+=lesSwHTML()+calHTML()}else if(tab==="rep"){h+=lesSwHTML()+repHTML()}else if(tab==="ex"){h+=qbHTML()}else if(tab==="lib"){h+=libHTML()}else if(tab==="new"){h+=createHTML()}else if(tab==="prog"){h+=progressHTML()}else if(tab==="set"){h+=settingsHTML()}else h+=resTeacher();
  return h;
 }
 
@@ -1983,11 +2001,120 @@ function bindNL(){const g=id=>document.getElementById(id);bindBRK();
  
 }
 
-/* Lessons tab = 📒 Lessons + 📄 Reports for parents (Anh, 21 Dec 2026). Switching keeps the chosen student. */
-function lesSwHTML(){return subPills("data-lsw",tab,[["les","📒 Lessons"],["rep","📄 Reports for parents"]],"Lessons or reports")}   /* same pills as Settings and Library (Anh, 21 Dec 2026: keep sub-tabs consistent) */
+/* ===== Lesson calendar and Today box (Anh, 30 Dec 2026, from previews) =====
+   calDay(day) = every lesson of one day, worked out from saved lessons, usual days, a changed next lesson and breaks.
+   kind: "saved" (written down) · "plan" (still to come) · "miss" (a usual lesson of the last 7 days not written down) · "brk" (in a break).
+   Older days show only saved lessons: usual days may have been different then. */
+const SCOL=[["#d6eaff","#124a78"],["#d3f3e3","#14573a"],["#e6deff","#46318c"],["#c9eff2","#0d5258"],["#f1dff6","#66306f"],["#dfe5fb","#2c3f86"],["#dcefd0","#33561a"],["#e3e8ee","#3a4a5e"]];
+const stuCol=sid=>{const i=S.students.map(s=>s.id).sort().indexOf(sid);return SCOL[(i<0?7:i)%SCOL.length]};
+const stuName=sid=>(S.students.find(s=>s.id===sid)||{}).name||"";
+const stuTag=sid=>`<span class="stag" style="background:${stuCol(sid)[0]};color:${stuCol(sid)[1]}">${esc(stuName(sid))}</span>`;
+const hm5=t=>String(t||"").slice(0,5);
+const NOLES={get(){try{return JSON.parse(localStorage.getItem("noLesson")||"[]")}catch(e){return[]}},add(k){const L=this.get().filter(x=>x.split("|")[1]>=vnDay(-14));if(!L.includes(k))L.push(k);try{localStorage.setItem("noLesson",JSON.stringify(L))}catch(e){}this.mem.add(k)},mem:new Set(),has(k){return this.mem.has(k)||this.get().includes(k)}};
+function calDay(day,now){now=now||Date.now();const t=vnDay(),out=[],wd=new Date(day+"T12:00:00").getDay();
+ S.students.forEach(st=>{const sid=st.id,sv=(S.lessons||[]).filter(l=>l.student_id===sid&&l.day===day);
+  if(sv.length){sv.forEach(l=>out.push({sid,day,s:hm5(l.start_t),e:hm5(l.end_t),kind:"saved",id:l.id}));return}
+  if(day<vnDay(-7))return;
+  const ov=(S.lnext||{})[sid],u=lesSched(sid)[wd],put=(s,e,ch)=>{const done=nlEndMs(day,e,s)<=now;if(done&&NOLES.has(sid+"|"+day))return;out.push({sid,day,s:hm5(s),e:hm5(e),kind:done?"miss":"plan",changed:!!ch,note:ch&&ov.note||""})};
+  if(ov&&ov.day===day)return put(ov.start_t,ov.end_t,true);
+  if(!u)return;
+  if(ov&&ov.day){const a=[ov.day,ov.replaces||ov.day].sort();   /* the lessons this change replaced */
+   if(day>=a[0]&&day<=a[1])return;
+   if(nlEndMs(ov.day,ov.end_t,ov.start_t)>now&&day<ov.day&&day>=t&&nlEndMs(day,u.e,u.s)>now)return}
+  if(inBreak(sid,day)){out.push({sid,day,s:hm5(u.s),e:hm5(u.e),kind:"brk",bid:(brkFor(sid).find(b=>b.start_day<=day&&day<b.back_day)||{}).id});return}
+  put(u.s,u.e,false)});
+ return out.sort((a,b)=>(a.s||"").localeCompare(b.s||"")||cmpName(stuName(a.sid),stuName(b.sid)))}
+let CAL={v:"",d:"",k:"",load:false};
+const calKey=x=>x.sid+"|"+x.day+"|"+(x.id||"");
+const calMon=d=>dayAdd(d,-((new Date(d+"T12:00:00").getDay()+6)%7));
+const calMonth1=(d,n)=>{const[y,m]=d.split("-").map(Number),k=y*12+m-1+n;return Math.floor(k/12)+"-"+String(k%12+1).padStart(2,"0")+"-01"};
+function calSum(L){const r=L.filter(x=>x.kind!=="brk"),m=r.reduce((a,x)=>a+lesDur(x.s,x.e),0);return r.length+" lesson"+(r.length===1?"":"s")+(m?" · "+lesHM(m)+" hours":"")}
+const calSt=x=>x.kind==="brk"?"":`style="background:${stuCol(x.sid)[0]};color:${stuCol(x.sid)[1]}"`;
+const calLbl=x=>`${stuName(x.sid)}, ${fmt(x.day)}${nlTimes(x.s,x.e)?", "+nlTimes(x.s,x.e):""}${x.kind==="brk"?", break":x.kind==="miss"?", not written down":x.changed?", changed":""}`;
+function calWeek(mon){const days=[0,1,2,3,4,5,6].map(i=>dayAdd(mon,i)),D=days.map(d=>calDay(d)),t=vnDay(),all=D.flat().filter(x=>lesMin(x.s)!=null);
+ const en=x=>{const e=lesMin(x.e),s=lesMin(x.s);return e!=null&&e>s?e:s+60};
+ let a=17,z=20;if(all.length){a=Math.floor(Math.min(...all.map(x=>lesMin(x.s)))/60);z=Math.min(24,Math.ceil(Math.max(...all.map(en))/60))}if(z-a<3)z=Math.min(24,a+3);if(z-a<3)a=z-3;
+ const notime=D.some(L=>L.some(x=>lesMin(x.s)==null)),H=[];for(let h=a;h<z;h++)H.push(h);
+ const btn=(x,st)=>`<button type="button" class="cev k-${x.kind} ${CAL.k===calKey(x)?"sel":""}" data-calk="${calKey(x)}" aria-label="${esc(calLbl(x))}" ${st}><b>${esc(stuName(x.sid))}</b>`;
+ const col=L=>{const T=L.filter(x=>lesMin(x.s)!=null),lane=[];T.forEach(x=>{let i=0;while(lane.some(y=>y.i===i&&lesMin(y.x.s)<en(x)&&en(y.x)>lesMin(x.s)))i++;lane.push({x,i})});
+  return lane.map(({x,i})=>{const n=Math.max(...lane.filter(y=>lesMin(y.x.s)<en(x)&&en(y.x)>lesMin(x.s)).map(y=>y.i))+1,c=x.kind==="brk"?"":`background:${stuCol(x.sid)[0]};color:${stuCol(x.sid)[1]};`;
+   return btn(x,`style="${c}top:calc(var(--hh)*${(lesMin(x.s)/60-a).toFixed(3)});height:calc(var(--hh)*${((en(x)-lesMin(x.s))/60).toFixed(3)} - 2px);left:${(i/n*100).toFixed(1)}%;width:${(100/n).toFixed(1)}%"`)+`<span>${x.kind==="brk"?"Break":nlHM(x.s)+`<i>${x.e?"–"+nlHM(x.e):""}</i>`}</span></button>`}).join("")};
+ return `<div class="calw" style="--n:${z-a}"><div class="calh"><span></span>${days.map(d=>{const x=new Date(d+"T12:00:00");return `<div class="${d===t?"now":""}"><span class="sub">${x.toLocaleDateString("en-GB",{weekday:"short"})}</span><b>${x.getDate()}</b></div>`}).join("")}</div>
+ ${notime?`<div class="calh calnt"><span></span>${D.map(L=>`<div>${L.filter(x=>lesMin(x.s)==null).map(x=>btn(x,calSt(x))+(x.kind==="brk"?"<span>Break</span>":"")+"</button>").join("")}</div>`).join("")}</div>`:""}
+ <div class="calg"><div class="calt">${H.map((h,i)=>`<span class="sub" style="top:calc(var(--hh)*${i})">${h}:00</span>`).join("")}</div>${D.map((L,i)=>`<div class="calc ${days[i]===t?"now":""}">${col(L)}</div>`).join("")}</div></div>`}
+function calMonthHTML(m1){const t=vnDay(),from=calMon(m1),end=calMonth1(m1,1);let h="";for(let d=from;d<end||calMon(d)!==d;d=dayAdd(d,1)){const out=d.slice(0,7)!==m1.slice(0,7),L=out?[]:calDay(d);
+  h+=`<div class="cmd ${out?"out":""} ${d===t?"now":""}"><span>${+d.slice(8)}</span>${L.map(x=>`<button type="button" class="cmi k-${x.kind} ${CAL.k===calKey(x)?"sel":""}" data-calk="${calKey(x)}" aria-label="${esc(calLbl(x))}" ${calSt(x)}><i>${x.kind==="brk"?"":esc(nlHM(x.s))+" "}</i>${esc(stuName(x.sid))}</button>`).join("")}</div>`}
+ return `<div class="calm"><div class="cmh">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=>`<span class="sub">${x}</span>`).join("")}</div><div class="cmg">${h}</div></div>`}
+function calList(mon){const t=vnDay(),h=[0,1,2,3,4,5,6].map(i=>dayAdd(mon,i)).map(d=>{const L=calDay(d);return L.length?`<h3 class="cld">${esc(fmt(d))}${d===t?` <span class="sub">· Today</span>`:""}</h3>`+L.map(x=>`<button type="button" class="cli k-${x.kind} ${CAL.k===calKey(x)?"sel":""}" data-calk="${calKey(x)}" ${calSt(x)}><span class="clt">${esc(nlTimes(x.s,x.e)||"No time")}</span><b>${esc(stuName(x.sid))}</b><span class="cls">${calKind(x)}</span></button>`+(CAL.k===calKey(x)?calDetHTML(x):"")).join(""):""}).join("");return h||`<div class="empty">No lessons this week.</div>`}
+const calKind=x=>x.kind==="saved"?"✓ Written down":x.kind==="miss"?"Not written down":x.kind==="brk"?"🏖️ Break":x.changed?"Changed":"";
+function calDetHTML(x){const nx=nlNext(x.sid),isNext=x.kind==="plan"&&nx&&nx.day===x.day,l=x.kind==="saved"&&S.lessons.find(y=>y.id===x.id),k=`${x.sid}|${x.day}|${x.s}|${x.e}`;
+ let b="",tx="";
+ if(l){tx=[l.content?`<div>${fmtText(l.content)}</div>`:"",lesHwText(l)?`<div class="sub" style="margin-top:4px"><b>Homework:</b> ${fmtText(lesHwText(l))}</div>`:""].join("");b=`<button data-calgo="edit|${x.id}">Open this lesson</button>`}
+ else if(x.kind==="miss")b=`<button class="p" data-calgo="add|${k}">Add this lesson</button><button data-calgo="none|${k}">There was no lesson</button>`;
+ else if(x.kind==="brk"){tx=`<div class="sub">Planned break: no lesson on this day.</div>`;b=`<button data-calgo="brk|${x.bid}">Change the break</button>`}
+ else{if(x.note)tx=`<div class="sub">Note for ${esc(stuName(x.sid))}: ${esc(x.note)}</div>`;
+  if(x.day===vnDay())b+=`<button class="p" data-calgo="add|${k}">Add this lesson</button>`;
+  b+=isNext?`<button data-calgo="chg|${x.sid}">Change or skip this lesson</button>`:"";
+  if(!isNext)tx+=`<div class="sub">You can change a student’s <b>next</b> lesson. For days off later on, add a break.</div>`,b+=`<button data-calgo="newbrk">🏖️ Add a break</button>`}
+ return `<div class="note caldet" id="caldet" role="status"><div>${stuTag(x.sid)} <b>${esc(fmt(x.day))}${nlTimes(x.s,x.e)?", "+esc(nlTimes(x.s,x.e)):""}</b> <span class="sub">${calKind(x)}</span></div>${tx?`<div style="margin-top:6px">${tx}</div>`:""}<div class="row" style="margin-top:10px">${b}</div></div>`}
+function calHTML(){if(!S.lesOk)return `<div class="panel"><h2>📅 Calendar</h2><p>Lessons are not set up yet.</p></div>`;
+ if(!CAL.v){try{CAL.v=localStorage.getItem("calView")||""}catch(e){}if(!["w","m","l"].includes(CAL.v))CAL.v=(typeof innerWidth==="number"?innerWidth:1024)<=600?"l":"w"}
+ if(!CAL.d)CAL.d=vnDay();const m=CAL.v==="m",mon=calMon(CAL.d),m1=CAL.d.slice(0,8)+"01",days=[];
+ for(let d=m?m1:mon,e=m?calMonth1(m1,1):dayAdd(mon,7);d<e;d=dayAdd(d,1))days.push(d);
+ const L=days.flatMap(d=>calDay(d)),sd=(d,y)=>new Date(d+"T12:00:00").toLocaleDateString("en-GB",Object.assign({day:"numeric",month:"short"},y?{year:"numeric"}:{})),sel=L.find(x=>calKey(x)===CAL.k),who=[...new Set(L.map(x=>x.sid))].sort((a,b)=>cmpName(stuName(a),stuName(b)));
+ const old=S.lesCut&&days[0]<S.lesCut&&S.students.some(s=>!(S.lesAll&&S.lesAll.has(s.id)));if(old&&!CAL.load&&!CAL.err){CAL.load=true;setTimeout(()=>Promise.all(S.students.map(s=>lesNeed(s.id))).then(r=>{CAL.load=false;CAL.err=!r.every(Boolean);if(tab==="cal")render()}),0)}
+ return `<div class="panel" id="calbox"><div class="calbar"><div class="calnav"><button data-calnav="-1" aria-label="${m?"Month":"Week"} before">‹</button><button data-calnav="0">Today</button><button data-calnav="1" aria-label="Next ${m?"month":"week"}">›</button></div><h2>${m?esc(lesMonthName(m1.slice(0,7))):esc(sd(mon)+" – "+sd(dayAdd(mon,6),true))}</h2>${subPills("data-calv",CAL.v,[["w","Week"],["m","Month"],["l","List"]],"Calendar view")}</div>
+ <p class="sub" style="margin:4px 0 10px" role="status">${old?(CAL.err?"Could not load the older lessons. Check your internet, then try again.":"Loading older lessons…"):calSum(L)}</p>
+ ${m?calMonthHTML(m1):CAL.v==="l"?calList(mon):calWeek(mon)}${sel&&CAL.v!=="l"?calDetHTML(sel):""}
+ ${CAL.v==="l"?"":`<div class="calleg">${who.map(stuTag).join("")}${L.some(x=>x.kind==="miss")?`<span class="stag k-miss">Not written down</span>`:""}${L.some(x=>x.kind==="brk")?`<span class="stag k-brk">Break</span>`:""}</div>`}
+ <p class="sub">Tap a lesson to open, add or change it. Made from the usual lesson days, changed lessons, breaks and the lessons you wrote down. Only you see this page.</p></div>`}
+/* open the lesson form from the calendar or the Today box */
+async function calAdd(sid,day,s,e){les.sid=sid;les.month="";les.cmh=null;les.menu="";les.msg="";tab="les";view=null;
+ if(!les.read[sid]&&lesConn()&&lesSheet(sid).url){render();window.scrollTo(0,0);await lesRead(sid,false);if(tab!=="les"||les.sid!==sid)return;
+  const f=lesOf(sid).find(l=>l.day===day);if(f){les.msg="This lesson was already in the Google Sheet: "+fmt(day)+". It is in the list below.";render();return}}
+ les.form={id:null,day,start_t:s||"",end_t:e||"",content:"",homework:"",hw_ex:[],comment:""};render();const d=document.getElementById("lesform");if(d)d.scrollIntoView({block:"start"})}
+function calGo(v){const p=v.split("|"),k=p[0];
+ if(k==="add")return calAdd(p[1],p[2],p[3],p[4]);
+ if(k==="none"){NOLES.add(p[1]+"|"+p[2]);CAL.k="";render();toast("OK, no lesson that day");return}
+ if(k==="edit"){const l=S.lessons.find(x=>x.id===p[1]);if(!l)return;les.sid=l.student_id;les.month="";les.cmh=null;les.menu="";les.msg="";les.form={id:l.id,oldDay:l.day,day:l.day,start_t:l.start_t,end_t:l.end_t,content:l.content,homework:l.homework,hw_ex:(l.hw_ex||[]).slice(),sessions:lesSes(l),comment:(S.lcom||{})[l.id]||""};tab="les";render();const d=document.getElementById("lesform");if(d)d.scrollIntoView({block:"start"});return}
+ if(k==="chg"){NL.edit=p[1];NL.mode="move";NL.brk=false}
+ if(k==="brk")BRK.edit=p[1];if(k==="newbrk")BRK.edit="new";
+ FOLD.open.add("nl");tab="les";render();const d=document.getElementById(k==="chg"?"nlform":"brkform");if(d)d.scrollIntoView({block:"center"})}
+document.addEventListener("click",e=>{const c=e.target&&e.target.closest?e.target:null;if(!c||!user||user.role!=="teacher")return;let b;
+ if(b=c.closest("[data-calgo]")){e.preventDefault();return calGo(b.dataset.calgo)}
+ if(b=c.closest("[data-calv]")){CAL.v=b.dataset.calv;try{localStorage.setItem("calView",CAL.v)}catch(x){}return render()}
+ if(b=c.closest("[data-calnav]")){const n=+b.dataset.calnav;CAL.k="";CAL.err=false;CAL.d=!n?vnDay():CAL.v==="m"?calMonth1(CAL.d,n):dayAdd(calMon(CAL.d),7*n);return render()}
+ if(b=c.closest("[data-calk]")){CAL.k=CAL.k===b.dataset.calk?"":b.dataset.calk;render();const d=document.getElementById("caldet");if(d)d.scrollIntoView({block:"nearest"})}
+ if(b=c.closest("[data-calopen]")){CAL.d=vnDay();CAL.k="";tab="cal";render();window.scrollTo(0,0)}});
+/* --- Today box (top of the Overview); it replaced the "Writing to mark" box --- */
+let TDO={};
+function tdWhen(x){const st=nlEndMs(x.day,x.s||"23:59",""),en=nlEndMs(x.day,x.e,x.s),n=Date.now();if(!x.s)return"";if(n>=st&&n<en)return"now";const m=Math.max(1,Math.ceil((st-n)/6e4));return m<60?"in "+m+" min":m<1440?"in "+Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":""):""}
+const tdNextTxt=x=>{const w=tdWhen(x);return w==="now"?"Lesson now":"Next lesson"+(w?" · "+w:"")};
+function tdMiss(){const o=[];for(let i=0;i<=7;i++)o.push(...calDay(vnDay(-i)).filter(x=>x.kind==="miss"));return o}
+function todayHTMLT(){const t=vnDay(),L=S.lesOk?calDay(t):[],to=L.filter(x=>x.kind==="plan"),nx=to[0];
+ let h=`<div class="panel tdbox" id="tdbox"><div class="tdgrid"><section><h2>☀️ Today <span class="sub">· ${esc(fmt(t))}</span></h2>`;
+ if(nx){const hw=S.tasks.filter(x=>!x.archived&&x.assigned.includes(nx.sid)&&!awayOf(x,nx.sid)&&dueOf(x,nx.sid)===t&&!opensOn(x,nx.sid)),dn=hw.filter(x=>sub(x.id,nx.sid).status==="submitted").length;
+  h+=`<div class="tdnext"><div class="tdw" data-tdw="${nx.sid}">${tdNextTxt(nx)}</div><b>${esc(stuName(nx.sid))}${nlTimes(nx.s,nx.e)?", "+esc(nlTimes(nx.s,nx.e)):""}</b>${hw.length?`<div>Homework due today: ${dn} of ${hw.length} handed in</div>`:""}</div>`}
+ if(L.length)h+=`<div class="tdh"><b>Lessons today</b> <span class="sub">${calSum(L)}</span></div>`+L.map(x=>`<div class="tdr"><span class="tdt">${esc(nlTimes(x.s,x.e)||"No time")}</span>${stuTag(x.sid)}<span class="tdc">${x.kind==="plan"?(x===nx?(tdWhen(x)==="now"?"Now":"Next"):"Later"):calKind(x)}</span></div>`).join("");
+ else if(S.lesOk)h+=`<p style="margin:10px 0 0">No lessons today.</p>`;
+ if(S.lesOk&&!nx){const f=S.students.map(s=>({s,n:nlNext(s.id)})).filter(x=>x.n&&x.n.day>t).sort((a,b)=>(a.n.day+a.n.s).localeCompare(b.n.day+b.n.s))[0];if(f)h+=`<p class="sub" style="margin:8px 0 0">Next: ${esc(f.s.name)}, ${esc(nlText(f.n))}</p>`}
+ if(S.lesOk)h+=`<p style="margin:10px 0 0"><button data-calopen="1">📅 See the calendar</button></p>`;
+ const N=[],w=wrAll().sort((a,b)=>dueOf(b.t,b.s.id).localeCompare(dueOf(a.t,a.s.id))),wn=w.reduce((a,x)=>a+x.items.length,0),od=S.tasks.filter(x=>!x.archived).flatMap(x=>x.assigned.filter(id=>stuName(id)&&!awayOf(x,id)&&status(x,id)[0]==="overdue").map(sid=>({t:x,sid}))).sort((a,b)=>dueOf(b.t,b.sid).localeCompare(dueOf(a.t,a.sid))),ms=S.lesOk?tdMiss():[];
+ const names=I=>esc([...new Set(I)].join(", "));
+ if(wn)N.push(["wr","✏️",2,wn+" writing answer"+(wn>1?"s":"")+" to mark",names(w.map(x=>x.s.name)),w.map(x=>[`<b>${esc(x.s.name)}</b> · ${esc(x.t.title)}<div class="sub">Question${x.items.length>1?"s":""} ${x.items.map(i=>qNum(x.t,i)).join(", ")} · due ${fmt(dueOf(x.t,x.s.id))}</div>`,`<button data-view="${x.t.id}|${x.s.id}">Mark</button>`])]);
+ if(od.length)N.push(["od","⏰",4,od.length+" late exercise"+(od.length>1?"s":"")+" not handed in",names(od.map(x=>stuName(x.sid))),od.map(x=>[`<b>${esc(stuName(x.sid))}</b> · ${esc(x.t.title)}<div class="sub">due ${fmt(dueOf(x.t,x.sid))}</div>`,`<button data-view="${x.t.id}|${x.sid}">See</button>`])]);
+ if(ms.length)N.push(["ms","📒",3,ms.length+" lesson"+(ms.length>1?"s":"")+" not written down",names(ms.map(x=>stuName(x.sid))),ms.map(x=>{const k=`${x.sid}|${x.day}|${x.s}|${x.e}`;return[`<b>${esc(stuName(x.sid))}</b><div class="sub">${esc(fmt(x.day))}${nlTimes(x.s,x.e)?", "+esc(nlTimes(x.s,x.e)):""}</div>`,`<button data-calgo="add|${k}">Add</button><button data-calgo="none|${k}">No lesson</button>`]})]);
+ h+=`</section><section id="tdneed"><h2>Needs you</h2>${N.length?N.map(([k,ic,c,ti,su,R])=>`<details class="tdn" data-tdn="${k}" ${TDO[k]?"open":""}><summary><span class="tdi" style="background:${SCOL[c][0]}" aria-hidden="true">${ic}</span><span><b>${ti}</b><span class="sub">${su}</span></span></summary>${R.map(r=>`<div class="gitem"><div>${r[0]}</div><div class="rowact">${r[1]}</div></div>`).join("")}</details>`).join(""):`<div class="tdok"><span class="tdi" style="background:${SCOL[1][0]}" aria-hidden="true">✓</span>Nothing is waiting for you.</div>`}</section></div></div>`;
+ return h}
+document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.dataset&&d.dataset.tdn)TDO[d.dataset.tdn]=d.open},true);
+setInterval(()=>{const b=document.querySelector("[data-tdw]");if(!b||!user||user.role!=="teacher")return;const x=calDay(vnDay()).find(y=>y.kind==="plan");if(!x||x.sid!==b.dataset.tdw){const o=document.getElementById("tdbox"),a=document.activeElement;if(o&&!(a&&o.contains(a))){o.outerHTML=todayHTMLT();document.querySelectorAll("#tdbox [data-view]").forEach(y=>y.onclick=()=>{view=y.dataset.view;render();document.querySelector("[role=region]").scrollIntoView({behavior:"smooth"})})}}else b.textContent=tdNextTxt(x)},30000);
+
+/* Lessons tab = 📒 Lessons + 📅 Calendar (30 Dec 2026) + 📄 Reports for parents (Anh, 21 Dec 2026). Switching keeps the chosen student. */
+function lesSwHTML(){return subPills("data-lsw",tab,[["les","📒 Lessons"],["cal","📅 Calendar"],["rep","📄 Reports for parents"]],"Lessons, calendar or reports")}   /* same pills as Settings and Library (Anh, 21 Dec 2026: keep sub-tabs consistent) */
 function lesSwitch(to){if(to===tab)return;
  if(to==="rep"&&les.sid&&rx.sid!==les.sid){rx.sid=les.sid;rx.ids=[];rx.manual=false;rx.show=false;rx.lesId=""}
- if(to==="les"&&rx.sid&&les.sid!==rx.sid){les.sid=rx.sid;les.form=null;les.msg="";les.month="";if(!les.read[les.sid])setTimeout(()=>lesRead(les.sid,false),0)}
+ if(tab==="rep"&&rx.sid&&les.sid!==rx.sid){les.sid=rx.sid;les.form=null;les.msg="";les.month=""}
+ if(to==="les"&&tab!=="les"&&les.sid&&!les.read[les.sid]){const x=les.sid;setTimeout(()=>lesRead(x,false),0)}
  tab=to;render();window.scrollTo(0,0)}
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-lsw]");if(b){e.preventDefault();lesSwitch(b.dataset.lsw)}});
 function lesHTML(){
@@ -2373,7 +2500,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-29T19:47";
+const APP_VER="2026-12-30T11:03";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2567,9 +2694,6 @@ function wrPending(t,sid){
   const f=fb[i];if(!f||!(String(f.mark||"").trim()||String(f.comment||"").trim()))return true;
   const fa=f.at?Date.parse(f.at):0;return !!(changed&&fa&&fa<changed)})}
 function wrAll(){const out=[];S.students.forEach(s=>S.tasks.forEach(t=>{const L=wrPending(t,s.id);if(L.length)out.push({t,s,items:L})}));return out}
-function wrBoxHTML(){const L=wrAll();if(!L.length)return"";const n=L.reduce((a,x)=>a+x.items.length,0);
- return `<div class="panel wrbox" style="margin-bottom:14px"><h3 style="margin:0 0 6px">✏️ Writing to mark (${n})</h3><p class="sub" style="margin:0 0 8px">Open writing answers with no mark or comment yet, or rewritten since you last marked them.</p>
- ${L.sort((a,b)=>dueOf(b.t,b.s.id).localeCompare(dueOf(a.t,a.s.id))).map(x=>`<div class="gitem"><div><b>${esc(x.s.name)}</b> · ${esc(x.t.title)}<div class="sub">Question${x.items.length>1?"s":""} ${x.items.map(i=>qNum(x.t,i)).join(", ")} · due ${fmt(dueOf(x.t,x.s.id))}</div></div><button data-view="${x.t.id}|${x.s.id}">Open</button></div>`).join("")}</div>`}
 function overviewHTML(){
  const items=ovItems(),shown=items.filter(i=>ovMatch(ovF.status,i)),fin=ovFinished();
  const pass=(t,sid)=>shown.some(i=>i.t.id===t.id&&i.sid===sid);
@@ -2593,7 +2717,7 @@ function overviewHTML(){
  }
  const arc=S.tasks.filter(t=>t.assigned.length&&t.archived).sort((a,b)=>b.due.localeCompare(a.due));
  const head=`<thead><tr><th>Assignment</th>${S.students.map(s=>`<th>${esc(s.name)}</th>`).join("")}<th></th></tr></thead>`;
- return wrBoxHTML()+`<div class="panel"><h2>Who has handed in what</h2><p class="sub">Select a status to read the draft or answers. Archived work is hidden from students but still counts in parent reports.</p>${ovFiltHTML(bar)}${body}</div>`+
+ return `<div class="panel"><h2>Who has handed in what</h2><p class="sub">Select a status to read the draft or answers. Archived work is hidden from students but still counts in parent reports.</p>${ovFiltHTML(bar)}${body}</div>`+
   (arc.length?`<div class="panel" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Archived (${arc.length})</h3><button id="arctoggle" aria-expanded="${showArch}">${showArch?"Hide":"Show"}</button></div>${showArch?`<div class="asgwrap"><table class="${asgFix(S.students.length,140,110,240).cls}" ${asgFix(S.students.length,140,110,240).st}>${asgFix(S.students.length,140,110,240).cg}${head}<tbody>${arc.map(t=>ovExRow(t,S.students,()=>true,false)).join("")}</tbody></table></div>`:""}</div>`:"");
 }
 function bind16(){
@@ -3629,7 +3753,9 @@ const GUIDE=[
  ["Overview","Mark a wrong answer correct (and undo)","In the answers window, press “Mark correct” next to a wrong answer in any attempt (for typos). If it is an earlier attempt, the question is also taken out of the later attempts (shown as “— already correct in an earlier attempt”, and “—” in parent reports) and the final score goes up. “Undo mark” puts everything back. If marking makes an attempt all correct, every checked attempt after it is deleted for good (the pop-up says which ones first); writing answers are always kept; that attempt becomes the final result, and Undo does not bring the deleted attempts back.","ov"],
  ["Overview","Feedback, rewrite and redo","Write feedback on answers, ask a student to rewrite open writing, allow a redo of the whole exercise or only the mistakes, and undo a redo the student has not started. For writing, every version is kept with the feedback you wrote on it: “Earlier versions and your feedback” sits above the latest answer, and the Feedback box is for the newest version (empty after a rewrite; your old feedback stays with the old version). Students see the same under their answer (“Your earlier versions”).","ov"],
  ["Overview","Put an exercise away for one student","Hide an exercise from one student without taking it from the others. Bring it back later from the same answers window.","ov"],
- ["Overview","Writing to mark","A box at the top of the Overview lists open writing answers with no mark or comment yet, or rewritten since you last marked them. A ✏️ label also shows next to the student and the exercise. Press Open to mark it.","ov"],
+ ["Overview","☀️ Today box","At the top of the Overview: your next lesson (and how long until it starts, with the homework due today), all lessons today, and “Needs you”: writing to mark, late exercises not handed in, and lessons of the last 7 days that are not written down yet. Press a line to see the list, then Mark, See or Add. “No lesson” takes a lesson that did not happen off the list (on that device).","ov||tdbox"],
+ ["Overview","Writing to mark","“Needs you” in the Today box lists open writing answers with no mark or comment yet, or rewritten since you last marked them. A ✏️ label also shows next to the student and the exercise. Press Mark to open it.","ov||tdneed"],
+ ["Lessons","📅 Calendar","Lessons → 📅 Calendar shows every student’s lessons on one page, as a week, a month or a list, with a colour for each student and the total lessons and hours. It is made from the usual lesson days, changed lessons, breaks and the lessons you wrote down. Tap a lesson to open, add, change or skip it. A dashed frame means a lesson of the last 7 days that is not written down yet; older days show only written-down lessons. Only you see it.","cal"],
  ["Overview","Archive all finished","Archive every exercise that all students have finished. Archived work is hidden from students but still counts in reports.","ov"],
  ["Overview","Backup reminder","When your last backup on this device is 8 to 14 days old, a small line “⚠ Last backup … days ago” appears with a download link; after 14 days (or if you have never downloaded one here) it becomes a full reminder box.","ov"],
  ["Overview","Practice note","“🎯 practised 2× this week (17/20)” next to a student’s name shows how they used Practise my mistakes in the last 7 days. “⭐ 4/7 this week” shows on how many days (Monday to Sunday) they saw “All practice done for today” (one round of each part of Today’s practice).","ov"],
