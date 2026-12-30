@@ -208,7 +208,7 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 .lesact button.sentbtn{background:#e3f6e8;border-color:#8fd19e;color:#1b5e20;font-weight:700}
 .gsec{border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:8px 0}.gsec summary{cursor:pointer}
 .gitem{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}.gitem:first-of-type{border-top:0}.gitem button{flex:none}
-.goflash{outline:3px solid #2a76b3;outline-offset:3px;transition:outline-color 2s}
+.goflash{outline:3px solid #2a76b3;outline-offset:3px;transition:outline-color 2s}tr.goflash{outline:none}tr.goflash>td{background:#d6eaff!important}
 .badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center;flex:none}
 .lftot{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#f1f5fb;border:1px solid var(--line);font-weight:700;white-space:nowrap}kbd{font:inherit;font-weight:700;border:1px solid #a3c1db;border-bottom-width:2px;border-radius:6px;padding:0 6px;background:#fff;color:#123f66}.khint{margin:8px 0;line-height:1.9;display:none}@media(hover:hover) and (pointer:fine){.khint{display:block}.prq.cur{box-shadow:-8px 0 0 #f3f9fe,-12px 0 0 #2a76b3;background:#f3f9fe}}.lfses{display:flex;height:46px;box-sizing:border-box}.lfsl{display:block;font-weight:600;margin:0 0 4px}.lftot.bad{color:#b3261e;background:#fdecec}
 .appver{margin:28px 0 8px;text-align:center;font-size:.75rem;color:var(--mut,#66708f)}
@@ -419,13 +419,28 @@ function prefsLoad(){prefsLoaded=true;let p=null;try{p=JSON.parse(localStorage.g
 function prefsSave(){if(!user||user.role!=="teacher"||typeof isPreview!=="undefined"&&isPreview)return;
  const p=JSON.stringify({sort:{ov:SORT.ov,ex:SORT.ex,rsc:SORT.rsc,stu:SORT.stu,pg:SORT.pg},ov:{student:ovF.student},mf:{ex:{show:mf.ex.show},rsc:{show:mf.rsc.show}},pg:{sid:pg.sid,days:pg.days},lay:LIB.lay,lsort:LIB.sort});
  if(p===prefsLast)return;prefsLast=p;try{localStorage.setItem(PREF_KEY,p)}catch(e){}}
+/* After a form is saved or cancelled it disappears, so the old scroll position would be the middle of something else (Anh, 30 Dec 2026).
+   LAND = where the next render() goes: "top"; {box} = that box, if it is off the screen; a list of selectors = the first one on the page, marked
+   for a moment; {note,sels} = the message on top, and the item too when it is far away (keep: stay at the message). */
+let LAND=null;
+const landItem=(kind,id)=>{LAND=[`[data-lmore="${kind}|${id}"]`]};
+function landGo(L){const de=document.documentElement,old=de.style.scrollBehavior;de.style.scrollBehavior="auto";
+ try{const pick=x=>{const e=document.querySelector(x);return e&&e.getClientRects().length?e:null};
+  if(L.box){const e=pick(L.box);if(e){const y=e.getBoundingClientRect().top;if(y<0||y>innerHeight-80)e.scrollIntoView({block:"start"})}return}
+  let el=null;if(L!=="top")for(const x of L.sels||L){el=pick(x);if(el)break}
+  const n=L.note&&pick(L.note);if(!el&&!n){window.scrollTo(0,0);return}
+  const row=el&&(el.closest("tr,.ltile")||el);
+  if(n){n.scrollIntoView({block:"start"});if(row&&!L.keep){const r=row.getBoundingClientRect();if(r.top<0||r.top>innerHeight-60)row.scrollIntoView({block:"center"})}}
+  else row.scrollIntoView({block:"center"});
+  if(row){row.classList.add("goflash");setTimeout(()=>row.classList.remove("goflash"),2200)}}finally{de.style.scrollBehavior=old}}
 function render(){
  if(!prefsLoaded&&user&&user.role==="teacher")prefsLoad();else if(prefsLoaded)prefsSave();
  if(user&&user.role==="teacher"&&S.lesCut){const sid=tab==="les"?les.sid:tab==="rep"?rx.sid:null;if(sid&&!(S.lesAll&&S.lesAll.has(sid)))lesNeed(sid)}
  if(user&&user.role==="teacher"&&S.students&&S.students.length){if(ovF.student&&!S.students.some(x=>x.id===ovF.student))ovF.student="";
   if(S.labelsOk&&S.labels){const L=allLabels();["ex","rsc"].forEach(k=>{const v=mf[k].label;if(v&&v!=="__nolabel__"&&!L.includes(v))mf[k].label=""})}}
  const keepKey=rKey(),keepY=window.scrollY,keepBoxes=Array.from(document.querySelectorAll("#app .asgwrap,#app .scroll,#app .wfscroll")).map(e=>[e.scrollTop,e.scrollLeft]);
- try{render0()}finally{try{if(keepKey===lastRKey){const de=document.documentElement,old=de.style.scrollBehavior;de.style.scrollBehavior="auto";window.scrollTo(0,keepY);de.style.scrollBehavior=old;Array.from(document.querySelectorAll("#app .asgwrap,#app .scroll,#app .wfscroll")).forEach((e,i)=>{if(keepBoxes[i]){e.scrollTop=keepBoxes[i][0];e.scrollLeft=keepBoxes[i][1]}})}lastRKey=keepKey===rKey()?keepKey:rKey()}catch(e){}}
+ try{render0()}finally{try{if(keepKey===lastRKey){const de=document.documentElement,old=de.style.scrollBehavior;de.style.scrollBehavior="auto";window.scrollTo(0,keepY);de.style.scrollBehavior=old;Array.from(document.querySelectorAll("#app .asgwrap,#app .scroll,#app .wfscroll")).forEach((e,i)=>{if(keepBoxes[i]){e.scrollTop=keepBoxes[i][0];e.scrollLeft=keepBoxes[i][1]}})}lastRKey=keepKey===rKey()?keepKey:rKey()}catch(e){}
+  if(LAND){const L=LAND;LAND=null;try{landGo(L)}catch(e){}}}
 }
 function render0(){
  const el=document.getElementById("app");foldOpen("");   /* new page (tab / student) → every fold starts closed */
@@ -844,6 +859,7 @@ function taskHTML(t,id){
  return `<p><button id="back">Back to list</button></p><div class="panel"><div class="row" style="justify-content:space-between"><h2>${esc(t.title)}</h2>${badge(st)}</div><p class="sub">Due ${fmt(dueOf(t,id))}</p><p>${fmtText(t.desc)}</p>${body}${foot}${fbQ(t.id,id,-1)}</div>`;
 }
 let qb={title:"",desc:"",due:vnDay(7),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]};
+const exDone=isNew=>{const t=S.tasks[S.tasks.length-1],id=isNew?t&&t.id:qb.editId;resetQb();tab="ex";exSub="manage";landItem("ex",id)};
 const resetQb=()=>{qb={title:"",desc:"",due:vnDay(7),retries:3,as:null,qs:[{t:"mc",q:"",o:["","","",""],a:0}]}};
 let qg={rid:"",from:0,to:1,n:10,topics:null};
 function qlistGenHTML(){
@@ -944,8 +960,8 @@ function bind2(){
   $$("[data-qdel]").forEach(b=>b.onclick=()=>{qbRead();qb.qs.splice(+b.dataset.qdel,1);render()});
   const doSave=asCopy=>{const m=meta()||whoBad();if(m)return say(m);if(qb.editId&&!asCopy){const t=S.tasks.find(x=>x.id===qb.editId),x=t&&openLate(t,qb.due);if(x)return say(openMsg(x.name,(t.dues||{})[x.id]||qb.due,opensOn(t,x.id)))}
    if(qb.kind==="link"){const url=(qb.url||"").trim();if(!/^https?:\/\/\S+$/i.test(url))return say("Enter the link, starting with https://");
-    if(qb.editId&&!asCopy){Object.assign(S.tasks.find(x=>x.id===qb.editId),{title:qb.title.trim(),desc:qb.desc,due:qb.due,url});save();resetQb();tab="ex";exSub="manage";render();toast("Exercise updated");return}
-    const qb0=!!qb.editId,wa=qb0?{assigned:[],dues:{},opens:{}}:whoApply();S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"link",url,assigned:wa.assigned,dues:wa.dues,opens:wa.opens,lib:true});save();{resetQb();tab="ex";exSub="manage"}render();toast(qb0?"Saved as a new exercise":whoMsg(wa.assigned));return}
+    if(qb.editId&&!asCopy){Object.assign(S.tasks.find(x=>x.id===qb.editId),{title:qb.title.trim(),desc:qb.desc,due:qb.due,url});save();exDone();render();toast("Exercise updated");return}
+    const qb0=!!qb.editId,wa=qb0?{assigned:[],dues:{},opens:{}}:whoApply();S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"link",url,assigned:wa.assigned,dues:wa.dues,opens:wa.opens,lib:true});save();exDone(true);render();toast(qb0?"Saved as a new exercise":whoMsg(wa.assigned));return}
    const quiz=[];
    for(const [i,q] of qb.qs.entries()){if(q.t==="block"){if(!(q.q.trim()||(q.txt||"").trim()||q.img||(q.aud||"").trim()||(q.vid||"").trim()))return say("Content block "+(i+1)+" is empty.");quiz.push({t:"block",q:q.q.trim()});continue}
     if(!q.q.trim())return say("Question "+(i+1)+" needs text.");
@@ -954,10 +970,10 @@ function bind2(){
    for(const[i,q]of qb.qs.entries()){if(q.aud&&q.aud.trim()&&!audioInfo(q.aud))return say("Item "+(i+1)+": the audio is not a valid file name or link.");if(q.vid&&q.vid.trim()&&!videoInfo(q.vid))return say("Item "+(i+1)+": the video must be a YouTube or Google Drive link, or a .mp4 file.")}
    qb.qs.forEach((q,i)=>{if(q.txt&&q.txt.trim())quiz[i].txt=q.txt.trim();if(q.img)quiz[i].img=q.img;if(q.aud&&q.aud.trim())quiz[i].aud=q.aud.trim();if(q.vid&&q.vid.trim())quiz[i].vid=q.vid.trim()});
    if(!quiz.some(x=>x.t!=="block"))return say("Add at least one question.");
-   if(qb.editId&&!asCopy){const t=S.tasks.find(x=>x.id===qb.editId);Object.assign(t,{title:qb.title.trim(),desc:qb.desc,due:qb.due,maxRetries:qb.retries,quiz,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();resetQb();tab="ex";exSub="manage";render();toast("Exercise updated");return}
-   if(qb.editId){S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:[],lib:true,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();resetQb();tab="ex";exSub="manage";render();toast("Saved as a new exercise");return}
-   const wa=whoApply();S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:wa.assigned,dues:wa.dues,opens:wa.opens,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();{resetQb();tab="ex";exSub="manage"}render();toast(whoMsg(wa.assigned))};
-  $("#qsave").onclick=()=>withFolders("ex","qb",()=>doSave(false));if($("#qsavecopy"))$("#qsavecopy").onclick=()=>withFolders("ex","qb",()=>doSave(true));if($("#qcancel"))$("#qcancel").onclick=()=>{resetQb();tab="ex";exSub="manage";render()};
+   if(qb.editId&&!asCopy){const t=S.tasks.find(x=>x.id===qb.editId);Object.assign(t,{title:qb.title.trim(),desc:qb.desc,due:qb.due,maxRetries:qb.retries,quiz,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();exDone();render();toast("Exercise updated");return}
+   if(qb.editId){S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:[],lib:true,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();exDone(true);render();toast("Saved as a new exercise");return}
+   const wa=whoApply();S.tasks.push({id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,kind:"quiz",assigned:wa.assigned,dues:wa.dues,opens:wa.opens,quiz,maxRetries:qb.retries,shuffleQ:!!qb.shq,shuffleO:!!qb.sho,lockS:!!qb.lk,practice:qb.pr!==false});save();exDone(true);render();toast(whoMsg(wa.assigned))};
+  $("#qsave").onclick=()=>withFolders("ex","qb",()=>doSave(false));if($("#qsavecopy"))$("#qsavecopy").onclick=()=>withFolders("ex","qb",()=>doSave(true));if($("#qcancel"))$("#qcancel").onclick=()=>{exDone();render()};
   if($("#qcsvgo"))$("#qcsvgo").onclick=()=>{qbRead();const f=$("#qcsv").files[0];if(!f)return say("Choose a .csv file first.");
    const fr=new FileReader();fr.onload=()=>{const rows=parseCSV(String(fr.result).replace(/^\uFEFF/,""));if(/^type$/i.test(((rows[0]||[])[0]||"").trim()))rows.shift();const add=[];let skipped=0;
     for(const r of rows){const ty=(r[0]||"").trim().toLowerCase(),q=(r[1]||"").trim(),ans=(r[2]||"").trim();if(!ty&&!q)continue;
@@ -970,7 +986,7 @@ function bind2(){
    const fr=new FileReader();fr.onload=()=>{const txt=String(fr.result).replace(/^\uFEFF/,"");const wa=whoApply();const task={id:"t"+Date.now(),title:qb.title.trim(),desc:qb.desc,due:qb.due,assigned:wa.assigned,dues:wa.dues,opens:wa.opens};
     if(/\.html?$/i.test(f.name)){task.kind="html";task.html=txt}
     else return say("Choose an .html file. To add questions from a CSV file, use “Add questions from a CSV file” in the editor.");
-    S.tasks.push(task);save();{resetQb();tab="ex";exSub="manage"}render();toast(whoMsg(task.assigned))};fr.readAsText(f)};
+    S.tasks.push(task);save();exDone(true);render();toast(whoMsg(task.assigned))};fr.readAsText(f)};
   if($("#qwho"))$("#qwho").onchange=()=>{qbRead();render()};
   document.querySelectorAll(".qwho_s").forEach(c=>c.onchange=()=>{const d=document.querySelector('.qwho_d[data-sid="'+c.dataset.sid+'"]');if(d)d.disabled=!c.checked;const o=document.querySelector('.qwho_o[data-sid="'+c.dataset.sid+'"]');if(o)o.disabled=!c.checked;qbRead()});
   /* a new start date moves the due dates that were still the suggested ones */
@@ -1078,7 +1094,7 @@ function bindWS(){const g=id=>document.getElementById(id),$$=s=>document.querySe
  $$("[data-wseadd]").forEach(b=>b.onclick=()=>{wsReadEdit();const n=b.dataset.wseadd;(WS.e.audio[n]=WS.e.audio[n]||[]).push({l:"Track "+(wsTrackCount({words:{audio:WS.e.audio}})+1),u:""});render();const i=document.querySelector(`.wse_au[data-n="${n}"][data-k="${WS.e.audio[n].length-1}"]`);if(i)i.focus()});
  $$("[data-wsedel]").forEach(b=>b.onclick=()=>{wsReadEdit();const[n,k]=b.dataset.wsedel.split("|");WS.e.audio[n].splice(+k,1);if(!WS.e.audio[n].length)delete WS.e.audio[n];render()});
  $$(".wse_au").forEach(i=>i.onchange=()=>{wsReadEdit();wsChk(i)});
- if(g("wse_cancel"))g("wse_cancel").onclick=()=>{(WS.e&&WS.e.newPages||[]).forEach(p=>URL.revokeObjectURL(p.url));WS.edit=null;WS.e=null;render()};
+ if(g("wse_cancel"))g("wse_cancel").onclick=()=>{(WS.e&&WS.e.newPages||[]).forEach(p=>URL.revokeObjectURL(p.url));landItem("res",WS.edit);WS.edit=null;WS.e=null;render()};
  if(g("wse_save"))g("wse_save").onclick=wsSaveEdit;
  /* student/teacher view: load the pictures when a worksheet is opened */
  $$("details[data-wsd]").forEach(d=>d.ontoggle=()=>{const id=d.dataset.wsd;if(d.open){WS.open.add(id);const r=S.res.find(x=>x.id===id);if(r&&!wsUrlsOk(r))wsLoad(r)}else WS.open.delete(id)});
@@ -1097,7 +1113,7 @@ async function wsSave(){wsReadForm();const f=WS.f,title=f.title.trim();if(!title
  const rid="r"+Date.now();WS.busy=true;WS.prog="Uploading…";render();
  try{const pages=await wsUpload(rid,f.pages,(i,n)=>{WS.prog=`Uploading page ${i} of ${n}…`;const el=document.querySelector("#wsnew .note[role=status]");if(el)el.textContent=WS.prog});
   const r={id:rid,type:"pdf",title,to:f.to==="chosen"?f.sel.slice():f.to==="none"?[]:"all",description:f.desc.trim(),words:{pages,audio:wsCleanAudio(f.audio),aud:f.aud==="player"?"player":"tab",file:f.file,bytes:pages.reduce((n,p)=>n+p.b,0)}};
-  S.res.push(r);save();f.pages.forEach(p=>URL.revokeObjectURL(p.url));WS.f=null;rf2.fld=undefined;WS.busy=false;WS.prog="";toast("Worksheet saved");render()}
+  S.res.push(r);save();f.pages.forEach(p=>URL.revokeObjectURL(p.url));WS.f=null;rf2.fld=undefined;WS.busy=false;WS.prog="";toast("Worksheet saved");LAND="top";render()}
  catch(x){WS.busy=false;WS.prog="";say("Could not save the worksheet: "+(x.message||x));render()}}
 /* Edit (replaces the general resource editor for worksheets) */
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-redit]"):null;if(!b)return;const r=S.res.find(x=>x.id===b.dataset.redit);if(!r||r.type!=="pdf")return;
@@ -1119,7 +1135,7 @@ async function wsSaveEdit(){wsReadEdit();const r=S.res.find(x=>x.id===WS.edit),d
  try{let pages=wsPages(r),old=[];if(d.newPages){pages=await wsUpload(r.id,d.newPages,(i,n)=>{WS.prog=`Uploading page ${i} of ${n}…`;const el=document.querySelector("#wsedit .note[role=status]");if(el)el.textContent=WS.prog});old=wsPages(r).map(p=>p.p);d.newPages.forEach(p=>URL.revokeObjectURL(p.url))}
   const audio=wsCleanAudio(d.audio);Object.keys(audio).forEach(k=>{if(+k>pages.length)delete audio[k]});
   r.title=title;r.description=d.desc.trim();r.words={...(r.words||{}),pages,audio,aud:d.aud==="player"?"player":"tab",file:d.newPages?d.file:(r.words&&r.words.file)||"",bytes:pages.reduce((n,p)=>n+(p.b||0),0)};
-  save();if(old.length){delete WS.urls[r.id];await wsRemoveFiles(old)}WS.edit=null;WS.e=null;WS.busy=false;WS.prog="";toast("Worksheet saved");render()}
+  save();if(old.length){delete WS.urls[r.id];await wsRemoveFiles(old)}landItem("res",r.id);WS.edit=null;WS.e=null;WS.busy=false;WS.prog="";toast("Worksheet saved");render()}
  catch(x){WS.busy=false;WS.prog="";say("Could not save the worksheet: "+(x.message||x));render()}}
 /* Delete: one place for all resources (worksheet pictures are removed after the resource is deleted) */
 function resDelete(id){const r=S.res.find(x=>x.id===id);if(r&&r.type==="pdf")WS.del[id]=wsPages(r).map(p=>p.p);delRes.push(id);S.res=S.res.filter(x=>x.id!==id);if(resView===id)resView=null;if(WS.edit===id){WS.edit=null;WS.e=null}save();render()}
@@ -1441,8 +1457,8 @@ function bind4(){
  $$("[data-tg]").forEach(b=>b.onclick=()=>{const [rid,sid]=b.dataset.tg.split("|"),r=S.res.find(x=>x.id===rid),cur=new Set(S.students.filter(s=>canSee(r,s)).map(s=>s.id));cur.has(sid)?cur.delete(sid):cur.add(sid);r.to=[...cur];save();render()});
  $$("[data-all]").forEach(b=>b.onclick=()=>{S.res.find(x=>x.id===b.dataset.all).to="all";save();render()});
  $$("[data-nb]").forEach(b=>b.onclick=()=>{const [rid,sid]=b.dataset.nb.split("|");nedit={rid,sid};render();const x=document.querySelector("#nbox");if(x)x.scrollIntoView({behavior:"smooth",block:"center"})});
- if($("#nt_save"))$("#nt_save").onclick=()=>{const r=S.res.find(x=>x.id===nedit.rid);r.notes=r.notes||{};const v=$("#nt_txt").value.trim();if(v)r.notes[nedit.sid]=v;else delete r.notes[nedit.sid];save();nedit=null;render()};
- if($("#nt_close"))$("#nt_close").onclick=()=>{nedit=null;render()};
+ if($("#nt_save"))$("#nt_save").onclick=()=>{const r=S.res.find(x=>x.id===nedit.rid);r.notes=r.notes||{};const v=$("#nt_txt").value.trim();if(v)r.notes[nedit.sid]=v;else delete r.notes[nedit.sid];save();LAND=[`[data-nb="${nedit.rid}|${nedit.sid}"]`];nedit=null;render()};
+ if($("#nt_close"))$("#nt_close").onclick=()=>{LAND=[`[data-nb="${nedit.rid}|${nedit.sid}"]`];nedit=null;render()};
  if($("#ra_add")){setTimeout(()=>{const b=$("#ra_add");if(b&&b.onclick&&!b.onclick.lp){const o=b.onclick,w=()=>withFolders("res","rf2",o);w.lp=1;b.onclick=w}},0);
   const rd=()=>{rf2.type=$("#ra_type").value;rf2.title=$("#ra_title").value;rf2.to=$("#ra_to").value;rf2.desc=$("#ra_desc")?$("#ra_desc").value:rf2.desc;if($("#ra_url"))rf2.url=$("#ra_url").value;if($("#ra_words"))rf2.words=$("#ra_words").value;if($("#ra_wf"))rf2.wf=$("#ra_wf").value;if($("#ra_fold"))rf2.fold=$("#ra_fold").checked;rf2.sel=[...$$(".ra_sel")].filter(c=>c.checked).map(c=>c.value);rf2.notes={};$$(".ra_note").forEach(i=>{if(i.value.trim())rf2.notes[i.dataset.sid]=i.value})};
   gbSync=rd;
@@ -1458,7 +1474,7 @@ function bind4(){
    const r={id:"r"+Date.now(),type:rf2.type,title,to:rf2.to==="chosen"?rf2.sel.slice():rf2.to==="none"?[]:"all"};
    r.description=(rf2.desc||"").trim();
    if(rf2.to==="chosen"){r.notes={};rf2.sel.forEach(id=>{if((rf2.notes[id]||"").trim())r.notes[id]=rf2.notes[id].trim()})}
-   const reset=()=>{rf2={type:rf2.type,title:"",url:"",words:"",to:"none",sel:[],notes:{},desc:"",pics:[],gb:[],wf:"",vf:null};rscSub="manage";toast("Resource added")};
+   const reset=()=>{rf2={type:rf2.type,title:"",url:"",words:"",to:"none",sel:[],notes:{},desc:"",pics:[],gb:[],wf:"",vf:null};rscSub="manage";LAND="top";toast("Resource added")};
    if(rf2.type==="text"){const tb=gbClean(rf2.gb||[]);if(!r.description&&!rf2.pics.length&&!tb.length)return say("Add some text, a picture or some content.");r.words={pics:rf2.pics.slice()};if(tb.length)r.words.blocks=tb;if(rf2.fold)r.words.fold=true;S.res.push(r);save();reset();render()}
    else if(rf2.type==="wordforms"){let wf;try{wf=wfParse(rf2.wf)}catch(err){return say(err.message)}r.words={wf};S.res.push(r);save();reset();render()}
    else if(rf2.type==="grammar"){const blocks=gbClean(rf2.gb);if(!blocks.length)return say("Add at least one block with some content to the lesson.");r.words={blocks};S.res.push(r);save();reset();render()}
@@ -2034,16 +2050,16 @@ function brkHTML(studs){if(!S.lbrOk)return `<div class="note">To plan breaks ahe
   ${BRK.edit==="new"?form(null):`<p style="margin:8px 0 0"><button id="brk_add">\uf10a Add a break</button></p>`}</div>`}
 function bindBRK(){const g=id=>document.getElementById(id);
  if(g("brk_add"))g("brk_add").onclick=()=>{BRK.edit="new";NL.edit=null;render();const f=g("brkform");if(f)f.scrollIntoView({block:"center"})};
- if(g("brk_x"))g("brk_x").onclick=()=>{BRK.edit=null;render()};
+ if(g("brk_x"))g("brk_x").onclick=()=>{BRK.edit=null;LAND={box:"#nlbox"};render()};
  document.querySelectorAll("[data-brked]").forEach(b=>b.onclick=()=>{BRK.edit=BRK.edit===b.dataset.brked?null:b.dataset.brked;render()});
  document.querySelectorAll("[data-brkdel]").forEach(b=>b.onclick=async()=>{const x=(S.lbreaks||[]).find(y=>y.id===b.dataset.brkdel);if(!x||!confirm(`Delete the break ${fmt(x.start_day)} – ${fmt(brkLast(x))}? Lessons on those days will show again.`))return;
-  try{await q(sb.from("lesson_breaks").delete().eq("id",x.id));S.lbreaks=S.lbreaks.filter(y=>y.id!==x.id);BRK.edit=null;NL.msg="Break deleted.";render()}catch(e){say("Could not delete the break: "+(e.message||e))}});
+  try{await q(sb.from("lesson_breaks").delete().eq("id",x.id));S.lbreaks=S.lbreaks.filter(y=>y.id!==x.id);BRK.edit=null;NL.msg="Break deleted.";LAND={box:"#nlbox"};render()}catch(e){say("Could not delete the break: "+(e.message||e))}});
  if(g("brk_save"))g("brk_save").onclick=async()=>{const from=g("brk_from").value,back=g("brk_back").value,sid=g("brk_who").value||null,note=(g("brk_note").value||"").trim().slice(0,300)||null,tell_now=((document.querySelector('input[name="brk_tell"]:checked')||{}).value||"now")==="now";
   if(!from||!back)return say("Choose both dates.");if(back<=from)return say("“Lessons start again on” must be after the first day with no lessons.");if(back<vnDay())return say("This break is already over. Choose later dates.");
   const row={student_id:sid,start_day:from,back_day:back,note,tell_now};
   try{if(BRK.edit&&BRK.edit!=="new"){await q(sb.from("lesson_breaks").update(row).eq("id",BRK.edit));const x=S.lbreaks.find(y=>y.id===BRK.edit);Object.assign(x,{sid,start_day:from,back_day:back,note:note||"",tell_now})}
    else{const r=await q(sb.from("lesson_breaks").insert(row).select("id"));S.lbreaks.push({id:(r&&r[0]&&r[0].id)||("b"+Date.now()),sid,start_day:from,back_day:back,note:note||"",tell_now})}
-   BRK.edit=null;NL.msg=`Break saved: no lessons ${esc(fmt(from))} – ${esc(fmt(iso(Date.parse(back+"T12:00:00")-864e5)))}${sid?" for "+esc((S.students.find(x=>x.id===sid)||{}).name||""):" for all students"}.`;render()}catch(e){say("Could not save the break: "+(e.message||e))}}}
+   BRK.edit=null;NL.msg=`Break saved: no lessons ${esc(fmt(from))} – ${esc(fmt(iso(Date.parse(back+"T12:00:00")-864e5)))}${sid?" for "+esc((S.students.find(x=>x.id===sid)||{}).name||""):" for all students"}.`;LAND={box:"#nlbox"};render()}catch(e){say("Could not save the break: "+(e.message||e))}}}
 function nlFormHTML(s,n){const sc=lesSched(s.id),cur=n||{day:vnDay(1),s:"",e:""},ov=(S.lnext||{})[s.id];
  const base=n&&n.changed&&ov&&ov.replaces?ov.replaces:cur.day,after=nlUsualAfter(s.id,nlEndMs(cur.day,cur.e,cur.s)+60000,[cur.day,base].sort().pop());
  return `<div class="note" id="nlform"><h3 style="margin-top:0">Change ${esc(s.name)}’s next lesson${n?" ("+esc(fmt(cur.day))+")":""}</h3>
@@ -2056,15 +2072,15 @@ async function nlWrite(rows){await q(sb.from("lesson_next").upsert(rows,{onConfl
 function bindNL(){const g=id=>document.getElementById(id);bindBRK();
  document.querySelectorAll("[data-nlch]").forEach(b=>b.onclick=()=>{NL.edit=NL.edit===b.dataset.nlch?null:b.dataset.nlch;NL.mode="move";NL.brk=false;render();const f=g("nlform");if(f)f.scrollIntoView({block:"center"})});
  document.querySelectorAll("[data-nlundo]").forEach(b=>b.onclick=async()=>{const sid=b.dataset.nlundo,s=S.students.find(x=>x.id===sid);
-  try{await q(sb.from("lesson_next").delete().eq("student_id",sid));delete S.lnext[sid];NL.edit=null;NL.msg=`${esc(s?s.name:"")}’s next lesson is back to the usual day.`;render()}catch(e){say("Could not undo the change: "+(e.message||e))}});
+  try{await q(sb.from("lesson_next").delete().eq("student_id",sid));delete S.lnext[sid];NL.edit=null;NL.msg=`${esc(s?s.name:"")}’s next lesson is back to the usual day.`;LAND={box:"#nlbox"};render()}catch(e){say("Could not undo the change: "+(e.message||e))}});
  document.querySelectorAll('input[name="nl_mode"]').forEach(r=>r.onchange=()=>{NL.mode=r.value});
- if(g("nl_x"))g("nl_x").onclick=()=>{NL.edit=null;render()};
+ if(g("nl_x"))g("nl_x").onclick=()=>{NL.edit=null;LAND={box:"#nlbox"};render()};
  if(g("nl_msgx"))g("nl_msgx").onclick=()=>{NL.msg="";render()};
  if(g("nl_save"))g("nl_save").onclick=async e=>{const b=e.target,sid=b.dataset.sid,s=S.students.find(x=>x.id===sid),mode=(document.querySelector('input[name="nl_mode"]:checked')||{}).value||"move",note=(g("nl_note").value||"").trim().slice(0,300)||null;
   let row;if(mode==="skip"){const[a,as,ae]=(b.dataset.after||"").split("|");if(!a)return say("There is no usual lesson after this one. Choose “Move it to” instead.");row={student_id:sid,day:a,start_t:as||null,end_t:ae||null,replaces:b.dataset.base||null,note}}
   else{const day=g("nl_day").value,st=g("nl_s").value,en=g("nl_e").value;if(!day)return say("Choose a date.");if(st&&en&&en<=st)return say("The end time must be after the start time.");
    if(nlEndMs(day,en,st)<=Date.now())return say("That date and time have already passed. Choose a later one.");row={student_id:sid,day,start_t:st||null,end_t:en||null,replaces:b.dataset.base||null,note}}
-  b.disabled=true;try{await nlWrite([row]);NL.edit=null;NL.msg=`${esc(s.name)}’s next lesson: ${esc(fmt(row.day))}${nlTimes(row.start_t,row.end_t)?", "+esc(nlTimes(row.start_t,row.end_t)):""}.`;render()}catch(x){b.disabled=false;say("Could not save the change: "+(x.message||x))}};
+  b.disabled=true;try{await nlWrite([row]);NL.edit=null;NL.msg=`${esc(s.name)}’s next lesson: ${esc(fmt(row.day))}${nlTimes(row.start_t,row.end_t)?", "+esc(nlTimes(row.start_t,row.end_t)):""}.`;LAND={box:"#nlbox"};render()}catch(x){b.disabled=false;say("Could not save the change: "+(x.message||x))}};
  
  
  
@@ -2220,7 +2236,7 @@ function lesHTML(){
    <fieldset style="margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px"><legend><b>Count lessons by</b></legend><div class="sub">How ${esc(s.name)}’s lessons are added up in the lesson list, the Total box and the month report.</div>
     <div class="row" style="margin:6px 0"><label class="pick" style="margin:0"><input type="radio" name="les_cnt" value="hours" ${lesBySes(s.id)?"":"checked"}><span>Hours</span></label><label class="pick" style="margin:0"><input type="radio" name="les_cnt" value="sessions" ${lesBySes(s.id)?"checked":""}><span>Sessions (buổi): 1 lesson = 1 session, or ½ if you choose it</span></label></div></fieldset>
    <p><button id="les_ssave">Save settings</button></p></details>`;
-  if(les.msg)h+=`<div class="note" role="status" style="margin-top:10px">${esc(les.msg)}</div>`;
+  if(les.msg)h+=`<div class="note" id="lesmsg" role="status" style="margin-top:10px">${esc(les.msg)}</div>`;
   h+=`<p class="row" style="margin-top:12px"><button class="p" id="les_add" ${les.busy?"disabled":""}>Add a lesson</button><button id="les_read" ${les.busy||!conn||!sh.url?"disabled":""}>Read again from the sheet</button><button id="les_tidy" ${les.busy||!conn||!sh.url?"disabled":""}>Tidy up past months</button></p>`;
   if(les.form)h+=lesFormHTML(s);
   if(!list.length)h+=`<div class="empty">No lessons yet.${conn&&sh.url?" Press “Read again from the sheet” to bring in past lessons.":""}</div>`;
@@ -2372,14 +2388,15 @@ async function lesSave(){
   if(cm)await q(sb.from("lesson_comments").upsert({lesson_id:saved.id,comment:cm}));else await q(sb.from("lesson_comments").delete().eq("lesson_id",saved.id));
   S.lcom[saved.id]=cm;
  }catch(e){les.busy=false;render();return say("Could not save the lesson: "+(e.message||e))}
- const sh=lesSheet(sid);
+ const sh=lesSheet(sid);let bad=false;
  if(lesConn()&&sh.url){
   try{const r=await gs("write",{fileUrl:sh.url,prefix:sh.prefix||"",oldDate:f.id&&f.oldDay&&f.oldDay!==f.day?f.oldDay:"",lesson:{date:saved.day,start:saved.start_t,end:saved.end_t,content:saved.content,comment:S.lcom[saved.id]||"",homework:lesHwText(saved)}});
    les.msg=`Saved. Also written to the Google Sheet (tab “${r.tab}”, row ${r.row}).`}
-  catch(e){les.msg="Saved on the site, but NOT in the Google Sheet: "+(e.message||e)+" Open the lesson and press Save again to retry."}}
- if(given.length)les.msg+=" "+s.name+" now has: "+given.join(", ")+".";if(moved.length)les.msg+=" New due date for: "+moved.join(", ")+".";
+  catch(e){bad=true;les.msg="Saved on the site, but NOT in the Google Sheet: "+(e.message||e)+" Open the lesson and press Save again to retry."}}
  else les.msg="Saved on the site only. "+(lesConn()?"Add this student’s Google Sheet link to write lessons into the sheet.":"Connect Google Sheets to write lessons into the sheet.");
- les.form=null;les.busy=false;render();
+ if(given.length)les.msg+=" "+s.name+" now has: "+given.join(", ")+".";if(moved.length)les.msg+=" New due date for: "+moved.join(", ")+".";
+ if(les.month&&les.month!==saved.day.slice(0,7))les.month="";
+ LAND={note:"#lesmsg",sels:[`[data-lesmore="${saved.id}"]`],keep:bad};les.form=null;les.busy=false;render();toast(bad?"Saved on the site, not in the Google Sheet":"Lesson saved");
 }
 
 async function lesTidy(sids){
@@ -2513,7 +2530,7 @@ function bindLes(){
  document.querySelectorAll("[data-lsent]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.lsent);if(!l)return;await lesMarkSent(l.id,!l.report_sent);render()});
  document.querySelectorAll(".lf_x").forEach(c=>c.onchange=()=>{const d=document.querySelector('.lf_xd[data-x="'+c.value+'"]');if(d)d.disabled=!c.checked;const o=document.querySelector('.lf_xo[data-x="'+c.value+'"]');if(o)o.disabled=!c.checked});
  if(g("lf_xadd"))g("lf_xadd").onchange=()=>{const id=g("lf_xadd").value;if(!id)return;lesKeep();if(!les.form.hw_ex.includes(id))les.form.hw_ex.push(id);render();const d=document.querySelector('.lf_xd[data-x="'+id+'"]');if(d)d.focus()};
- if(g("lf_cancel"))g("lf_cancel").onclick=()=>{les.form=null;render()};
+ if(g("lf_cancel"))g("lf_cancel").onclick=()=>{LAND=[`[data-lesmore="${les.form&&les.form.id||""}"]`,"#les_add"];les.form=null;render()};
 }
 function lesHwLine(id){
  if(!S.lesOk)return"";const l=(S.lessons||[]).filter(x=>x.student_id===id).sort((a,b)=>b.day.localeCompare(a.day))[0];
@@ -2576,7 +2593,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-30T21:51";
+const APP_VER="2026-12-31T00:00";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -2981,12 +2998,12 @@ function bind11(){
   else if(t.classList.contains("re_mm"))d.wfs.mean[+t.dataset.i].m=t.value;
   else if(t.classList.contains("re_mt"))d.wfs.mean[+t.dataset.i].t=t.value;
   else if(t.id==="re_find"){const v=nrmS(t.value.trim());ed.querySelectorAll("tbody tr").forEach(tr=>{tr.style.display=!v||nrmS([...tr.querySelectorAll("textarea")].map(x=>x.value).join(" ")).includes(v)?"":"none"})}});
- const close=()=>{resDraft=null;render()};
+ const close=()=>{landItem("res",resDraft.id);resDraft=null;render()};
  if($("#re_close"))$("#re_close").onclick=close;
  if($("#re_close2"))$("#re_close2").onclick=close;
  if($("#re_wffile"))$("#re_wffile").onchange=async()=>{const f=$("#re_wffile").files[0];if(!f)return;if(f.size>1500000)return say("This file is too big. Keep it under 1.5 MB.");resDraft.wf=(await f.text()).replace(/^\uFEFF/,"");resDraft.wfDirty=true;render()};
  if($("#re_wfsample"))$("#re_wfsample").onclick=()=>dlBlob("word-forms-sample.csv",new Blob(["\uFEFF"+WF_SAMPLE],{type:"text/csv"}));
- if($("#re_save"))$("#re_save").onclick=()=>withFolders("res","red",()=>{const e=applyDraft();if(e)return say(e);resDraft=null;save();render();toast("Resource updated")});
+ if($("#re_save"))$("#re_save").onclick=()=>withFolders("res","red",()=>{const e=applyDraft();if(e)return say(e);landItem("res",resDraft.id);resDraft=null;save();render();toast("Resource updated")});
  if($("#re_pic"))$("#re_pic").onchange=async e=>{try{for(const f of [...e.target.files]){if(resDraft.pics.length>=8)break;resDraft.pics.push(await shrinkImage(f))}}catch(err){say(err.message)}render()};
  $$("[data-re_picdel]").forEach(b=>b.onclick=()=>{resDraft.pics.splice(+b.dataset.re_picdel,1);render()});
  $$("[data-re_del]").forEach(b=>b.onclick=()=>{resDraft.rows.splice(+b.dataset.re_del,1);render()});
