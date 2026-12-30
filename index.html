@@ -295,7 +295,7 @@ details.fpanel>summary>.fh{font-size:1.5rem;font-weight:800}details.fpanel[open]
 .cmh{margin:6px 0 8px}.lc3{margin:0 0 8px}.lc3i{border-top:1px solid #cfe0ef;margin-top:6px}.lc3i>summary{cursor:pointer;padding:8px 0;min-height:44px;box-sizing:border-box}.lc3i>summary b{font-weight:600}.lc3p{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#3c4f6b}.lc3i[open] .lc3p{display:none}.lc3b{padding:0 0 10px;overflow-wrap:anywhere}
 /* settings and tools that fold open: all highlighted the same way (Anh 19 Dec 2026) */
 details.hl{background:#e9f3fc;border:none;border-radius:8px;padding:10px 12px}
-@media (min-width:601px){details.ovflt{background:none;padding:0}details.ovflt>summary{display:none}}details.ovflt{margin:10px 0}details.hl>summary{cursor:pointer;font-weight:700}details.hl>summary .fsum,details.hl>summary .sub{font-weight:400}.cmh summary{cursor:pointer}
+@media (min-width:601px){details.ovflt{background:none;padding:0}details.ovflt>summary{display:none}}details.ovflt{margin:10px 0}details.hl,details.note.hl{padding:10px 14px;border:none;border-radius:10px}details.hl>summary,details.qx.hl>summary{cursor:pointer;font-weight:700;font-size:1rem;line-height:1.5}details.hl>summary b,details.hl>summary .fh{font-weight:inherit;font-size:inherit}details.hl>summary .sub,details.hl>summary .fsum{font-size:.95rem}details.hl>summary .fsum,details.hl>summary .sub{font-weight:400}.cmh summary{cursor:pointer}
 .prcard{border-left:5px solid #7b61ff;margin-bottom:14px}.prq{padding:10px 0;border-bottom:1px solid var(--line)}.prq:last-of-type{border-bottom:0}.prq input.pr_in:not([type=radio]){margin-top:6px;max-width:520px}
 .fbq{margin:6px 0 0}
 .fbov{padding:10px 14px 14px;border-left:4px solid #8f7fe0;background:#f3f0ff;border-radius:10px}
@@ -848,7 +848,7 @@ function qlistGenHTML(){
    return `<fieldset class="note" style="margin-top:12px;border:1px solid var(--line)"><legend><b>Topics to use</b></legend><div class="row" style="margin:4px 0"><button type="button" id="qg_tall">Tick all</button><button type="button" id="qg_tnone">Untick all</button><span class="sub" id="qg_tcount" role="status"></span></div>${all.map(t=>`<label class="pick" style="margin:5px 0"><input type="checkbox" class="qg_tp" data-tp="${esc(t)}" ${on(t)?"checked":""}><span>${esc(t)} <span class="sub">· ${cnt[t]} word${cnt[t]>1?"s":""}</span></span></label>`).join("")}</fieldset>`})()}
   <label for="qg_n">How many questions</label><select id="qg_n">${[5,10,15,20,0].map(n=>`<option value="${n}" ${qg.n===n?"selected":""}>${n||"All"}</option>`).join("")}</select>
   <p><button id="qg_add" class="p">Add these questions</button></p><div class="sub">They are added as fill-in-the-blank questions below your current ones. You can edit or delete any of them, then save as usual. Students get a score, retries and a due date like any exercise. Words whose answer would be shown in the question (for example “adjective of “active”” → active) are left out, so students cannot copy the answer.</div>`}
- return `<details class="note hl" style="margin-top:12px" ${r?"open":""}><summary><b>Make questions from a vocabulary or Word forms list</b></summary><label for="qg_res">List</label><select id="qg_res"><option value="">Choose a list…</option>${rs.map(x=>`<option value="${esc(x.id)}" ${x.id===qg.rid?"selected":""}>${esc(x.title)} (${TL[x.type]})</option>`).join("")}</select>${cols}</details>`;
+ return `<details class="note hl" style="margin:10px 0" ${r?"open":""}><summary><b>Make questions from a vocabulary or Word forms list</b></summary><label for="qg_res">List</label><select id="qg_res"><option value="">Choose a list…</option>${rs.map(x=>`<option value="${esc(x.id)}" ${x.id===qg.rid?"selected":""}>${esc(x.title)} (${TL[x.type]})</option>`).join("")}</select>${cols}</details>`;
 }
 function qlistGen(r,from,to,n,topics){
  const V0=practiceTable(r),key=x=>nrmS(String(x).trim()),tc=vTopicCol(V0.cols),V={cols:V0.cols,rows:topics&&tc>=0?V0.rows.filter(x=>topics.includes(vTopicOf(x[tc]))):V0.rows};
@@ -2567,7 +2567,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-30T16:38";
+const APP_VER="2026-12-30T18:27";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
