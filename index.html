@@ -2624,7 +2624,7 @@ function bkRemindHTML(){
  if(last&&days<=14)return `<div class="bkline" role="status">\uf111 Last backup ${days} days ago · <button id="ov_bk" class="linkbtn">Download a backup now</button></div>`;
  return `<div class="note" role="status" style="margin-bottom:14px;border-left:5px solid #8f7fe0"><b>Backup reminder.</b> ${last?`Your last backup on this device was ${days} days ago (${fmtY(last)}).`:"You haven’t downloaded a backup on this device yet."} Your free Supabase plan keeps no backups, so download one every week. <button id="ov_bk" style="margin-left:6px">Download a backup now</button></div>`;
 }
-document.addEventListener("click",async e=>{if(!(e.target&&e.target.id==="ov_bk"))return;e.target.disabled=true;try{await exportBackup();toast("Backup downloaded")}catch(err){say("Could not make the backup: "+(err.message||err))}render()});
+document.addEventListener("click",async e=>{if(!(e.target&&e.target.id==="ov_bk"))return;e.target.disabled=true;try{bkSay(await exportBackup())}catch(err){say("Could not make the backup: "+(err.message||err))}render()});
 /* "How to study" tab for students (17 Dec 2026, Anh): EN/VI for this page only (tab names stay English), opens in English, Vietnamese uses "bạn".
    My progress and My lessons tabs are hidden for students (their pages still exist: tab "prog" / "les"). When a student feature is added, add a card here in both languages. */
 const STUDY={en:{h:"How to study",rt:"A good routine (15–20 minutes a day)",r:["Review your words (Today’s practice).","Do your homework in To-do (if you have any).","Practise your mistakes."],go:"Try it →",
@@ -2672,7 +2672,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2027-01-01T02:20";
+const APP_VER="2027-01-01T04:07";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3835,10 +3835,18 @@ function bind18(){
  });
 }
 const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","submissions","resources","resource_access","student_pins","app_settings","feedback","item_labels","folders","folder_items","lessons","lesson_comments","lesson_sheets","lesson_config","srs_settings","srs_cards","comment_phrases","lesson_next","lesson_breaks","feedback_log","tb_parts","tb_items","tb_access","tb_tries"];
+/* the test bank has pictures inside its rows: ask for few rows at a time, always in the same order, and again in smaller pieces when Supabase is too slow (1 Jan 2027: the weekly backup stopped with error 500) */
+const BK_KEY={exercise_keys:"exercise_id",exercise_students:"exercise_id,student_id",submissions:"exercise_id,student_id",resource_access:"resource_id,student_id",student_pins:"student_id",app_settings:"key",feedback:"exercise_id,student_id,item",item_labels:"kind,item_id,label",folder_items:"folder_id,kind,item_id",lesson_comments:"lesson_id",lesson_sheets:"student_id",srs_cards:"student_id,word_key",lesson_next:"student_id",tb_parts:"code",tb_access:"student_id,exam"};
+const BK_STEP={tb_items:100,tb_tries:100};
+async function bkRead(t){let n=BK_STEP[t]||1000,all=[],bad=0;
+ for(;;){let r;try{let b=sb.from(t).select("*");(BK_KEY[t]||"id").split(",").forEach(k=>{b=b.order(k)});r=await q(b.range(all.length,all.length+n-1));bad=0}
+  catch(e){if(/42P01|PGRST205|42501/.test(e.code||"")||++bad>4)throw e;n=Math.max(5,Math.ceil(n/3));await new Promise(f=>setTimeout(f,400*bad));continue}
+  all=all.concat(r);if(r.length<n)return all}}
+const bkSay=o=>{if(o.missing.length)say("Backup downloaded, but this could not be read: "+o.missing.join(", ")+".\n\nPlease try again in a few minutes. If it happens again, tell Claude.");else toast("Backup downloaded")};
 async function exportBackup(){
  const out={app:"homework-portal",exported_at:new Date().toISOString(),tables:{},missing:[]};
  for(const t of BK_TABLES){
-  try{let from=0,all=[];for(;;){const r=await q(sb.from(t).select("*").range(from,from+999));all=all.concat(r);if(r.length<1000)break;from+=1000}out.tables[t]=all}
+  try{out.tables[t]=await bkRead(t)}
   catch(e){out.missing.push(t)}
  }
  dlBlob("homework-portal-backup-"+vnDay()+".json",new Blob([JSON.stringify(out)],{type:"application/json"}));
@@ -3902,7 +3910,7 @@ async function rsScan(bk){
  const res=(T.resources||[]).filter(r=>!haveRes.has(r.id)).map(r=>({id:r.id,title:r.title}));
  return{bk,stu,ex,res,pickStu:new Set(stu.filter(x=>x.pin).map(x=>x.id)),pickEx:new Set(ex.map(x=>x.id)),pickRes:new Set(res.map(x=>x.id)),msg:"",busy:false};
 }
-async function rsIns(t,rows,conflict){let n=0;for(let i=0;i<rows.length;i+=200){const r=await q(sb.from(t).upsert(rows.slice(i,i+200),{onConflict:conflict,ignoreDuplicates:true}).select());n+=(r||[]).length}return n}
+async function rsIns(t,rows,conflict){let n=0;const st=t==="tb_items"?10:200;for(let i=0;i<rows.length;i+=st){const r=await q(sb.from(t).upsert(rows.slice(i,i+st),{onConflict:conflict,ignoreDuplicates:true}).select(conflict));n+=(r||[]).length}return n}
 async function rsRun(){
  const R=RST,T=R.bk.tables,log=[];
  let prof=await q(sb.from("profiles").select("id,name,role"));
@@ -4565,7 +4573,7 @@ document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.targe
 function bind20(){
  bindRestore();const b=document.getElementById("bk_dl");if(!b)return;
  b.onclick=async()=>{b.disabled=true;toast("Preparing the backup…");
-  try{const o=await exportBackup();if(o.missing.length)say("Backup downloaded, but these tables could not be read: "+o.missing.join(", ")+".\n\nIf they are new features, run the latest update SQL in Supabase.");else toast("Backup downloaded");render()}
+  try{bkSay(await exportBackup());render()}
   catch(e){say("Could not make the backup: "+(e.message||e));b.disabled=false}};
 }
 let delAssign=[];

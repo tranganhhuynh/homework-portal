@@ -13,14 +13,14 @@ jobs:
           curl -fsS "${{ secrets.SUPABASE_URL }}/rest/v1/profiles?select=id&limit=1" \
             -H "apikey: ${{ secrets.SUPABASE_KEY }}" -o /dev/null
       # GitHub switches scheduled jobs off after 60 days without changes to a public repository.
-      # Switching them on again here, every 3 days, keeps this job and the weekly backup running.
-      - name: Keep the scheduled jobs switched on
+      # Switching them on again here, every 3 days, keeps this job running.
+      - name: Keep this scheduled job switched on
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          for w in keepalive.yml backup.yml; do
+          for w in keepalive.yml; do
             gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$w/enable"
             echo "$w: $(gh api "repos/${{ github.repository }}/actions/workflows/$w" --jq .state)"
           done
