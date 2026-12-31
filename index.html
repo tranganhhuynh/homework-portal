@@ -39,6 +39,8 @@ details.fpanel.fsmall>summary>.fh{font-size:1rem;font-weight:700}details.fpanel.
 .panel{background:var(--surf);border:2px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 0 #dcecf8}
 /* Boxes that follow each other always keep a gap (margins collapse, so boxes that already have a gap are not doubled) */
 .panel+.panel,.note+.panel,.panel+.note{margin-top:14px}
+/* The "← Back" button above a box: its own class, so it also keeps the gap when it comes after a box (Anh, 31 Dec 2026) */
+.backp{margin:0 0 14px}.panel+.backp,.note+.backp{margin-top:14px}#app .gbwrap>details.hl:first-child,#app .calleg+#scpick,#app input[type=file]+.note{margin-top:14px}
 .login{max-width:520px;margin:8vh auto 0}.login h1{font-size:clamp(1.1rem,5.4vw,2rem);white-space:nowrap}
 .login p{color:var(--mute)}
 .hint{margin-top:18px;font-size:.9rem;color:var(--mute);border-top:1px dashed var(--line);padding-top:12px}
@@ -217,6 +219,7 @@ table.lestbl{table-layout:fixed;min-width:860px;width:100%}table.lestbl td{verti
 @media print{.appver,#newver{display:none!important}}
 /* Library (folders) */
 .lcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:1.05rem;margin-bottom:12px}
+.lcrumb:last-child{margin-bottom:0}
 .lcrumb button{background:none;border:none;padding:4px 6px;color:#1d4ed8;text-decoration:underline;font-size:inherit;min-height:0}
 .lbar{gap:8px;align-items:flex-end;margin-bottom:12px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
@@ -1244,7 +1247,7 @@ function resStudent(){
  const me=S.students.find(x=>x.id===user.id)||user;
  const mine=S.res.filter(r=>canSee(r,me));
  const one=RSO&&mine.find(r=>r.id===RSO&&r.type!=="link");
- if(one)return `<p style="margin:0 0 12px"><button data-rsback="1">← Back to resources</button></p><div class="panel" id="rsone">${resCard(one)}</div>`;RSO=null;
+ if(one)return `<p class="backp"><button data-rsback="1">← Back to resources</button></p><div class="panel" id="rsone">${resCard(one)}</div>`;RSO=null;
  return `<div class="panel"><h2>Resources</h2>`+(mine.length>1?`<label for="rq" style="margin-top:0">Search all resources</label><input type="search" id="rq" class="vsearch" placeholder="Type a word, a grammar point or a topic" autocomplete="off" style="max-width:420px"><div id="rres" aria-live="polite"></div>`:"")+
   (mine.length?rsGroups(mine,me).map(g=>{const nm=g.L.map(r=>rsShort(r.title,me.name,g.raw));return `${g.name?`<h3 class="rsh">${g.more?"\uf112":"\uf109"} ${esc(g.name)}</h3>`:""}<div class="rsg">${g.L.map((r,i)=>rsTile(r,nm.filter(x=>x===nm[i]).length>1?r.title:nm[i])).join("")}</div>`}).join(""):`<div class="empty">No resources have been shared with you yet.</div>`)+`</div>`;
 }
@@ -2620,7 +2623,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-31T14:04";
+const APP_VER="2026-12-31T14:46";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3927,7 +3930,7 @@ const tbRow=(t,at,btn,more)=>`<div class="tbrow"><div class="tbrd"><b>${fmtDT(at
 /* Students TYPE the word (Anh, 31 Dec 2026: "for spelling check"); auto-correct is off. Tapping a word in the box only crosses it out. */
 const tbDone=r=>r.paper.questions.filter(x=>tbNorm(r.answers[x.id])).length;
 function tbRunHTML(){const r=TB.run,p=r.paper,Q=p.questions||[],off=r.off=r.off||{};
- return `<p style="margin:0 0 12px"><button data-tbback>← ${user.role==="teacher"?"Back to the test bank":"Back to tests"}</button></p><div class="panel" id="tbrun"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(tbName(r.code))}</h2><span class="badge s-submitted" id="tbcnt" aria-live="polite">${tbDone(r)} of ${Q.length} done</span></div>
+ return `<p class="backp"><button data-tbback>← ${user.role==="teacher"?"Back to the test bank":"Back to tests"}</button></p><div class="panel" id="tbrun"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(tbName(r.code))}</h2><span class="badge s-submitted" id="tbcnt" aria-live="polite">${tbDone(r)} of ${Q.length} done</span></div>
  <p class="sub" style="margin:6px 0">Read the meaning, then <b>type</b> the right word from the box. Copy it carefully: the spelling must be right.${(p.box||[]).length>Q.length+1?" There are some extra words.":""} Tap a word to cross it out.</p>
  <div class="tbw" role="group" aria-label="Words">${(p.box||[]).map(w=>{const ex=p.example&&p.example.answer===w,o=ex||off[w];return `<button type="button" data-tbword="${esc(w)}" class="tbwd ${o?"used":""}" aria-pressed="${!!o}" ${ex?'disabled title="Used in the example"':""}>${esc(w)}</button>`}).join("")}</div>
  ${p.example?`<div class="tbq"><div><span class="sub">Example</span></div><div>${esc(p.example.q)}</div><span class="tbs f ex">${esc(p.example.answer)}</span></div>`:""}
@@ -3939,7 +3942,7 @@ const tbSpell=(v,id)=>v.marks[id]!==true&&tbNear(v.answers[id],v.key[id])&&!(v.p
 /* See answers for Anh: the questions of one practice */
 function tbAnsHTML(v,who){const Q=(v.paper&&v.paper.questions)||[];return `<div class="scroll"><table class="exrt"><thead><tr><th>Question</th><th>Answer key</th><th>${esc(who)}’s answer</th></tr></thead><tbody>${Q.map((x,i)=>{const a=(v.answers||{})[x.id],k=(v.key||{})[x.id],ok=(v.marks||{})[x.id]===true;return `<tr><td>${i+1}. ${esc(x.q)}</td><td>${esc(k||"")}</td><td>${ok?`<span class="tbok"><b>✓</b></span>`:`<span class="wrong"><b>✗</b></span>`} ${a?esc(a)+tbSpell(v,x.id):`<span class="sub">(empty)</span>`}</td></tr>`}).join("")}</tbody></table></div>`}
 function tbResHTML(){const v=TB.res,pc=tbPct(v.score,v.total),t=user.role==="teacher";
- return `<p style="margin:0 0 12px"><button data-tbback>← ${t?"Back to the test bank":"Back to tests"}</button></p><div class="hi" id="tbres"><div class="hit"><b>${esc(tbName(v.code))}</b><span>${pc===100?"Perfect! \uf114":pc>=80?"Well done! \uf114":pc>=50?"Good work, keep going!":"Keep practising!"}</span></div><div class="tbsc">${v.score} / ${v.total}</div><div class="hib"><i style="width:${pc}%"></i></div></div>
+ return `<p class="backp"><button data-tbback>← ${t?"Back to the test bank":"Back to tests"}</button></p><div class="hi" id="tbres"><div class="hit"><b>${esc(tbName(v.code))}</b><span>${pc===100?"Perfect! \uf114":pc>=80?"Well done! \uf114":pc>=50?"Good work, keep going!":"Keep practising!"}</span></div><div class="tbsc">${v.score} / ${v.total}</div><div class="hib"><i style="width:${pc}%"></i></div></div>
  <p class="row" style="margin:0 0 14px"><button class="p" data-tbst="${esc(v.code)}">\uf123 Another one</button><button data-tbagain="${v.id}|${esc(v.code)}">Try this one again</button></p><div class="panel"><h2>Your answers</h2>${v.paper.questions.map((x,i)=>{const a=v.answers[x.id],ok=v.marks[x.id]===true;return `<div class="tbq"><div><b>${i+1}.</b> ${esc(x.q)}</div><div style="margin-top:4px">${ok?`<span class="tbok"><b>✓</b></span>`:`<span class="wrong"><b>✗</b></span>`} ${a?esc(a)+tbSpell(v,x.id):`<span class="sub">(empty)</span>`}</div>${ok?"":`<div class="akey"><b>Answer key:</b> ${esc(v.key[x.id])}</div>`}</div>`}).join("")}</div>`}
 async function tbOpenRun(fn){if(TB.busy||user.preview)return;TB.busy=true;try{await tbFlush();const v=await q(fn());if(!v)throw new Error("not found");TB.err="";
   if(v.finished_at){TB.res=v;TB.run=null}else{TB.run={...v,answers:v.answers||{},secs:v.secs||0};TB.res=null;}
@@ -3990,7 +3993,7 @@ function tbkHTML(){
  ${exams.map(x=>{const P=[...new Set([...Object.keys(TBP).filter(c=>TBP[c].exam===x),...TBK.parts.filter(p=>p.exam===x).map(p=>p.code)])];return `<h3 class="tbh">${esc(x)}</h3><div class="tbg">${P.map(c=>{const m=tbP(c),L=TBK.items.filter(i=>i.code===c),n=L.filter(i=>!i.hidden).length;return `<div class="tbc"><span class="tbi" style="background:${m.bg}" aria-hidden="true">${m.ic}</span><b>${esc([m.sec,m.name].filter(Boolean).join(" "))}</b><span class="sub">${esc(m.sub)}</span><span class="sub"><b>${n?n+" question"+(n===1?"":"s"):"No questions yet"}</b>${L.length>n?` · ${L.length-n} hidden`:""}</span>${TBK.parts.some(p=>p.code===c)?`<button data-tbopen="${esc(c)}">Open</button>${n?`<button data-tbst="${esc(c)}">\uf12c Try it</button>`:""}`:""}</div>`}).join("")}</div>
  <div class="note" style="margin-top:14px"><b>Who can use the ${esc(x)} tests</b><div class="sub">These students get a “Tests” tab${P.some(c=>TBK.items.some(i=>i.code===c&&!i.hidden))?"":" as soon as there are questions"}.</div><div class="row" style="gap:6px 18px;margin-top:6px">${S.students.map(s=>`<label class="pick" style="margin:0"><input type="checkbox" data-tbacc="${s.id}|${esc(x)}" ${TBK.access.some(a=>a.student_id===s.id&&a.exam===x)?"checked":""}><span>${esc(s.name)}</span></label>`).join("")||'<span class="sub">No students yet.</span>'}</div></div>`}).join("")}</div>`}
 function tbPartHTML(){const c=TBK.open,p=TBK.parts.find(x=>x.code===c),all=TBK.items.filter(i=>i.code===c),k=nrmS(TBK.q.trim()),L=all.filter(i=>!k||nrmS(i.data.q+" "+i.data.answer).includes(k)),d=p.data||{};
- return `<p style="margin:0 0 12px"><button id="tbk_back">← Back to the test bank</button></p><div class="panel" id="tbpart"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(tbName(c))}</h2><div class="row"><button data-tbst="${esc(c)}">\uf12c Try it</button><button class="p" id="tbk_new">\uf10b Add a question</button></div></div>
+ return `<p class="backp"><button id="tbk_back">← Back to the test bank</button></p><div class="panel" id="tbpart"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(tbName(c))}</h2><div class="row"><button data-tbst="${esc(c)}">\uf12c Try it</button><button class="p" id="tbk_new">\uf10b Add a question</button></div></div>
  <p class="sub">${all.length} question${all.length===1?"":"s"}. “Not with” = words that could also be right, so they are never in the same word box. A hidden question is not used in new tests. Old results never change.</p>
  <input type="search" id="tbk_q" placeholder="Find a question or an answer…" aria-label="Find a question or an answer" value="${esc(TBK.q)}" style="max-width:340px">
  <div class="scroll" style="margin-top:10px"><table class="vauto"><thead><tr><th>No.</th><th>Question</th><th>Answer</th><th>Not with</th><th><span class="sr-only">More</span></th></tr></thead><tbody>${TBK.ed&&TBK.ed.id==="new"?tbEdHTML(TBK.ed,"Add"):""}${L.map(i=>TBK.ed&&TBK.ed.id===i.id?tbEdHTML(TBK.ed,"Save"):`<tr data-tbrow="${i.id}" ${i.hidden?'style="opacity:.55"':""}><td>${all.indexOf(i)+1}</td><td>${esc(i.data.q)}${i.hidden?' <span class="badge">Hidden</span>':""}</td><td>${esc(i.data.answer)}</td><td>${tbNW(i.data)}</td><td style="text-align:right"><div class="mxmore"><button class="lmore lmore2" data-tbmore="${i.id}" aria-expanded="${TBK.menu===i.id}" aria-label="More for question ${all.indexOf(i)+1}" title="More">⋯</button>${TBK.menu===i.id?`<div class="lmenu" role="menu" style="text-align:left"><button data-tbedit="${i.id}">Edit</button><button data-tbhide="${i.id}">${i.hidden?"Use it again":"Hide"}</button><button class="dng" data-tbdel="${i.id}">Delete</button></div>`:""}</div></td></tr>`).join("")||`<tr><td colspan="5" class="sub">Nothing found.</td></tr>`}</tbody></table></div>
@@ -4006,7 +4009,7 @@ async function tbRead(file){const u=new Uint8Array(await file.arrayBuffer());if(
   const ok=ds.filter(d=>d&&TBP[d.code]);return{d:ok[0]||ds[0],more:ds.length-1}}
  txt=new TextDecoder().decode(u).replace(/^\uFEFF/,"");let d;try{d=JSON.parse(txt)}catch(e){throw new Error("Please choose the .zip file (or the part.json inside it).")}return{d,more:0}}
 function tbImpHTML(){const m=TBK.imp,cnt=s=>m.items.filter(x=>x.st===s).length,on=m.items.filter(x=>x.on).length,lab={new:"",have:'<span class="badge">Already in the bank</span>',twice:'<span class="badge">Twice in this file</span>',bad:'<span class="badge s-overdue">No question or no answer</span>'};
- return `<p style="margin:0 0 12px"><button id="tbi_x">← Cancel</button></p><div class="panel" id="tbimp"><h2>Check before saving: ${esc(tbName(m.code))}</h2><p class="sub">${esc(m.id)}${m.source?" · "+esc(m.source):""}</p>
+ return `<p class="backp"><button id="tbi_x">← Cancel</button></p><div class="panel" id="tbimp"><h2>Check before saving: ${esc(tbName(m.code))}</h2><p class="sub">${esc(m.id)}${m.source?" · "+esc(m.source):""}</p>
  <div class="note"><b>${cnt("new")} new question${cnt("new")===1?"":"s"}</b>${cnt("have")?`, ${cnt("have")} already in the bank`:""}${cnt("twice")?`, ${cnt("twice")} twice in the file`:""}${cnt("bad")?`, ${cnt("bad")} with something missing`:""} · ${m.examples.length} example${m.examples.length===1?"":"s"} · ${m.extra.length} extra words${m.more?`<div class="sub">This .zip has ${m.more} more part${m.more===1?"":"s"}. Only this one is imported now.</div>`:""}</div>
  ${m.claude||m.check.length?`<div class="note"><b>To check</b>${m.claude&&!m.check.some(x=>/answer/i.test(x))?`<div>The answers were worked out by Claude, not taken from an answer key.</div>`:""}${m.check.map(x=>`<div>• ${esc(x)}</div>`).join("")}</div>`:""}
  <p class="row"><button class="p" data-tbisave ${!on||TBK.busy?"disabled":""}>${TBK.busy?"Saving…":`Save ${on} question${on===1?"":"s"}`}</button><span class="sub">Nothing is saved until you press this. Untick a question to leave it out.</span></p>
