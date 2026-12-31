@@ -603,7 +603,9 @@ const fldChips=(kind,id)=>{if(!S.foldersOk)return"";const l=fOfItem(kind,id).map
 /* ---- saving ---- */
 async function fEnsureStudents(){if(!S.foldersOk||!user||user.role!=="teacher"||user.preview)return;
  const add=[],ren=[];S.students.forEach(s=>{const f=(S.folders||[]).find(x=>x.student_id===s.id);if(!f)add.push({id:"stu_"+s.id,name:(s.name||"Student").slice(0,80),student_id:s.id,parent_id:null});else if(f.name!==s.name&&s.name)ren.push([f,s.name.slice(0,80)])});
- if(!(S.folders||[]).some(f=>f.id==="bank"))add.push({id:"bank",name:"Bank",parent_id:null,student_id:null});
+ /* the old "Bank" folder is not made any more, and an empty one is taken away (Anh, 1 Jan 2027: she deleted it twice and the site made it again) */
+ const bk=(S.folders||[]).some(f=>f.id==="bank")&&!S.folders.some(f=>f.parent_id==="bank")&&!S.fitems.some(x=>x.folder_id==="bank");
+ if(bk)try{await q(sb.from("folders").delete().eq("id","bank"));S.folders=S.folders.filter(f=>f.id!=="bank");if(LIB.cur==="bank")LIB.cur=null;if(tab==="lib"&&!LIB.view&&!LIB.cur)render()}catch(e){}
  try{if(add.length){await q(sb.from("folders").upsert(add,{onConflict:"id",ignoreDuplicates:true}));add.forEach(a=>{if(!fById(a.id))S.folders.push(a)})}
   for(const[f,n]of ren){await q(sb.from("folders").update({name:n}).eq("id",f.id));f.name=n}
   if(add.length&&tab==="lib")render()}catch(e){}}
@@ -735,7 +737,7 @@ function libHTML(){
   h+=`<p class="sub">${hits.length+fh.length} found for “${esc(LIB.q)}” in the whole library.</p>${fGridHTML(fSortFolders(fh),hits)}`}
  else if(LIB.view==="none"){const L=fItemsSorted(fAllItems().filter(x=>!fOfItem(x.kind,x.it.id).length));h+=L.length?fGridHTML([],L):`<p class="sub">Everything is in at least one folder.</p>`}
  else if(!cur){const none=fAllItems().filter(x=>!fOfItem(x.kind,x.it.id).length).length,top=fSortFolders(fKids(null)),bank=top.find(f=>f.id==="bank"),studs=top.filter(f=>f.student_id),own=top.filter(f=>!f.student_id&&f.id!=="bank");
-  /* first line: Manage, Bank, Not in any folder (always here); next line: students' folders; then your own folders */
+  /* first line: Create, Manage, Test bank, Not in any folder (always here; the old Bank folder only if it still has something in it); next line: students' folders; then your own folders */
   h+=`<div class="${lgCls("lpin")}"><button class="ltile lfold lmk ${LIB.lay==="list"?"lli":""}" data-lmk=""><div class="lic" aria-hidden="true">\uf10b</div><div class="lnm">Create</div><div class="lmt">new exercise or resource</div></button><button class="ltile lfold ${LIB.lay==="list"?"lli":""}" data-lview2="all"><div class="lic" aria-hidden="true">\uf11a</div><div class="lnm">Manage</div><div class="lmt">${S.tasks.length+S.res.length} items · who has what</div></button>${bank?fFolderTile(bank):""}<button class="ltile lfold ${LIB.lay==="list"?"lli":""}" data-lview2="tests"><div class="lic" aria-hidden="true">\uf130</div><div class="lnm">Test bank</div><div class="lmt">Cambridge practice tests</div></button><button class="ltile lfold ${LIB.lay==="list"?"lli":""}" data-lview2="none"><div class="lic" aria-hidden="true">\uf124</div><div class="lnm">Not in any folder</div><div class="lmt">${none} item${none===1?"":"s"}</div></button></div>`+
    (studs.length?`<div class="${lgCls("lrow")}">${studs.map(fFolderTile).join("")}</div>`:"")+(own.length?`<div class="${lgCls("lrow")}">${own.map(fFolderTile).join("")}</div>`:"")}
  else{const fs=stu?fOrd(fKids(cur.id)):fSortFolders(fKids(cur.id)),its=fItemsSorted(fItemIds(cur.id).map(r=>({kind:r.kind,it:fItem(r.kind,r.item_id)})).filter(x=>x.it));
@@ -2662,7 +2664,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2027-01-01T00:25";
+const APP_VER="2027-01-01T00:51";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -4431,7 +4433,7 @@ const GUIDE=[
  ["Resources","Edit, print and folders","Edit a resource, print or save it as PDF, and put it in folders (the “⋯” button on its tile, or Library → Manage). Sort by newest or by name, filter by folder and search.","lib|all-res"],
  ["Create","PDF worksheet with audio","Create → “Resource: PDF worksheet with audio”: choose a PDF (on iPad/Mac you can pick it from Google Drive). The site turns each page into a picture, shrunk to save space, and you can add one or more audio tracks next to any page (Google Drive, YouTube or mp3 links; audio uses no site space). Choose how students get the audio: buttons beside the page that open it in a new tab (best when they have the paper copy; works on every iPad), or Google's player just above each page. Students open the worksheet in Resources. Edit it later to change the title, the audio or replace the PDF.","new|pdf|wsnew"],
  ["Settings","Storage for PDF worksheets","Shows how much of the free 1 GB storage the worksheet pages use, warns at 70%, and lists worksheets to free up space (sort by size or by when they were last given).","set||wsstore"],
- ["Library","Folders","The Library tab holds every exercise and resource in folders: one folder per student (made automatically), Bank, and your own folders, as deep as you like. Tap a folder to open it; the path at the top takes you back. Each type has its own icon and pastel colour. An exercise or resource can be in many folders; it is still one item.","lib|top|libbox"],
+ ["Library","Folders","The Library tab holds every exercise and resource in folders: one folder per student (made automatically) and your own folders, as deep as you like. Tap a folder to open it; the path at the top takes you back. Each type has its own icon and pastel colour. An exercise or resource can be in many folders; it is still one item.","lib|top|libbox"],
  ["Library","Make, rename, move or delete folders","“\uf109+ New folder” makes a folder where you are. Inside a folder, “Folder options” renames it, moves it into another folder, or deletes it (with its subfolders). Deleting a folder never deletes the exercises or resources in it. A student’s own folder always has the student’s name.","lib|top|libbox"],
  ["Library","Add items to a folder","Inside a folder, “＋ Add items” lets you tick several exercises and resources at once. In a student’s folder (or its subfolders) you can also give them to that student, with a due date for exercises.","lib|top|libbox"],
  ["Library","⋯ on each tile or line","Each exercise or resource has a “⋯” button (in the corner of its tile, or at the end of its line in the list): View, Edit, Print, Folders…, Give to students…, Practice on/off, Archive, Remove from this folder and Delete. After “Remove from this folder” in a student’s folder you can also take it away from that student.","lib|top|libbox"],
