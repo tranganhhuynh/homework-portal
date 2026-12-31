@@ -103,7 +103,7 @@ a.btn{display:inline-block;padding:10px 20px;border-radius:10px;background:var(-
 #exwrap:fullscreen iframe{flex:1;height:auto!important}
 #exwrap:-webkit-full-screen{background:var(--bg);padding:10px;display:flex;flex-direction:column}
 #exwrap:-webkit-full-screen iframe{flex:1;height:auto!important}
-.fmtbar{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}.fmtwrap{position:relative;display:inline-block}.fmtpop{position:absolute;top:100%;left:0;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px;display:flex;gap:4px;margin-top:4px}.fmtpop[hidden]{display:none}[hidden]{display:none!important}.fmtpop button{min-width:34px;padding:2px 6px}.fmtbar button{padding:2px 10px;min-width:36px}
+.fmtbar{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}.fmtwrap{position:relative;display:inline-block}.fmtpop{position:absolute;top:100%;left:0;z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px;display:flex;gap:4px;margin-top:4px}.fmtpop[hidden]{display:none}fieldset{min-width:0}@media screen and (max-width:600px){#exrep table.lesrep,#pv table.lesrep{min-width:600px}#exrep .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#exrep .stat{padding:8px;font-size:.9rem;overflow-wrap:anywhere}#exrep .stat b{font-size:1.15rem}}[hidden]{display:none!important}.fmtpop button{min-width:34px;padding:2px 6px}.fmtbar button{padding:2px 10px;min-width:36px}
 .fmtprev{border:1px dashed var(--line);border-radius:8px;padding:6px 12px;margin-top:4px;background:var(--surf)}
 .blk h3{margin:0 0 8px}#totop{width:44px;height:44px;padding:0!important;font-size:20px;line-height:1;position:fixed;right:14px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:40;border-radius:99px;padding:10px 16px;background:var(--acc);color:var(--acc-ink);border:1px solid #1f5f93;box-shadow:0 2px 0 #1f5f93;font-weight:700}#totop[hidden]{display:none}#tobot{width:44px;height:44px;padding:0!important;font-size:20px;line-height:1;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:40;border-radius:99px;padding:10px 16px;background:var(--acc);color:var(--acc-ink);border:1px solid #1f5f93;box-shadow:0 2px 0 #1f5f93;font-weight:700}#tobot[hidden]{display:none}
 #toback{width:44px;height:44px;padding:0!important;font-size:20px;line-height:1;position:fixed;right:14px;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:40;border-radius:99px;background:#fff;color:var(--accd);border:2px solid #1f5f93;box-shadow:0 2px 0 #1f5f93;font-weight:700}
@@ -511,7 +511,7 @@ function tblFit(t){try{if(!t||!t.offsetWidth||!t.rows[0]||t.querySelector("colgr
  if(fits())(t.__short||[]).forEach(i=>{const cs=[...t.rows].slice(1).map(r=>r.cells[i]).filter(Boolean);cs.forEach(c=>c.style.whiteSpace="nowrap");if(!fits())cs.forEach(c=>c.style.whiteSpace="")})}catch(e){}}
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.open&&d.querySelectorAll)setTimeout(()=>d.querySelectorAll(".scroll > table").forEach(tblFit),0)},true);
 window.addEventListener("resize",()=>{clearTimeout(window.__tfT);window.__tfT=setTimeout(()=>document.querySelectorAll(".scroll > table").forEach(tblFit),200)});
-function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,textarea,tbody select"))return;   /* a menu only in the heading (Topic) is fine */const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");if(t.querySelector("colgroup"))return;   /* tables with their own column widths keep them: lesson reports, Comment widest (17 Dec 2026, Anh: "really odd") */
+function stkTables(){try{document.querySelectorAll("table.wft").forEach(t=>{const n=t.rows[0]?t.rows[0].cells.length:0;t.style.minWidth=Math.max(n*130,260)+"px"});document.querySelectorAll(".scroll > table").forEach(t=>{if(t.parentNode.classList.contains("plain")||t.classList.contains("exrt")||t.classList.contains("lesrep"))return;if(t.closest(".rep")){t.classList.add("eqt");return}if(t.classList.contains("gt")||t.classList.contains("gtedit")||t.querySelector("input,textarea,tbody select"))return;   /* a menu only in the heading (Topic) is fine */const n=t.rows[0]?t.rows[0].cells.length:0;if(n<2)return;t.classList.add("stk");t.parentNode.classList.add("stk");if(t.querySelector("colgroup"))return;   /* tables with their own column widths keep them: lesson reports, Comment widest (17 Dec 2026, Anh: "really odd") */
 /* column widths follow the content (16 Dec 2026, Anh: "strange ratio"): short columns (numbers, dates, buttons) stay narrow,
    text columns get the room; a short heading (≤18 letters) gets room for one line and a longer one for two lines; on narrow screens headings wrap between words.
    The table gets a minimum width so words never split; below that it scrolls sideways. */
@@ -2459,8 +2459,9 @@ function repLangInit(){try{const v=localStorage.getItem("repLang");return v==="e
 function setRepLang(v){if(v!=="en"&&v!=="vi")return;rx.lang=v;try{localStorage.setItem("repLang",v)}catch(e){}}
 const PDF_HELP="To make a PDF, choose “Save as PDF” as the printer in the print window.",IMG_HELP="“Download image” makes one picture of the whole page, ready to send in a message.";
 const canShareImg=()=>{try{return !!(navigator.canShare&&navigator.canShare({files:[new File([""],"a.png",{type:"image/png"})]}))}catch(e){return false}};
-async function canvasBlob(el){const sc=Math.max(1,Math.min(2,Math.sqrt(12e6/Math.max(1,el.offsetWidth*el.offsetHeight))));
- const c=await window.html2canvas(el,{scale:sc,backgroundColor:"#ffffff",useCORS:true,logging:false});
+/* the picture always has the computer layout (window 1000 wide): on a phone wide tables were cut off (31 Dec 2026) */
+async function canvasBlob(el){const vw=window.innerWidth,W=Math.max(vw,1000),w=vw<1000?Math.max(el.offsetWidth,930):el.offsetWidth,sc=Math.max(1,Math.min(2,Math.sqrt(12e6/Math.max(1,w*el.offsetHeight))));
+ const c=await window.html2canvas(el,{scale:sc,backgroundColor:"#ffffff",useCORS:true,logging:false,windowWidth:W,windowHeight:window.innerHeight});
  const blob=await new Promise(k=>c.toBlob(k,"image/png"));if(!blob)throw new Error("The image could not be created.");return blob}
 /* Which parts of a report become separate pictures: each list = the things to hide for that picture. */
 function imgParts(root){const kids=el=>[...el.children],has=(c,k)=>c.classList&&c.classList.contains(k);
@@ -2502,7 +2503,7 @@ function pvLesSheet(){
    ${l.content?`<h3 class="lesh">${L.content}</h3><div class="pvdesc">${lesBr(l.content)}</div>`:""}${lesHwText(l)?`<h3 class="lesh">${L.hw}</h3><div class="pvdesc">${lesBr(lesHwText(l))}</div>`:""}${cm&&S.lcom[l.id]?`<h3 class="lesh">${L.cm}</h3><div class="pvdesc">${lesBr(S.lcom[l.id])}</div>`:""}${exs}`}}
  const s=S.students.find(x=>x.id===pv.id);if(!s)return null;const ls=lesOf(s.id).filter(l=>l.day.slice(0,7)===pv.ym).reverse(),tot=ls.reduce((n,l)=>n+lesDur(l.start_t,l.end_t),0),[y,m]=pv.ym.split("-");
  return {title:s.name+" "+pv.ym,file:(s.name+"-"+pv.ym),html:`<h1>${L.month} ${pv.lang==="vi"?(+m)+"/"+y:lesMonthName(pv.ym)}</h1><div class="pvmeta"><span>${L.stu}: ${esc(s.name)}</span><span>${L.tot}: ${lesBySes(s.id)?lesSesTot(ls,pv.lang):ls.length+" "+L.lessons+(tot?" · "+lesHM(tot)+" "+L.hours:"")}</span></div>
-  ${ls.length?`<table class="lesrep"><colgroup><col style="width:13%"><col style="width:14%"><col style="width:${cm?"22%":"38%"}"><col style="width:${cm?"20%":"36%"}">${cm?`<col>`:""}</colgroup><thead><tr><th>${L.date}</th><th>${L.time}</th><th>${L.content}</th><th>${L.hw}</th>${cm?`<th>${L.cm}</th>`:""}</tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(pv.lang==="vi"?new Date(l.day+"T12:00:00").toLocaleDateString("vi-VN"):fmt(l.day))}</td><td>${esc(lesTime(l))}</td><td>${lesBr(l.content)}</td><td>${lesBr(lesHwText(l))}</td>${cm?`<td>${lesBr(S.lcom[l.id]||"")}</td>`:""}</tr>`).join("")}</tbody></table>`:`<p>${L.none}</p>`}`}}
+  ${ls.length?`<div class="scroll"><table class="lesrep"><colgroup><col style="width:13%"><col style="width:14%"><col style="width:${cm?"22%":"38%"}"><col style="width:${cm?"20%":"36%"}">${cm?`<col>`:""}</colgroup><thead><tr><th>${L.date}</th><th>${L.time}</th><th>${L.content}</th><th>${L.hw}</th>${cm?`<th>${L.cm}</th>`:""}</tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(pv.lang==="vi"?new Date(l.day+"T12:00:00").toLocaleDateString("vi-VN"):fmt(l.day))}</td><td>${esc(lesTime(l))}</td><td>${lesBr(l.content)}</td><td>${lesBr(lesHwText(l))}</td>${cm?`<td>${lesBr(S.lcom[l.id]||"")}</td>`:""}</tr>`).join("")}</tbody></table></div>`:`<p>${L.none}</p>`}`}}
 async function lesMarkSent(id,on){const l=S.lessons.find(x=>x.id===id);if(!l)return;const v=on?new Date().toISOString():null;
  try{await q(sb.from("lessons").update({report_sent:v}).eq("id",id));l.report_sent=v}catch(e){say("Could not save the “report sent” mark: "+(e.message||e)+(/report_sent/.test(String(e.message||e))?"\n\nRun update-28.sql in Supabase first.":""))}}
 function pvLesRender(el){
@@ -2571,7 +2572,7 @@ function bindLes(){
  if(g("lf_d"))g("lf_d").addEventListener("change",()=>{if(les.form&&!les.form.id){const sc=lesSched(les.sid)[new Date(g("lf_d").value+"T12:00:00").getDay()];if(sc&&sc.s&&sc.e){g("lf_s").value=sc.s;g("lf_e").value=sc.e;g("lf_s").dispatchEvent(new Event("input",{bubbles:true}))}}});
  document.querySelectorAll("[data-lsent]").forEach(b=>b.onclick=async()=>{const l=S.lessons.find(x=>x.id===b.dataset.lsent);if(!l)return;await lesMarkSent(l.id,!l.report_sent);render()});
  document.querySelectorAll(".lf_x").forEach(c=>c.onchange=()=>{const d=document.querySelector('.lf_xd[data-x="'+c.value+'"]');if(d)d.disabled=!c.checked;const o=document.querySelector('.lf_xo[data-x="'+c.value+'"]');if(o)o.disabled=!c.checked});
- if(g("lf_xadd"))g("lf_xadd").onchange=()=>{const id=g("lf_xadd").value;if(!id)return;lesKeep();if(!les.form.hw_ex.includes(id))les.form.hw_ex.push(id);render();const d=document.querySelector('.lf_xd[data-x="'+id+'"]');if(d)d.focus()};
+ if(g("lf_xadd"))g("lf_xadd").onchange=()=>{const id=g("lf_xadd").value;if(!id)return;lesKeep();if(!les.form)return render();if(!les.form.hw_ex.includes(id))les.form.hw_ex.push(id);render();const d=document.querySelector('.lf_xd[data-x="'+id+'"]');if(d)d.focus()};
  if(g("lf_cancel"))g("lf_cancel").onclick=()=>{LAND=[`[data-lesmore="${les.form&&les.form.id||""}"]`,"#les_add"];les.form=null;render()};
 }
 function lesHwLine(id){
@@ -2635,7 +2636,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2026-12-31T18:53";
+const APP_VER="2026-12-31T19:30";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3245,7 +3246,7 @@ function bindFmt(){
   const run=k=>{const r=applyFmt(ta.value,ta.selectionStart,ta.selectionEnd,k);ta.value=r.v;ta.focus();ta.setSelectionRange(r.s,r.e);ta.dispatchEvent(new Event("input",{bubbles:true}))};
   bar.addEventListener("mousedown",e=>e.preventDefault());
   const shut=()=>bar.querySelectorAll(".fmtpop").forEach(p=>{p.hidden=true;const t=bar.querySelector('[data-fp="'+p.dataset.for+'"]');if(t)t.setAttribute("aria-expanded","false")});
-  bar.addEventListener("click",e=>{const pb=e.target.closest("button[data-fp]");if(pb){const p=bar.querySelector('.fmtpop[data-for="'+pb.dataset.fp+'"]'),was=p.hidden;shut();p.hidden=!was;pb.setAttribute("aria-expanded",String(was));return}
+  bar.addEventListener("click",e=>{const pb=e.target.closest("button[data-fp]");if(pb){const p=bar.querySelector('.fmtpop[data-for="'+pb.dataset.fp+'"]'),was=p.hidden;shut();p.hidden=!was;p.style.left="";if(was){const o=p.getBoundingClientRect().right-(document.documentElement.clientWidth-8);if(o>0)p.style.left=-o+"px"}pb.setAttribute("aria-expanded",String(was));return}
    const b=e.target.closest("button[data-f]");if(b){shut();run(b.dataset.f)}});
   bar.addEventListener("keydown",e=>{if(e.key==="Escape"){shut();ta.focus()}});
   ta.addEventListener("focus",shut);
@@ -3747,6 +3748,10 @@ function fbPart(t,sid,T,skip,all){
  const rest=keys.filter(k=>k==="-1"||!ak.includes(k));   /* the overall comment, and feedback on questions with no answer shown above */
  return ans+(rest.length?`<div class="cm" style="margin-top:10px"><b>${T.comment}</b>${rest.map(k=>`<div style="margin-top:4px">${k==="-1"?"":`<div class="sub">${T.qn} ${qNum(t,+k)}</div>`}${f[k].mark?`<b>${esc(f[k].mark)}</b> `:""}${fmtText(f[k].comment)}</div>`).join("")}</div>`:"");
 }
+/* feedback typed but not saved yet: kept while other buttons redraw the page (31 Dec 2026) */
+const FBD={};
+document.addEventListener("input",e=>{const d=e.target&&e.target.dataset;if(!d||(d.fb===undefined&&d.fbm===undefined))return;const k=(document.querySelector("[data-fbsave]")||{dataset:{}}).dataset.fbsave;if(!k)return;
+ const i=d.fb!==undefined?d.fb:d.fbm,x=((FBD[k]||(FBD[k]={}))[i]||(FBD[k][i]={}));x[d.fb!==undefined?"c":"m"]=e.target.value;const n=document.getElementById("fbuns");if(n)n.hidden=false});
 function fbEditor(t,b,tid,sid){
  const s=S.students.find(x=>x.id===sid)||{name:""};
  if(b.status!=="submitted")return `<div class="sub" style="margin-top:12px">You can give feedback once ${esc(s.name)} has handed in.</div>`;
@@ -3755,14 +3760,15 @@ function fbEditor(t,b,tid,sid){
  const nl=x=>esc(x==null||x===""?"(no answer)":x).replace(/\n/g,"<br>");
  const rwBtn=item=>{if(item<0||!(t.quiz&&t.quiz[item]&&t.quiz[item].t==="open"))return"";const on=b.retry&&(b.wrong||[]).includes(item);return on?`<div class="sub" style="margin:6px 0">\uf106 ${esc(s.name)} is rewriting this answer now.</div>`:`<div style="margin:6px 0"><button data-askrw="${tid}|${sid}|${item}">Ask ${esc(s.name)} to rewrite this answer</button></div>`};
  const VV={},cur=item=>{if(item<0)return f[item]||{};const V=VV[item]||(VV[item]=wHist(tid,sid,item));if(!V.length)return f[item]||{};const L=V[V.length-1].fb.find(x=>x.cur);return L?f[item]:{}};
+ const dr=FBD[tid+"|"+sid]||{},dv=(i,k,v)=>dr[i]&&dr[i][k]!==undefined?dr[i][k]:v||"";
  const nd=wrPending(t,sid),qn=i=>i>=0?" (question "+qNum(t,i)+")":"";
  const box=(item,label,ans,qq)=>{const V=item>=0?(VV[item]||(VV[item]=wHist(tid,sid,item))):[],n=V.length,lv=n?V[n-1]:null;
-  const me=nd.includes(item);return `<div id="fbq_${item}" ${item===-1?`style="margin-top:14px" class="fbov"`:`class="fbx ${me?"needme":""}"`}><b ${item>=0?`class="oqn"`:""}>${label}</b>${me?` <span class="ndchip">${n>1?"Rewritten: needs":"Needs"} your feedback</span>`:item>=0&&(cur(item).comment||cur(item).mark)?` <span class="right">✓ Feedback given</span>`:""}${qq?`<div class="fbq">${fmtText(qq)}</div>`:""}${n>1||(n&&V[0].fb.some(x=>!x.cur))?wEarlierHTML(V,"Earlier versions and your feedback"):""}${ans?`${qq?`<div class="sub" style="margin-top:8px">${esc(s.name)}’s answer${n>1?` · version ${n}${lv.at?" · "+fmtDT(lv.at):""}`:""}</div>`:""}<div class="qtxt" style="margin:6px 0">${ans}</div>`:""}${rwBtn(item)}<label for="fb_c_${item}">Feedback${n>1?" on version "+n:""}${qn(item)}</label><textarea id="fb_c_${item}" class="fmt" data-fb="${item}" style="min-height:70px">${esc(cur(item).comment||"")}</textarea><label for="fb_m_${item}">Mark (optional, for example 8/10)</label><input id="fb_m_${item}" data-fbm="${item}" value="${esc(cur(item).mark||"")}" style="max-width:220px"></div>`};
+  const me=nd.includes(item);return `<div id="fbq_${item}" ${item===-1?`style="margin-top:14px" class="fbov"`:`class="fbx ${me?"needme":""}"`}><b ${item>=0?`class="oqn"`:""}>${label}</b>${me?` <span class="ndchip">${n>1?"Rewritten: needs":"Needs"} your feedback</span>`:item>=0&&(cur(item).comment||cur(item).mark)?` <span class="right">✓ Feedback given</span>`:""}${qq?`<div class="fbq">${fmtText(qq)}</div>`:""}${n>1||(n&&V[0].fb.some(x=>!x.cur))?wEarlierHTML(V,"Earlier versions and your feedback"):""}${ans?`${qq?`<div class="sub" style="margin-top:8px">${esc(s.name)}’s answer${n>1?` · version ${n}${lv.at?" · "+fmtDT(lv.at):""}`:""}</div>`:""}<div class="qtxt" style="margin:6px 0">${ans}</div>`:""}${rwBtn(item)}<label for="fb_c_${item}">Feedback${n>1?" on version "+n:""}${qn(item)}</label><textarea id="fb_c_${item}" class="fmt" data-fb="${item}" style="min-height:70px">${esc(dv(item,"c",cur(item).comment))}</textarea><label for="fb_m_${item}">Mark (optional, for example 8/10)</label><input id="fb_m_${item}" data-fbm="${item}" value="${esc(dv(item,"m",cur(item).mark))}" style="max-width:220px"></div>`};
  const opens=(t.quiz||[]).map((q,i)=>({q,i})).filter(x=>x.q.t==="open");
  return `<div class="panel" style="margin-top:14px;box-shadow:none"><h3>Your feedback for ${esc(s.name)}</h3><div class="sub">${esc(s.name)} sees this next to their answers.</div>`+(nd.length?`<div class="ndline" id="fbneed"><b>${nd.length} answer${nd.length>1?"s need":" needs"} your feedback.</b> Go to question ${nd.map(i=>`<button type="button" data-qj="fbq_${i}" aria-label="Go to question ${qNum(t,i)}">${qNum(t,i)}</button>`).join("")}</div>`:opens.length&&!b.retry?`<p class="right okline">✓ No writing answers are waiting for your feedback.</p>`:"")+
   opens.map(x=>box(x.i,"Question "+qNum(t,x.i)+" (open writing)",nl(latest(x.i)),x.q.q||"")).join("")+
   box(-1,t.kind==="text"?"Writing":"Overall comment",t.kind==="text"?nl(b.text):"")+
-  `<p><button class="p" data-fbsave="${tid}|${sid}">Save feedback</button></p></div>`;
+  `<p><button class="p" data-fbsave="${tid}|${sid}">Save feedback</button> <span id="fbuns" class="ndchip" ${Object.keys(dr).length?"":"hidden"}>Not saved yet</span></p></div>`;
 }
 document.addEventListener("click",e=>{const b=e.target&&e.target.closest?e.target.closest("[data-qj]"):null,x=b&&document.getElementById(b.dataset.qj);if(x)x.scrollIntoView({behavior:"smooth",block:"start"})});
 function bind18(){
@@ -3775,12 +3781,16 @@ function bind18(){
   const[tid,sid]=btn.dataset.fbsave.split("|"),items={};
   document.querySelectorAll("[data-fb]").forEach(e=>{(items[e.dataset.fb]=items[e.dataset.fb]||{}).comment=e.value.trim()});
   document.querySelectorAll("[data-fbm]").forEach(e=>{(items[e.dataset.fbm]=items[e.dataset.fbm]||{}).mark=e.value.trim()});
+  /* a new version may have come in while Anh was writing: tell her before the feedback is saved on it */
+  try{const b=sub(tid,sid),r=await q(sb.from("submissions").select("*").eq("exercise_id",tid).eq("student_id",sid).maybeSingle()),nv=r&&r.exercise_id?mapSub(r):null,at=x=>{const h=(x&&x.history)||[];return h.length?+h[h.length-1].at||0:0};
+   if(nv&&at(nv)>at(b)){S.subs[tid+"_"+sid]=nv;render();return say("A new version has just come in. Please read it first, then press “Save feedback” again. What you typed is still here.")}}catch(e){}
   const up=[],del=[];
   Object.entries(items).forEach(([k,v])=>{const c=v.comment||"",m=v.mark||"";if(c||m)up.push({exercise_id:tid,student_id:sid,item:+k,comment:c,mark:m,updated_at:new Date().toISOString()});else del.push(+k)});
   try{
    if(up.length)await q(sb.from("feedback").upsert(up,{onConflict:"exercise_id,student_id,item"}));
    if(del.length)await q(sb.from("feedback").delete().eq("exercise_id",tid).eq("student_id",sid).in("item",del));
-   const key=tid+"_"+sid;S.fb=S.fb||{};S.fb[key]={};up.forEach(r=>{S.fb[key][r.item]={comment:r.comment,mark:r.mark,at:r.updated_at}});
+   const key=tid+"_"+sid;S.fb=S.fb||{};S.fb[key]={};up.forEach(r=>{S.fb[key][r.item]={comment:r.comment,mark:r.mark,at:r.updated_at}});delete FBD[tid+"|"+sid];
+   if(Array.isArray(S.fblog))try{const l=await q(sb.from("feedback_log").select("*").eq("exercise_id",tid).eq("student_id",sid));if(Array.isArray(l))S.fblog=S.fblog.filter(r=>!(r.exercise_id===tid&&r.student_id===sid)).concat(l)}catch(e){}
    toast("Feedback saved");render();
   }catch(e){say("Could not save feedback: "+(e.message||e)+"\n\nIf this says the table does not exist, run update-13.sql in Supabase first.")}
  });
@@ -4286,7 +4296,7 @@ const GUIDE=[
  ["Overview","Feedback, rewrite and redo","Write feedback on answers, ask a student to rewrite open writing, allow a redo of the whole exercise or only the mistakes, and undo a redo the student has not started. For writing, every version is kept with the feedback you wrote on it: “Earlier versions and your feedback” sits above the latest answer, and the Feedback box is for the newest version (empty after a rewrite; your old feedback stays with the old version). Students see the same under their answer (“Your earlier versions”).","ov"],
  ["Overview","Put an exercise away for one student","Hide an exercise from one student without taking it from the others. Bring it back later from the same answers window.","ov"],
  ["Overview","\uf11c Today box","At the top of the Overview: your next lesson (and how long until it starts, with the homework due today), all lessons today, and “Needs you”: writing to mark, late exercises not handed in, and lessons of the last 7 days that are not written down yet. Press a line to see the list, then Mark, See or Add. “No lesson” takes a lesson that did not happen off the list (on that device).","ov||tdbox"],
- ["Overview","Writing to mark","“Needs you” in the Today box lists open writing answers with no mark or comment yet, or rewritten since you last marked them. A \uf106 label also shows next to the student and the exercise. Press Mark to open it: every writing question has its own box, the ones that need your feedback are yellow with “Needs your feedback” (or “Rewritten: needs your feedback”), and the line at the top takes you to each one.","ov||tdneed"],
+ ["Overview","Writing to mark","“Needs you” in the Today box lists open writing answers with no mark or comment yet, or rewritten since you last marked them. A \uf106 label also shows next to the student and the exercise. Press Mark to open it: every writing question has its own box, the ones that need your feedback are yellow with “Needs your feedback” (or “Rewritten: needs your feedback”), and the line at the top takes you to each one. What you type stays there (“Not saved yet”) if you press another button first, until you press “Save feedback” or reload the page.","ov||tdneed"],
  ["Lessons","\uf104 Calendar","The Lessons menu opens here. The Calendar shows every student’s lessons on one page, as a week, a month or a list, with a colour for each student and the total lessons and hours. To change a colour, tap the student’s name under the calendar: the list has the same colours as Google Calendar, and “Other…” for any colour. The Today box and the students’ folders in the Library use it too. It is made from the usual lesson days, changed lessons, breaks and the lessons you wrote down. Tap a lesson to open, add, change or skip it. A dashed frame means a lesson of the last 7 days that is not written down yet; older days show only written-down lessons. Only you see it.","cal"],
  ["Overview","Archive all finished","Archive every exercise that all students have finished. Archived work is hidden from students but still counts in reports.","ov"],
  ["Overview","Backup reminder","When your last backup on this device is 8 to 14 days old, a small line “\uf111 Last backup … days ago” appears with a download link; after 14 days (or if you have never downloaded one here) it becomes a full reminder box.","ov"],
