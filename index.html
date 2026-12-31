@@ -2672,7 +2672,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2027-01-01T04:07";
+const APP_VER="2027-01-01T04:37";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -3838,9 +3838,9 @@ const BK_TABLES=["profiles","exercises","exercise_keys","exercise_students","sub
 /* the test bank has pictures inside its rows: ask for few rows at a time, always in the same order, and again in smaller pieces when Supabase is too slow (1 Jan 2027: the weekly backup stopped with error 500) */
 const BK_KEY={exercise_keys:"exercise_id",exercise_students:"exercise_id,student_id",submissions:"exercise_id,student_id",resource_access:"resource_id,student_id",student_pins:"student_id",app_settings:"key",feedback:"exercise_id,student_id,item",item_labels:"kind,item_id,label",folder_items:"folder_id,kind,item_id",lesson_comments:"lesson_id",lesson_sheets:"student_id",srs_cards:"student_id,word_key",lesson_next:"student_id",tb_parts:"code",tb_access:"student_id,exam"};
 const BK_STEP={tb_items:100,tb_tries:100};
-async function bkRead(t){let n=BK_STEP[t]||1000,all=[],bad=0;
- for(;;){let r;try{let b=sb.from(t).select("*");(BK_KEY[t]||"id").split(",").forEach(k=>{b=b.order(k)});r=await q(b.range(all.length,all.length+n-1));bad=0}
-  catch(e){if(/42P01|PGRST205|42501/.test(e.code||"")||++bad>4)throw e;n=Math.max(5,Math.ceil(n/3));await new Promise(f=>setTimeout(f,400*bad));continue}
+async function bkRead(t,cols){let n=cols?1000:BK_STEP[t]||1000,all=[],bad=0;
+ for(;;){let r;try{let b=sb.from(t).select(cols||"*");(BK_KEY[t]||"id").split(",").forEach(k=>{b=b.order(k)});r=await q(b.range(all.length,all.length+n-1));bad=0}
+  catch(e){if(/42P01|PGRST205|42501/.test(e.code||"")||/does not exist/i.test(e.message||"")||++bad>4)throw e;n=Math.max(5,Math.ceil(n/3));await new Promise(f=>setTimeout(f,400*bad));continue}
   all=all.concat(r);if(r.length<n)return all}}
 const bkSay=o=>{if(o.missing.length)say("Backup downloaded, but this could not be read: "+o.missing.join(", ")+".\n\nPlease try again in a few minutes. If it happens again, tell Claude.");else toast("Backup downloaded")};
 async function exportBackup(){
@@ -3898,6 +3898,41 @@ async function rsOpenLocked(buf,pw){let u=new Uint8Array(buf);
  if(!Object.keys(tables).length)throw new Error("There is no portal data inside this backup.");
  return {app:"homework-portal",exported_at:mt?new Date(mt*1000).toISOString():null,tables,missing:[]}}
 const rsKey=n=>String(n||"").trim().toLowerCase();
+/* Everything besides students, exercises and resources (1 Jan 2027: the screen said "Nothing is missing" when lessons, folders or the test bank were).
+   Gives [{k, label, jobs:[[words, table, rows, conflict]]}] with only the rows that are really missing: a lesson moved to another day or a question that was edited is still there (same id). */
+async function rsRest(T,idmap,haveEx,haveRes,unk){
+ const mine=t=>(T[t]||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id],_o:r.student_id}));
+ const miss=async(t,rows,conf,id)=>{if(!rows.length)return[];const K=conf.split(","),key=x=>JSON.stringify(K.map(c=>x[c]));let cur;
+  try{cur=await bkRead(t,(id&&!K.includes("id")?"id,":"")+conf)}catch(e){unk.push(t);return[]}
+  const a=new Set(cur.map(key)),b=new Set(id?cur.map(x=>x.id):[]);return rows.filter(x=>!a.has(key(x))&&!(id&&b.has(x.id)))};
+ const les=await miss("lessons",mine("lessons"),"student_id,day",1);
+ let com=[];if((T.lesson_comments||[]).length)try{const have=new Set([...(await bkRead("lessons","id")).map(x=>x.id),...les.map(x=>x.id)]),o={};les.forEach(l=>o[l.id]=l._o);com=(await miss("lesson_comments",T.lesson_comments.filter(x=>have.has(x.lesson_id)),"lesson_id")).map(x=>({...x,_o:o[x.lesson_id]}))}catch(e){unk.push("lesson_comments")}
+ let bf=[],bi=[];
+ if(S.foldersOk&&((T.folders||[]).length||(T.item_labels||[]).length))try{const F=rsFolders(T,idmap),live=await bkRead("folder_items","folder_id,kind,item_id"),placed=new Set(live.map(x=>x.kind+"|"+x.item_id));
+  bf=await miss("folders",F.bf,"id");const known=new Set([...(S.folders||[]).map(f=>f.id),...bf.map(f=>f.id)]);
+  bi=F.bi.filter(x=>known.has(x.folder_id)&&(x.kind==="ex"?haveEx.has(x.item_id):haveRes.has(x.item_id))&&!placed.has(x.kind+"|"+x.item_id))}catch(e){unk.push("folders")}
+ const G=[["les","Lessons",[["lesson(s)","lessons",les,"student_id,day"],["lesson comment(s)","lesson_comments",com,"lesson_id"]]],
+  ["fol","Folders",[["folder(s)","folders",bf,"id"],["folder item(s)","folder_items",bi,"folder_id,kind,item_id"]]],
+  ["tb","Test bank",[["test bank part(s)","tb_parts",await miss("tb_parts",T.tb_parts||[],"code"),"code"],["test bank question(s)","tb_items",await miss("tb_items",T.tb_items||[],"code,qkey",1),"code,qkey"]]],
+  ["try","Practice test results",[["practice test result(s)","tb_tries",await miss("tb_tries",mine("tb_tries"),"id"),"id"]]],
+  ["acc","Who can use the practice tests",[["test permission(s)","tb_access",await miss("tb_access",mine("tb_access"),"student_id,exam"),"student_id,exam"]]],
+  ["nxt","Next lessons and breaks",[["next lesson time(s)","lesson_next",await miss("lesson_next",mine("lesson_next"),"student_id"),"student_id"],["planned break(s)","lesson_breaks",await miss("lesson_breaks",[...(T.lesson_breaks||[]).filter(x=>!x.student_id),...mine("lesson_breaks")],"id"),"id"]]],
+  ["srs","Word review",[["review setting(s)","srs_settings",await miss("srs_settings",T.srs_settings||[],"id"),"id"],["word review row(s)","srs_cards",await miss("srs_cards",mine("srs_cards"),"student_id,word_key"),"student_id,word_key"]]],
+  ["gs","Google Sheets",[["Google Sheet link(s)","lesson_sheets",await miss("lesson_sheets",mine("lesson_sheets"),"student_id"),"student_id"],["Google Sheets connection","lesson_config",await miss("lesson_config",T.lesson_config||[],"id"),"id"]]],
+  ["phr","Comment helper",[["Comment helper phrase list(s)","comment_phrases",await miss("comment_phrases",T.comment_phrases||[],"id"),"id"]]]];
+ return G.map(([k,label,jobs])=>({k,label,jobs:jobs.filter(j=>j[2].length)})).filter(g=>g.jobs.length)}
+/* Folders (update-40). Older backups have labels instead: each label becomes a top-level folder, like update-40.sql does. An empty old "Bank" folder never comes back. */
+function rsFolders(T,idmap){const cur=S.folders||[],fmap={},stuF={};cur.forEach(f=>{if(f.student_id)stuF[f.student_id]=f.id});
+  let bf=(T.folders||[]).filter(f=>f.id!=="bank"||(T.folder_items||[]).some(x=>x.folder_id==="bank")||(T.folders||[]).some(x=>x.parent_id==="bank")).map(f=>({id:f.id,parent_id:f.parent_id||null,name:String(f.name||"Folder").slice(0,80),student_id:f.student_id&&idmap[f.student_id]?idmap[f.student_id]:null,student_sees:f.student_sees!==false,pos:Number.isInteger(f.pos)?f.pos:null,...(f.created_at?{created_at:f.created_at}:{})}));
+  let bi=(T.folder_items||[]).slice();
+  if(!bf.length&&(T.item_labels||[]).length){const ids={};(T.item_labels||[]).forEach(r=>{const nm=String(r.label).trim().toLowerCase(),st=S.students.find(x=>String(x.name).trim().toLowerCase()===nm),sf=st&&cur.find(f=>f.student_id===st.id),ex=cur.find(f=>!f.parent_id&&!f.student_id&&f.name===r.label);ids[r.label]=ids[r.label]||(sf?sf.id:ex?ex.id:"lbl_"+fNewId());});
+   Object.entries(ids).forEach(([label,id])=>{if(!cur.some(f=>f.id===id))bf.push({id,parent_id:null,name:label.slice(0,80),student_id:null})});
+   bi=(T.item_labels||[]).map(r=>({folder_id:ids[r.label],kind:r.kind,item_id:r.item_id}))}
+  bf.forEach(f=>{if(f.student_id&&stuF[f.student_id]&&stuF[f.student_id]!==f.id)fmap[f.id]=stuF[f.student_id]});
+  bf=bf.filter(f=>!fmap[f.id]).map(f=>({...f,parent_id:f.parent_id&&(fmap[f.parent_id]||f.parent_id)}));
+  const known=new Set([...cur.map(f=>f.id),...bf.map(f=>f.id)]);bf.forEach(f=>{if(f.parent_id&&!known.has(f.parent_id))f.parent_id=null});
+  const depth=f=>{let d=0,x=f,seen=0;while(x&&x.parent_id&&seen++<100){d++;x=bf.find(y=>y.id===x.parent_id)}return d};bf.sort((a,b)=>depth(a)-depth(b));
+  return{bf,bi:bi.map(r=>({folder_id:fmap[r.folder_id]||r.folder_id,kind:r.kind,item_id:r.item_id}))}}
 async function rsScan(bk){
  const T=bk.tables||{};
  const haveEx=new Set((await q(sb.from("exercises").select("id"))).map(x=>x.id));
@@ -3908,7 +3943,9 @@ async function rsScan(bk){
  const stu=(T.profiles||[]).filter(p=>p.role==="student"&&!ids.has(p.id)&&!byName[rsKey(p.name)]).map(p=>({id:p.id,name:p.name,pin:pins[p.id]||""}));
  const ex=(T.exercises||[]).filter(e=>!haveEx.has(e.id)).map(e=>({id:e.id,title:e.title}));
  const res=(T.resources||[]).filter(r=>!haveRes.has(r.id)).map(r=>({id:r.id,title:r.title}));
- return{bk,stu,ex,res,pickStu:new Set(stu.filter(x=>x.pin).map(x=>x.id)),pickEx:new Set(ex.map(x=>x.id)),pickRes:new Set(res.map(x=>x.id)),msg:"",busy:false};
+ const im={};(T.profiles||[]).filter(p=>p.role==="student").forEach(p=>{if(ids.has(p.id))im[p.id]=p.id;else if(byName[rsKey(p.name)])im[p.id]=byName[rsKey(p.name)]});
+ const unk=[],rest=await rsRest(T,im,haveEx,haveRes,unk);
+ return{bk,stu,ex,res,rest,unk,pickRest:new Set(rest.map(g=>g.k)),pickStu:new Set(stu.filter(x=>x.pin).map(x=>x.id)),pickEx:new Set(ex.map(x=>x.id)),pickRes:new Set(res.map(x=>x.id)),msg:"",busy:false};
 }
 async function rsIns(t,rows,conflict){let n=0;const st=t==="tb_items"?10:200;for(let i=0;i<rows.length;i+=st){const r=await q(sb.from(t).upsert(rows.slice(i,i+st),{onConflict:conflict,ignoreDuplicates:true}).select(conflict));n+=(r||[]).length}return n}
 async function rsRun(){
@@ -3937,34 +3974,11 @@ async function rsRun(){
  await doTab("answer set(s)","submissions",mapRows(T.submissions||[],"exercise_id",haveEx,R.pickEx),"exercise_id,student_id");
  await doTab("feedback note(s)","feedback",mapRows(T.feedback||[],"exercise_id",haveEx,R.pickEx),"exercise_id,student_id,item");
  await doTab("resource access row(s)","resource_access",mapRows(T.resource_access||[],"resource_id",haveRes,R.pickRes),"resource_id,student_id");
- /* Folders (update-40). Older backups have labels instead: each label becomes a top-level folder, like update-40.sql does. */
- if(S.foldersOk){const cur=S.folders||[],fmap={},stuF={};cur.forEach(f=>{if(f.student_id)stuF[f.student_id]=f.id});
-  let bf=(T.folders||[]).map(f=>({id:f.id,parent_id:f.parent_id||null,name:String(f.name||"Folder").slice(0,80),student_id:f.student_id&&idmap[f.student_id]?idmap[f.student_id]:null,student_sees:f.student_sees!==false,pos:Number.isInteger(f.pos)?f.pos:null,...(f.created_at?{created_at:f.created_at}:{})}));
-  let bi=(T.folder_items||[]).slice();
-  if(!bf.length&&(T.item_labels||[]).length){const ids={};(T.item_labels||[]).forEach(r=>{const nm=String(r.label).trim().toLowerCase(),st=S.students.find(x=>String(x.name).trim().toLowerCase()===nm),sf=st&&cur.find(f=>f.student_id===st.id),ex=cur.find(f=>!f.parent_id&&!f.student_id&&f.name===r.label);ids[r.label]=ids[r.label]||(sf?sf.id:ex?ex.id:"lbl_"+fNewId());});
-   Object.entries(ids).forEach(([label,id])=>{if(!cur.some(f=>f.id===id))bf.push({id,parent_id:null,name:label.slice(0,80),student_id:null})});
-   bi=(T.item_labels||[]).map(r=>({folder_id:ids[r.label],kind:r.kind,item_id:r.item_id}))}
-  bf.forEach(f=>{if(f.student_id&&stuF[f.student_id]&&stuF[f.student_id]!==f.id)fmap[f.id]=stuF[f.student_id]});
-  bf=bf.filter(f=>!fmap[f.id]).map(f=>({...f,parent_id:f.parent_id&&(fmap[f.parent_id]||f.parent_id)}));
-  const known=new Set([...cur.map(f=>f.id),...bf.map(f=>f.id)]);bf.forEach(f=>{if(f.parent_id&&!known.has(f.parent_id))f.parent_id=null});
-  const depth=f=>{let d=0,x=f,seen=0;while(x&&x.parent_id&&seen++<100){d++;x=bf.find(y=>y.id===x.parent_id)}return d};bf.sort((a,b)=>depth(a)-depth(b));
-  await doTab("folder(s)","folders",bf,"id");
-  await doTab("folder item(s)","folder_items",bi.map(r=>({folder_id:fmap[r.folder_id]||r.folder_id,kind:r.kind,item_id:r.item_id})).filter(r=>known.has(r.folder_id)&&(r.kind==="ex"?haveEx.has(r.item_id):haveRes.has(r.item_id))),"folder_id,kind,item_id")}
- await doTab("lesson(s)","lessons",(T.lessons||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id,day");
- if((T.lesson_comments||[]).length){try{const have=new Set((await q(sb.from("lessons").select("id"))).map(x=>x.id));await doTab("lesson comment(s)","lesson_comments",T.lesson_comments.filter(r=>have.has(r.lesson_id)),"lesson_id")}catch(e){log.push("Lesson comments could not be restored: "+(e.message||e))}}
- await doTab("Google Sheet link(s)","lesson_sheets",(T.lesson_sheets||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id");
- await doTab("Google Sheets connection","lesson_config",T.lesson_config||[],"id");
- await doTab("review setting(s)","srs_settings",T.srs_settings||[],"id");
- await doTab("Comment helper phrase list(s)","comment_phrases",T.comment_phrases||[],"id");
- await doTab("word review row(s)","srs_cards",(T.srs_cards||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id,word_key");
- /* added 20 Dec 2026: next lesson times, planned breaks, feedback on earlier writing versions (never overwrites what is there) */
- await doTab("next lesson time(s)","lesson_next",(T.lesson_next||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]})),"student_id");
- await doTab("planned break(s)","lesson_breaks",(T.lesson_breaks||[]).filter(r=>!r.student_id||idmap[r.student_id]).map(r=>({...r,student_id:r.student_id?idmap[r.student_id]:null})),"id");
- await doTab("feedback on earlier writing version(s)","feedback_log",mapRows(T.feedback_log||[],"exercise_id",haveEx,R.pickEx).map(({id,replaced_at,...r})=>r),"exercise_id,student_id,item,written_at");
- /* test bank and practice results (update-57) */
- const tbS=t=>(T[t]||[]).filter(r=>idmap[r.student_id]).map(r=>({...r,student_id:idmap[r.student_id]}));
- await doTab("test bank part(s)","tb_parts",T.tb_parts||[],"code");await doTab("test bank question(s)","tb_items",T.tb_items||[],"code,qkey");
- await doTab("test permission(s)","tb_access",tbS("tb_access"),"student_id,exam");await doTab("practice test result(s)","tb_tries",tbS("tb_tries"),"id");TBK.ok=null;
+ /* everything else that is ticked; a student who was just put back always gets all of their own things */
+ const unk=[];for(const g of await rsRest(T,idmap,haveEx,haveRes,unk)){const on=!R.pickRest||R.pickRest.has(g.k);
+  for(const[w,t,rows,conf]of g.jobs)await doTab(w,t,rows.filter(x=>on||fresh.has(x._o)).map(({_o,...x})=>x),conf)}
+ if(unk.length)log.push("Could not check: "+unk.join(", ")+".");
+ await doTab("feedback on earlier writing version(s)","feedback_log",mapRows(T.feedback_log||[],"exercise_id",haveEx,R.pickEx).map(({id,replaced_at,...r})=>r),"exercise_id,student_id,item,written_at");TBK.ok=null;
  try{await loadAll(user.id,true)}catch(e){log.push("Restored, but the page could not refresh itself. Press Refresh.")}
  return log.length?log:["Nothing needed restoring."];
 }
@@ -3975,10 +3989,13 @@ function restoreHTML(){
  const R=RST;
  if(R.msg)return h+`<div class="note" role="status">${R.msg}</div><p><button id="rs_cancel">Done</button></p></div>`;
  const grp=(title,arr,key,extra)=>arr.length?`<h3>${title} (${arr.length})</h3>${arr.map(x=>`<label class="chk"><input type="checkbox" data-rs="${key}" value="${esc(x.id)}" ${R["pick"+key].has(x.id)?"checked":""} ${extra&&extra(x)?"disabled":""}> ${esc(x.name||x.title)}${extra&&extra(x)?` <span class="sub">(${extra(x)})</span>`:""}</label>`).join("")}`:"";
- const none=!R.stu.length&&!R.ex.length&&!R.res.length;
+ const rest=R.rest||[],none=!R.stu.length&&!R.ex.length&&!R.res.length&&!rest.length;
+ const what=g=>{const t=g.jobs.map(([w,,rows])=>rows.length+" "+w.replace(/\(s\)/,rows.length===1?"":"s")).join(", "),l=g.k==="les"&&g.jobs[0][1]==="lessons"?g.jobs[0][2]:g.k==="fol"&&g.jobs[0][1]==="folders"?g.jobs[0][2]:[];
+  return t+(l.length?": "+l.slice(0,5).map(x=>g.k==="les"?stuName(x.student_id)+" "+fmt(x.day):x.name).join("; ")+(l.length>5?"; …":""):"")};
  h+=`<div class="sub">Backup made on ${esc(R.bk.exported_at?fmtY(R.bk.exported_at):"an unknown date")}.</div>`;
- if(none)h+=`<div class="note">Nothing is missing. Everything in this backup is already here.</div>`;
- else h+=grp("Students missing",R.stu,"Stu",x=>x.pin?"":"no PIN in backup")+grp("Exercises missing",R.ex,"Ex")+grp("Resources missing",R.res,"Res")+`<p class="sub">Putting back a student also puts back their assignments, answers and feedback for exercises that still exist. A restored student gets the same PIN as in the backup.</p>`;
+ if(none)h+=`<div class="note">${R.unk&&R.unk.length?"Nothing else is missing.":"Nothing is missing. Everything in this backup is already here."}</div><p class="sub">Compared: students, exercises, resources, lessons, folders, the test bank and practice results, next lessons and breaks, word review, Google Sheets and Comment helper. Answers and feedback of exercises you still have are not compared.</p>`;
+ else h+=grp("Students missing",R.stu,"Stu",x=>x.pin?"":"no PIN in backup")+grp("Exercises missing",R.ex,"Ex")+grp("Resources missing",R.res,"Res")+(rest.length?`<h3>Other things missing</h3><p class="sub">Take the tick away from things you deleted on purpose.</p>${rest.map(g=>`<label class="chk"><input type="checkbox" data-rs="Rest" value="${g.k}" ${R.pickRest.has(g.k)?"checked":""}> ${esc(g.label)} <span class="sub">(${esc(what(g))})</span></label>`).join("")}`:"")+`<p class="sub">Putting back a student also puts back their assignments, answers and feedback for exercises that still exist. A restored student gets the same PIN as in the backup.</p>`;
+ if(R.unk&&R.unk.length)h+=`<div class="note">Could not check: ${esc(R.unk.join(", "))}. Please try again in a few minutes.</div>`;
  return h+`<p>${none?"":`<button class="p" id="rs_go" ${R.busy?"disabled":""}>Restore ticked items</button> `}<button id="rs_cancel">${none?"Close":"Cancel"}</button></p></div>`;
 }
 async function rsUse(bk){if(!bk||bk.app!=="homework-portal"||!bk.tables)throw new Error("This is not a backup file from this portal.");toast("Reading the backup…");RST=await rsScan(bk);render()}
@@ -4520,7 +4537,7 @@ const GUIDE=[
  ["Settings","Vocabulary reviews","Settings for spaced repetition: 2 or 4 review buttons, how often a card asks students to type the word, what a typing card shows, strict or forgiving spelling, new words and reviews a day, and different settings for one student. New words come in the list’s order (top to bottom). Reviews: the most overdue words are chosen first, then shown in a random order so students can’t answer from the order. A wrong word comes back at the end of the session.","set||srs_btn"],
  ["Settings","Backup","Download a backup of everything (exercises, answers, feedback including feedback on earlier writing versions, resources, lessons, next lesson times, planned breaks, word reviews, settings). Keep it private: it contains PINs and answer keys.","set||bk_dl"],
  ["Settings","Site version and updates","The bottom of every page shows the version of the site. When you upload a new index.html, pages that are already open show “A new version of the site is ready” within about 5 minutes, with a Reload button (students’ answers are saved first). Overview → Active now shows each student’s version and warns “old version: ask … to reload” (needs update-39.sql).","ov||activeBox"],
- ["Settings","Restore from a backup","Bring back items from a backup file. Nothing that exists is overwritten. Works with a file from “Download a backup now” and with a locked weekly backup downloaded from GitHub (the site asks for your backup password and unlocks it only on your device).","set||rs_file"],
+ ["Settings","Restore from a backup","Bring back things that were deleted by mistake: students, exercises, resources, lessons, folders, test bank questions, practice results and more. The site lists what is missing; take the tick away from things you deleted on purpose. Nothing that exists is overwritten. Works with a file from “Download a backup now” and with a locked weekly backup downloaded from GitHub (the site asks for your backup password and unlocks it only on your device).","set||rs_file"],
  ["Everywhere","Formatting codes","The toolbar (B, I, U, S, colour, highlight, bullets) adds codes like [b]bold[/b], [u]underline[/u], [-]strikethrough[/-], [c=red]colour[/c] and [h=yellow]highlight[/h]. A small preview shows the result.","new|quiz|qt"],
  ["Everywhere","✕ in search boxes","Every search box has a ✕ on the right while there is text in it. Press it to empty the box and see the full list again (same on computers, iPads and phones).",""],
 ["Everywhere","Jump buttons","↑ goes to the top, ↓ to the bottom, and ↩ back to where you were before jumping.",""],
