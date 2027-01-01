@@ -2684,7 +2684,7 @@ const ACTIVE_MS=150000;
 let beatT=null,pollT=null,lastOpen;
 /* ===== Site version (15 Dec 2026). CHANGE APP_VER EVERY TIME index.html IS CHANGED (Vietnam time, "YYYY-MM-DDTHH:MM"):
    open pages compare it with the live file and offer a Reload, and Active now shows each student's version. */
-const APP_VER="2027-01-01T15:57";
+const APP_VER="2027-01-01T17:29";
 const verTxt=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/.exec(v||"");if(!m)return v||"unknown";return `${+m[3]} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m[2]-1]} ${m[1]}, ${m[4]}:${m[5]}`};
 let NEWVER="",verLater="",verT=null;
 /* After "Reload" the address has ?v=… (used to fetch the new version); remove it again so the address looks normal.
@@ -4117,8 +4117,8 @@ const tbNbA=(r,x)=>{const f=tbT(r).c[x.id],d=!!tbNorm(r.answers[x.id]);return[`t
 /* ----- The clock (Anh, 1 Jan 2027; update-62) -----
    Always on, counts down from the recommended minutes; at the end "Time is up. You can keep going." for 10 seconds, then it is gone. It keeps going when the
    student leaves the page; away for more than 30 minutes altogether = not timed. The database keeps the start; this page adds the times away. The same list is in tb_mins(). */
-const TBMIN={"FLY-R1":5,"FLY-R2":4,"FLY-R3":5,"FLY-R4":6,"FLY-R5":7,"FLY-R6":4,"FLY-R7":9,"KET-R1":7,"KET-R2":8,"KET-R3":9,"KET-R4":7,"KET-R5":5,"KET-R6":10,"KET-R7":14,"PET-R1":5,"PET-R2":9,"PET-R3":9,"PET-R4":8,"PET-R5":7,"PET-R6":7,"PET-W1":20,"PET-W2":25,"IEL-L1":8,"IEL-L2":8,"IEL-L3":8,"IEL-L4":8,"IEL-R1":20,"IEL-R2":20,"IEL-R3":20};
-const TBREAL={"Flyers":{"Reading and Writing":40},"A2 Key":{"Reading and Writing":60},"B1 Preliminary":{Reading:45,Writing:45},"IELTS Academic":{Listening:32,Reading:60}};
+const TBMIN={"FLY-R1":5,"FLY-R2":4,"FLY-R3":5,"FLY-R4":6,"FLY-R5":7,"FLY-R6":4,"FLY-R7":9,"KET-R1":7,"KET-R2":8,"KET-R3":9,"KET-R4":7,"KET-R5":5,"KET-R6":10,"KET-R7":14,"PET-R1":5,"PET-R2":9,"PET-R3":9,"PET-R4":8,"PET-R5":7,"PET-R6":7,"PET-W1":20,"PET-W2":25,"IEL-L1":10,"IEL-L2":10,"IEL-L3":10,"IEL-L4":10,"IEL-R1":20,"IEL-R2":20,"IEL-R3":20};
+const TBREAL={"Flyers":{"Reading and Writing":40},"A2 Key":{"Reading and Writing":60},"B1 Preliminary":{Reading:45,Writing:45},"IELTS Academic":{Listening:40,Reading:60}};
 const TBAWAY=1800,tbUntimed=v=>(v.away_s||0)>TBAWAY;
 function tbCkOpen(r){if(!r.mins)return;const t=Date.now();r.t0=t-(r.now||0)*1000;r.seen=t;r.away_n=r.away_n||0;r.away_s=r.away_s||0;if((r.gap||0)>=75){r.away_n++;r.away_s+=r.gap}TB.dirty=true;tbSoon()}
 const tbHere=()=>document.visibilityState==="visible"&&!!document.getElementById("tbrun");
