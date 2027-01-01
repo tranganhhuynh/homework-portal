@@ -3,5 +3,9 @@
 window.PORTAL_CONFIG = {
   url: "https://erfzhqceqlkwlonftfup.supabase.co",
   key: "sb_publishable_JRd8mNQSL4izlnFb-0j3Og_5z57TAoz",
-  domain: "portal.msanh.app"   // hidden email ending used for name + PIN login
+  domain: "portal.msanh.app",   // hidden email ending used for name + PIN login
+  // The recordings of Listening tests: a Google key that only works on this website and only for Google Drive.
+  // Empty = Google's own player. player: "teacher" = only Ms Anh gets the new player, "all" = students too.
+  audioKey: "",
+  player: "teacher"
 };
