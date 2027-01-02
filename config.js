@@ -7,5 +7,5 @@ window.PORTAL_CONFIG = {
   // The recordings of Listening tests: a Google key that only works on this website and only for Google Drive.
   // Empty = Google's own player. player: "teacher" = only Ms Anh gets the new player, "all" = students too.
   audioKey: "AIzaSyAIEk0Lab9Xn-EwgMrzatp3dkL7QIeGI3o",
-  player: "teacher"
+  player: "all"
 };
